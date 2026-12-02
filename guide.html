@@ -28,16 +28,19 @@
    Printed: black on white, no chrome, one page on US Letter and on A4.
    ===================================================================================== */
 :root{
-  --bg:#f6f4ef; --ink:#14191f; --ink2:#3b4450; --accent:#1e4d40; --accent-hi:#163b31; --rule:#d6d0c4;
+  --bg:#f5f4f0; --ink:#14191f; --ink2:#3b4450; --accent:#1e4d40; --accent-hi:#163b31; --rule:#d4d0c7;
   --f-r:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --f-d:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --fi:#f6d57a; --fo:#14191f;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
 }
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--ink);-webkit-font-smoothing:antialiased;background:var(--bg)}
+h1,h2,h3{text-wrap:balance}
+p,dd{text-wrap:pretty}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--ink);color:#fff;font-weight:700;border-radius:6px;text-decoration:none}
+.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--ink);color:#fff;font-weight:700;border-radius:4px;text-decoration:none}
 .skip:focus{top:1rem}
 .top{display:flex;flex-wrap:wrap;gap:.6rem 2rem;align-items:center;max-width:52rem;margin:0 auto;padding:1.1rem clamp(1rem,4vw,2rem) .5rem}
 .top a{color:var(--ink);font-weight:700;display:inline-flex;align-items:center;min-height:2.75rem;text-underline-offset:.22em}
@@ -45,19 +48,21 @@ body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:
 /* ---------- the sheet ---------- */
 main{display:block;max-width:52rem;margin:.5rem auto 3rem;padding:0 clamp(.5rem,3vw,2rem)}
 main:focus{outline:none}
-.sheet{padding:clamp(1.3rem,4vw,2.75rem) clamp(1.2rem,4vw,3rem) 2.2rem;color:var(--ink);background:#ffffff;border:1px solid var(--rule);border-radius:14px;box-shadow:0 12px 32px rgba(20,25,31,.06)}
+.sheet{padding:clamp(1.3rem,4vw,2.75rem) clamp(1.2rem,4vw,3rem) 2.2rem;color:var(--ink);background:#ffffff;border:1px solid var(--rule);border-radius:4px}
 .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem 1.6rem;align-items:start;padding-bottom:1.1rem;border-bottom:2px solid var(--ink)}
-.placard{margin:0 0 .55rem;justify-self:start;display:inline-block;padding:.28rem .8rem;font:700 .85rem/1.3 var(--f-r);letter-spacing:.08em;text-transform:uppercase;color:#ffffff;background:var(--accent);border:1px solid var(--accent);border-radius:999px}
+.placard{margin:0 0 .35rem;justify-self:start;padding:0;font:700 .86rem/1.3 var(--f-r);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:none;border:0}
 h1{margin:0;font:700 clamp(1.6rem,1.2rem + 1.6vw,2.2rem)/1.2 var(--f-r);letter-spacing:-.015em}
 .sub{margin:.5rem 0 0;max-width:36em;color:var(--ink2)}
 .where{margin:.7rem 0 0;font-weight:700}
 .where .addr{display:block;font-size:1.05rem;word-break:break-all;color:var(--accent)}
 .qr{display:grid;justify-items:center;gap:.25rem;margin:0;font-size:.88rem;text-align:center;color:var(--ink2);max-width:8rem}
-.qr svg{display:block;width:7rem;height:7rem;border:1px solid var(--rule);border-radius:6px}
+.qr svg{display:block;width:7rem;height:7rem;border:1px solid var(--rule);border-radius:4px}
 .acts{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;margin:1.2rem 0 0}
 .btn{display:inline-flex;align-items:center;gap:.6rem;min-height:2.9rem;padding:.6rem 1.3rem;font:700 1.05rem/1.2 var(--f-r);color:#ffffff;cursor:pointer;
-  background:var(--accent);border:2px solid var(--accent);border-radius:8px}
-.btn:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+  background:var(--accent);border:2px solid var(--accent);border-radius:4px;
+  transition:background .15s var(--ease-out),border-color .15s var(--ease-out),transform .15s var(--ease-out)}
+.btn:active{transform:scale(0.97)}
+@media (hover: hover) and (pointer: fine){ .btn:hover{background:var(--accent-hi);border-color:var(--accent-hi)} }
 .btn svg{width:1.3rem;height:1.3rem;flex:none}
 .acts .note{margin:0;font-size:.98rem;color:var(--ink2)}
 
@@ -70,11 +75,11 @@ ol.steps h3{margin:0 0 .2rem;font:700 1.12rem/1.35 var(--f-r)}
 ol.steps p{margin:0 0 .35rem}
 .ui{font-weight:700}
 .lms{font-weight:700}
-kbd{font:inherit;font-weight:700;padding:0 .32em;background:#f4f2ec;border:1px solid #9da4ad;border-radius:4px}
-.quote{margin:.35rem 0 .5rem;padding:.45rem .8rem;border-left:4px solid var(--accent);background:#f4f2ec;border-radius:0 6px 6px 0;font-weight:700}
+kbd{font:inherit;font-weight:700;padding:0 .32em;background:#f4f2ec;border:1px solid #9da4ad;border-radius:3px}
+.quote{margin:.35rem 0 .5rem;padding:.5rem .8rem;border:1px solid var(--rule);background:#f5f4f0;border-radius:4px;font-weight:700}
 .menus{color:var(--ink2);font-style:italic}
 
-.box{margin:1.5rem 0 0;padding:1rem 1.2rem;border:2px solid var(--ink);border-radius:10px;background:#f9f8f4}
+.box{margin:1.5rem 0 0;padding:1rem 1.2rem;border:2px solid var(--ink);border-radius:4px;background:#f9f8f4}
 .trouble{margin-top:1.5rem}
 .box h2{margin:0 0 .4rem;font-size:1.18rem}
 .box p{margin:0 0 .5rem}
@@ -97,23 +102,25 @@ html[data-readable=on] .placard{font-family:var(--f-r);letter-spacing:.02em;font
 html[data-contrast=more],html[data-contrast=more] body{background:#ffffff;color:#000000}
 html[data-contrast=more] .top a{color:#000000}
 html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:3px solid #000000;border-radius:4px;box-shadow:none}
-html[data-contrast=more] .placard,html[data-contrast=more] .btn{background:#000000;color:#ffffff;border:3px solid #000000;box-shadow:none}
+html[data-contrast=more] .placard{background:transparent;color:#000000;border:0}
+html[data-contrast=more] .btn{background:#000000;color:#ffffff;border:3px solid #000000;box-shadow:none}
 html[data-contrast=more] .sub,html[data-contrast=more] .where .addr,html[data-contrast=more] .qr,html[data-contrast=more] .menus,html[data-contrast=more] .fine,html[data-contrast=more] .acts .note,html[data-contrast=more] .trouble dd{color:#000000}
 html[data-contrast=more] ol.steps>li::before{color:#000000;background:#ffffff;border-color:#000000}
-html[data-contrast=more] .box,html[data-contrast=more] .quote{background:#ffffff;border-color:#000000}
+html[data-contrast=more] .box,html[data-contrast=more] .quote{background:#ffffff;border:2px solid #000000}
 html[data-contrast=more] .skip{background:#000000;color:#ffffff;border:3px solid #000000}
 html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shadow:0 0 0 3px #ffffff,0 0 0 8px #000000!important}
 
 /* ---------- forced colours ---------- */
 @media (forced-colors: active){
   body,.sheet{background:Canvas;color:CanvasText}
-  .sheet,.placard,.box{border:2px solid CanvasText}
+  .sheet,.box,.quote{border:2px solid CanvasText}
   .btn{border:2px solid ButtonText;background:ButtonFace;color:ButtonText}
   .top a{color:LinkText}
   ol.steps>li::before{border-color:CanvasText;color:CanvasText;background:Canvas}
   .qr svg{forced-color-adjust:none}
   :focus-visible{outline-color:Highlight!important}
 }
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
 @media (max-width:34em){
   .head{grid-template-columns:minmax(0,1fr)}
   .qr{justify-self:start;max-width:none;grid-template-columns:auto 1fr;justify-items:start;align-items:center;gap:.8rem;text-align:left}
@@ -131,7 +138,7 @@ html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shad
   .skip,.top,.acts{display:none!important}
   main{max-width:none;margin:0;padding:0}
   .sheet{padding:0;background:none!important;border:0!important;box-shadow:none!important;color:#000!important}
-  .placard{background:none!important;border:1px solid #000!important;color:#000!important;font-size:.95rem;padding:.1rem .5rem 0;margin-bottom:.3rem}
+  .placard{background:none!important;border:0!important;color:#000!important;font-size:.9rem;padding:0;margin-bottom:.2rem}
   .head{grid-template-columns:minmax(0,1fr) auto;padding-bottom:.55rem;border-bottom:2.5pt double #000}
   h1{font-size:1.85rem}
   .sub{margin-top:.25rem;max-width:none}
@@ -148,10 +155,10 @@ html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shad
   ol.steps>li::before{width:1.55rem;height:1.55rem;border-width:1.2pt;top:0}
   ol.steps h3{font-size:1.08rem;margin-bottom:.05rem}
   ol.steps p{margin:0 0 .2rem}
-  .quote{background:none!important;padding:.15rem .5rem;margin:.15rem 0 .25rem;border-left:2.5pt solid #000}
+  .quote{background:none!important;padding:.15rem .45rem;margin:.15rem 0 .25rem;border:1pt solid #000;border-radius:0}
   .menus,.fine,.qr{color:#000!important}
   kbd{border-color:#000}
-  .box{background:none!important;border:2pt solid #000;padding:.45rem .65rem .4rem}
+  .box{background:none!important;border:2pt solid #000;padding:.45rem .65rem .4rem;border-radius:0}
   .box h2,.trouble h2{font-size:1.08rem;margin-bottom:.2rem}
   .box p{margin:0 0 .25rem}
   .trouble{margin-top:.2rem;padding-top:.35rem;border-top:.75pt solid #000}

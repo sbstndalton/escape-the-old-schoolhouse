@@ -22,9 +22,9 @@
 <style>
 /*__FONTS__*/
 /* =====================================================================================
-   The front page: Warm Editorial Studio — bright archival stone, crisp pure paper cards,
-   deep ink typography, flat matte forest & sienna architectural accents. Zero textures
-   over text; all sizes in rem so reader font-size and zoom work cleanly.
+   The front page: Crisp editorial layout on warm stone — flat archival surfaces,
+   clean 1px hairlines, deep ink typography, quiet architectural radii, zero AI-slop
+   accents. All sizes in rem so reader font-size and zoom work cleanly.
    ===================================================================================== */
 :root{
   --bg:#f6f1e6; --surface:#fffdf8; --well:#eee8da; --rule:#d6cbb8;
@@ -32,69 +32,64 @@
   --f-r:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --f-d:"IM Fell English SC","Atkinson Hyperlegible",Georgia,serif;
   --fi:#f6d57a; --fo:#14191f;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
   color-scheme:light;
 }
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--ink);-webkit-font-smoothing:antialiased;
-  background:radial-gradient(ellipse 68rem 32rem at 14% -8%,rgba(30,77,64,.07),transparent 65%),
-    radial-gradient(ellipse 52rem 28rem at 92% 4%,rgba(166,112,38,.08),transparent 65%),
-    var(--bg)}
+body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--ink);-webkit-font-smoothing:antialiased;background:var(--bg)}
 a{color:inherit}
+p,li{text-wrap:pretty}
+h1,h2,h3{text-wrap:balance}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--ink);color:#fff;font-weight:700;border-radius:6px;text-decoration:none}
+.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--ink);color:#fff;font-weight:700;border-radius:4px;text-decoration:none}
 .skip:focus{top:1rem}
 .wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1.1rem,4vw,3rem) 3rem}
 
-/* ---------- header: architectural emblem, printshop eyebrow badge, storybook editorial title ---------- */
-header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35rem 1.35rem;align-items:center;margin-bottom:2.4rem}
-.lamp{grid-row:1 / span 2;width:3.8rem;height:auto;align-self:start;margin-top:.15rem}
-.placard{margin:0;justify-self:start;padding:.34rem .95rem;font:400 1.02rem/1.2 var(--f-d);letter-spacing:.09em;color:#ffffff;background:var(--accent);
-  border:1px solid var(--accent);border-radius:999px}
-h1{margin:.42rem 0 0;font:400 clamp(2rem,1.35rem + 2.1vw,2.85rem)/1.12 var(--f-d);letter-spacing:.015em;color:var(--ink);max-width:26ch}
+/* ---------- header: architectural emblem, plain small-caps kicker, editorial title ---------- */
+header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1.35rem;align-items:center;margin-bottom:2.25rem;padding-bottom:1.5rem;border-bottom:1px solid var(--rule)}
+.lamp{grid-row:1 / span 2;width:3.6rem;height:auto;align-self:start;margin-top:.15rem}
+.placard{margin:0;justify-self:start;padding:0;font:400 1.05rem/1.2 var(--f-d);letter-spacing:.1em;color:var(--accent);background:none;border:0}
+h1{margin:.2rem 0 0;font:400 clamp(2rem,1.35rem + 2.1vw,2.85rem)/1.12 var(--f-d);letter-spacing:.015em;color:var(--ink);max-width:26ch}
 .intro{grid-column:2;margin:.55rem 0 0;max-width:44em;font-size:1.125rem;color:var(--ink2)}
 
-/* ---------- the two paths: Student & Teacher architectural cards ---------- */
+/* ---------- the two paths: Student & Teacher flat editorial panels ---------- */
 .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1.75rem 2rem;align-items:stretch}
-.door{position:relative;display:flex;flex-direction:column;padding:1.75rem 1.75rem 1.85rem;background:var(--surface);border:1px solid var(--rule);border-top:5px solid var(--accent);border-radius:14px;
-  box-shadow:0 12px 32px rgba(20,25,31,.06),0 1px 3px rgba(20,25,31,.04)}
-#teacher.door{border-top-color:var(--accent2)}
+.door{position:relative;display:flex;flex-direction:column;padding:1.75rem 1.75rem 1.85rem;background:var(--surface);border:1px solid var(--rule);border-radius:4px}
 .door .knob{display:none}
-.door h2{margin:0 0 1rem;padding:0 0 .8rem;font:400 1.62rem/1.18 var(--f-d);letter-spacing:.025em;color:var(--ink);border-bottom:1px solid #e6dfd0}
+.door h2{margin:0 0 1rem;padding:0 0 .75rem;font:400 1.62rem/1.18 var(--f-d);letter-spacing:.025em;color:var(--ink);border-bottom:1px solid #e6dfd0}
 .sheet{position:relative;flex:1;margin:0;padding:0;color:var(--ink);background:transparent;border:0}
 .sheet p{margin:0 0 1rem}
 .sheet .lead{font-size:1.08rem;color:var(--ink2)}
 .sheet .lead strong{color:var(--ink)}
-.sheet h3{margin:1.75rem 0 .85rem;font:700 1.12rem/1.3 var(--f-r);letter-spacing:-.005em;padding-top:1.35rem;border-top:1px solid #e6dfd0;color:var(--ink)}
+.sheet h3{margin:1.75rem 0 .5rem;font:700 1.12rem/1.3 var(--f-r);letter-spacing:-.005em;padding-top:1.35rem;border-top:1px solid #e6dfd0;color:var(--ink)}
 .small{font-size:.96rem;color:var(--ink2)}
 label.big{display:block;font-weight:700;font-size:1.05rem;margin:1.15rem 0 .25rem;color:var(--ink)}
 .fhint{margin:0 0 .55rem!important;font-size:.96rem;color:var(--ink2)}
 input[type=text]{display:block;width:100%;min-height:3rem;margin:0 0 .85rem;padding:.6rem .85rem;font:400 1.05rem/1.4 var(--f-r);color:var(--ink);background:#ffffff;
-  border:2px solid #596370;border-radius:8px}
-input[type=text]:hover{border-color:var(--ink)}
+  border:2px solid #596370;border-radius:4px;transition:border-color .15s var(--ease-out)}
 input[type=text][aria-invalid=true]{border-color:var(--red);border-width:2.5px;background:#fff8f8}
-.err{margin:0 0 .65rem!important;padding:.55rem .8rem;font-weight:700;color:var(--red);background:#fef2f2;border-left:4px solid var(--red);border-radius:0 6px 6px 0}
+.err{margin:0 0 .65rem!important;padding:.6rem .85rem;font-weight:700;color:var(--red);background:#fef2f2;border:1.5px solid var(--red);border-radius:4px}
 
 /* buttons: clean solid primary and crisp outlined secondary */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:3rem;padding:.7rem 1.4rem;font:700 1.0625rem/1.2 var(--f-r);text-decoration:none;cursor:pointer;
-  color:#ffffff;background:var(--accent);border:2px solid var(--accent);border-radius:8px;transition:background .12s,border-color .12s,transform .08s}
-.btn:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
-.btn:active{transform:translateY(1px)}
+  color:#ffffff;background:var(--accent);border:2px solid var(--accent);border-radius:4px;
+  transition:background .15s var(--ease-out),border-color .15s var(--ease-out),transform .15s var(--ease-out)}
+.btn:active{transform:scale(0.97)}
 #teacher .btn{background:var(--accent2);border-color:var(--accent2)}
-#teacher .btn:hover{background:#6f310e;border-color:#6f310e}
 #play-sample.btn{color:var(--ink);background:#ffffff;border:2px solid var(--ink)}
-#play-sample.btn:hover{background:var(--well)}
 .btn svg{width:1.35rem;height:1.35rem;flex:none}
 .btn.wide{width:100%}
 .or{margin:1.65rem 0 .65rem!important;padding-top:1.3rem;border-top:1px solid #e6dfd0;font-weight:700;color:var(--ink)}
 .alts{display:flex;flex-wrap:wrap;gap:.2rem 1.6rem;margin-top:.85rem}
 .alt{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:700;color:var(--ink);text-decoration-thickness:1.5px;text-underline-offset:.22em}
-.alt:hover{color:var(--accent2);text-decoration-thickness:2px}
 
-/* how it works: clean 3-step editorial breakdown */
-.how{list-style:none;margin:0;padding:0;display:grid;gap:1.05rem;counter-reset:s}
-.how li{counter-increment:s;display:flex;flex-wrap:wrap;gap:.35rem 1rem;align-items:flex-start;padding:.7rem .8rem;background:var(--bg);border:1px solid #e6dfd0;border-radius:10px}
-.how svg{flex:none;width:3.8rem;height:auto;fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+/* how it works: flat hairline-divided editorial steps (no nested cards) */
+.how{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:s}
+.how li{counter-increment:s;display:flex;flex-wrap:wrap;gap:.35rem 1rem;align-items:flex-start;padding:.85rem 0;border-top:1px solid #e6dfd0}
+.how li:first-child{border-top:0;padding-top:.4rem}
+.how li:last-child{padding-bottom:0}
+.how svg{flex:none;width:3.6rem;height:auto;fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .how li>div{flex:1 1 9rem;min-width:0}
 .how b{display:block;font-size:1.02rem;line-height:1.35;color:var(--ink)}
 .how b::before{content:counter(s) ". "}
@@ -108,16 +103,26 @@ footer a{font-weight:700;color:var(--ink);text-underline-offset:.22em}
 .links{display:flex;flex-wrap:wrap;gap:.6rem 2rem;align-items:center}
 .links a{display:inline-flex;align-items:center;min-height:2.75rem}
 #display-toggles{display:flex;flex-wrap:wrap;gap:.75rem}
-.switch{display:inline-flex;flex-wrap:wrap;max-width:100%;text-align:left;align-items:center;gap:.6rem;min-height:2.75rem;padding:.35rem .95rem;font:400 .98rem/1.2 var(--f-r);color:var(--ink);background:#ffffff;border:2px solid #596370;border-radius:8px;cursor:pointer}
-.switch:hover{border-color:var(--ink);background:var(--well)}
+.switch{display:inline-flex;flex-wrap:wrap;max-width:100%;text-align:left;align-items:center;gap:.6rem;min-height:2.75rem;padding:.35rem .95rem;font:400 .98rem/1.2 var(--f-r);color:var(--ink);background:#ffffff;border:2px solid #596370;border-radius:4px;cursor:pointer;
+  transition:background .15s var(--ease-out),border-color .15s var(--ease-out),transform .15s var(--ease-out)}
+.switch:active{transform:scale(0.97)}
 .switch .st{font-weight:700;min-width:1.8em}
 .switch .a11y-ico{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .switch .a11y-ico circle{fill:currentColor;stroke:none}
 .switch .track{position:relative;width:2.35rem;height:1.3rem;border:2px solid currentColor;border-radius:1rem;flex:none}
-.switch .track::after{content:"";position:absolute;top:.12rem;left:.15rem;width:.8rem;height:.8rem;border-radius:50%;background:currentColor}
-.switch[aria-checked=true] .track::after{left:auto;right:.15rem}
+.switch .track::after{content:"";position:absolute;top:.12rem;left:.15rem;width:.8rem;height:.8rem;border-radius:50%;background:currentColor;transition:transform .18s var(--ease-out)}
+.switch[aria-checked=true] .track::after{transform:translateX(.98rem)}
 .switch[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:#ffffff}
-.switch[aria-checked=true]:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+
+@media (hover: hover) and (pointer: fine){
+  input[type=text]:hover{border-color:var(--ink)}
+  .btn:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+  #teacher .btn:hover{background:#6f310e;border-color:#6f310e}
+  #play-sample.btn:hover{background:var(--well)}
+  .alt:hover{color:var(--accent2);text-decoration-thickness:2px}
+  .switch:hover{border-color:var(--ink);background:var(--well)}
+  .switch[aria-checked=true]:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+}
 
 /* ---------- focus: one two-tone ring for everything ---------- */
 :focus-visible{outline:3px solid var(--fo)!important;outline-offset:3px!important;box-shadow:0 0 0 3px var(--fi),0 0 0 8px var(--fo)!important}
@@ -129,37 +134,39 @@ html[data-readable=on] .placard,html[data-readable=on] h1,html[data-readable=on]
 
 /* ---------- High contrast: solid colours, real 2-3px edges ---------- */
 html[data-contrast=more],html[data-contrast=more] body{background:#ffffff;color:#000000}
+html[data-contrast=more] header{border-bottom:2px solid #000000}
 html[data-contrast=more] h1,html[data-contrast=more] .intro,html[data-contrast=more] footer,html[data-contrast=more] .sheet .lead,html[data-contrast=more] .small,html[data-contrast=more] .fhint,html[data-contrast=more] .how span{color:#000000}
 html[data-contrast=more] .door{background:#ffffff;border:3px solid #000000;box-shadow:none;border-radius:4px}
-html[data-contrast=more] #teacher.door{border-color:#000000}
 html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:2px solid #000000;padding:1rem}
 html[data-contrast=more] .door h2{color:#000000;border-bottom:2px solid #000000}
-html[data-contrast=more] .placard{background:#000000;color:#ffffff;border:2px solid #000000}
+html[data-contrast=more] .placard{background:transparent;color:#000000;border:0;font-weight:700}
 html[data-contrast=more] .btn,html[data-contrast=more] #teacher .btn{background:#000000;color:#ffffff;border:3px solid #000000;box-shadow:none}
 html[data-contrast=more] #play-sample.btn{background:#ffffff;color:#000000;border:3px solid #000000}
-html[data-contrast=more] .how li{background:#ffffff;border:2px solid #000000}
+html[data-contrast=more] .how li{background:#ffffff;border-top:2px solid #000000}
+html[data-contrast=more] .how li:first-child{border-top:0}
 html[data-contrast=more] .how svg{stroke:#000000}
 html[data-contrast=more] .switch{background:#ffffff;color:#000000;border:2px solid #000000}
 html[data-contrast=more] .switch[aria-checked=true]{background:#000000;color:#ffffff;border-color:#000000}
 html[data-contrast=more] .lamp{visibility:hidden}
 html[data-contrast=more] input[type=text]{background:#ffffff;color:#000000;border:2px solid #000000}
-html[data-contrast=more] .err{color:#8b0000;border-color:#8b0000;background:#ffffff;border:2px solid #8b0000;border-left-width:6px}
+html[data-contrast=more] .err{color:#8b0000;background:#ffffff;border:2px solid #8b0000}
 html[data-contrast=more] .skip{background:#000000;color:#ffffff;border:3px solid #000000}
 html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shadow:0 0 0 3px #ffffff,0 0 0 8px #000000!important}
 
 /* ---------- forced colours (Windows High Contrast and the like) ---------- */
 @media (forced-colors: active){
-  .door,.sheet,.placard,.door h2,.btn,.switch,input[type=text],.how li{border:2px solid CanvasText;forced-color-adjust:auto}
+  .door,.sheet,.door h2,.btn,.switch,input[type=text]{border:2px solid CanvasText;forced-color-adjust:auto}
+  .how li{border-top:1px solid CanvasText}
   .btn{border-color:ButtonText;background:ButtonFace;color:ButtonText}
   .switch{background:ButtonFace;color:ButtonText}
   .switch[aria-checked=true]{border-color:Highlight;border-width:4px}
   body,footer,h1,.intro,.door,.sheet{background:Canvas;color:CanvasText}
   .switch .track::after{background:CanvasText}
-  .err{border-color:CanvasText}
+  .err{border:2px solid CanvasText}
   .lamp,.door .knob{display:none}
   :focus-visible{outline-color:Highlight!important}
 }
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important}}
 @media (max-width:34em){
   header{grid-template-columns:1fr}
   .lamp{display:none}
