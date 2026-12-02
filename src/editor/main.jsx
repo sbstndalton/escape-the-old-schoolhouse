@@ -10,6 +10,9 @@ import { Wizard, WIZ, renderWizard, routeTo, readHash, homeRoute, wizardTitle, w
 import { a11yCheck } from "./check.js";
 import { TYPES, blankQuestion, blankCard, blankMessage } from "./rooms.jsx";
 import { makeClassLink } from "./actions.jsx";
+import { initWebMCP } from "./webmcp.js";
+
+const escapeRoomMCP = initWebMCP();
 
 function App(){
   useStore();
@@ -47,7 +50,7 @@ if (matchMedia("(prefers-reduced-motion: no-preference)").matches && matchMedia(
 /* ---------- for the tests and the browser console ----------
    The tests read and change the content and call a few functions by name, as they did when the editor was one script. */
 const expose = { ER, SAMPLE, changed, saveNow, saveMeta, unbacked, a11yCheck, TYPES, blankQuestion, blankCard, blankMessage, ask, tell, makeClassLink, WIZ, renderWizard,
-  routeTo, wizGo, hashFor, lsSet, keyOf, newId, writeLib, render: () => rerender() };
+  routeTo, wizGo, hashFor, lsSet, keyOf, newId, writeLib, escapeRoomMCP, render: () => rerender() };
 Object.assign(window, expose);
 for (const k of ["cfg", "meta", "lib", "sel", "stored"]) Object.defineProperty(window, k, { get: () => S[k], set: v => { S[k] = v; }, configurable: true });
 

@@ -153,6 +153,7 @@ function Folder({ L }){
   return <P.Root defaultOpen controller={L.ctl} {...(L.describe ? { persistentElements: KEEP } : { modal: "trap-focus" })}
     onOpenChange={onClose(L)} onOpenChangeComplete={open => { if (!open) drop(L); }}>
     <P.Content className="overlay" data-layer={L.key} aria-modal="true" initialFocus="#overlay-close" finalFocus={() => backTarget(L.opener)} aria-labelledby={tid} aria-describedby={L.describe || undefined}
+      onFocus={e => { if (e.target && e.target !== e.currentTarget) e.target.scrollIntoView({ block: "nearest" }); }}
       onClick={e => { if (e.target === e.currentTarget) L.ctl.close(); }}>
       <div className={"folder" + (L.wide ? " wide" : "")}>
         <div className="bar"><P.Title id={tid} render={<span />}>{L.title}</P.Title>{L.extra ? L.extra(L) : null}
@@ -236,7 +237,7 @@ export function Layers(){
 export const toaster = createToaster();
 export function toast(text){ toaster.dismiss(); toaster(text, { duration: 6000 }); }
 export function Toasts(){
-  return <ToastRegion toaster={toaster} id="toasts" data-keep="" side="bottom" align="end" aria-label="Messages">
+  return <ToastRegion toaster={toaster} id="toasts" data-keep="" data-agent-hidden="" side="bottom" align="end" aria-label="Messages">
     {() => <Toast className="toast"><ToastTitle render={<span />} /></Toast>}
   </ToastRegion>;
 }

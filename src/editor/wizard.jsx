@@ -117,7 +117,7 @@ function WRadios({ name, legend, asH1, hint, options, value, set, cls }){
   </RadioGroup>;
 }
 /* A ticked box ("Correct", "I checked this is correct"): a ui-sdk checkbox under a drawn box. */
-const WCheck = ({ id, checked, onChange, children }) => <label className="wchk"><Checkbox id={id} className="ctl" checked={!!checked} onCheckedChange={c => onChange(c === true)} />
+const WCheck = ({ id, checked, onChange, children }) => <label className="wchk"><Checkbox id={id} className="ctl" checked={!!checked} onCheckedChange={(c, d) => onChange(c === true, d)} />
   <span className="box" aria-hidden="true"><Icon name="tick" /></span>{children}</label>;
 function ErrorSummary(){
   return <section className="errsum" id="wiz-errors" tabIndex={-1} aria-labelledby="wiz-errors-title">
@@ -714,6 +714,10 @@ WSTEPS.facts = {
       <p id="wiz-facts-count" tabIndex={-1}><b>{`${st.verified} of ${st.total} checked.`}</b></p>
       <p className="whint">Check each item against your textbook or other sources, and say where you checked it. Students see a “Draft” notice until every item is checked.</p>
       {sampleUnchecked(cfg) ? <p id="wiz-ai-note">The sample was written with AI help and may contain mistakes, so check every item from it.</p> : null}
+      {S.agentDraft?.count ? <div className="lockline" id="wiz-agent-note" role="status">
+        <p style={{ margin: 0 }}><strong>Assistant draft ready to review:</strong> your assistant made {S.agentDraft.count} {S.agentDraft.count === 1 ? "change" : "changes"}. Every drafted item stays unchecked until you verify it against your sources.</p>
+        <div className="wacts" style={{ marginTop: ".6rem" }}><Btn className="stamp" id="wiz-undo-agent" onClick={() => window.escapeRoomMCP?.undoDraft()}>Undo assistant draft</Btn></div>
+      </div> : null}
       {WIZ.warn && n ? <section className="errsum" id="wiz-warn" tabIndex={-1} aria-labelledby="wiz-warn-title">
         <h2 id="wiz-warn-title">{`${n} ${n === 1 ? "item isn't" : "items aren't"} checked yet`}</h2>
         <p>Students will see the “Draft” notice, which says the answers may contain mistakes, until every item is checked.</p>
@@ -735,7 +739,8 @@ WSTEPS.facts = {
             {changedAfterCheck.has(it) && !it.verified ? <p className="again">You changed this after checking it, so check it again.</p> : null}
             <div className="wline">
               <WField id={k + "-src"} label="Where you checked it" value={it.source} placeholder="e.g. Textbook ch. 3, p. 45" set={v => { it.source = v; }} />
-              <WCheck id={k + "-ok"} checked={it.verified === true} onChange={on => {
+              <WCheck id={k + "-ok"} checked={it.verified === true} onChange={(on, d) => {
+                if (d?.source === "agent") { d.cancel(); return; }
                 it.verified = on; changedAfterCheck.delete(it); changed();
                 const s = ER.reviewStatus(S.cfg); say(`${on ? "Checked" : "No longer checked"}: ${name}. ${s.verified} of ${s.total} checked.`); }}>I checked this is correct<span className="sr">{` (${name})`}</span></WCheck>
             </div></li>;

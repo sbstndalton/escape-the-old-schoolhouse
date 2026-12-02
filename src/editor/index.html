@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#120d09">
+<meta name="theme-color" content="#f6f4ef">
 <title>Escape Room Editor</title>
 <script>
 /* High contrast and Readable text are applied before anything is drawn (the same keys the game uses). */
@@ -12,7 +12,8 @@
   if (c === "on" || mq("(forced-colors: active)") || (c !== "off" && mq("(prefers-contrast: more)"))) d.setAttribute("data-contrast", "more");
   if (g("escape-room-readable") === "on") d.setAttribute("data-readable", "on");
   /* Guided steps unless the address asks for Advanced mode (#advanced, or ?mode=advanced) */
-  d.setAttribute("data-mode", /^#advanced(&|$)/.test(location.hash) || /[?&]mode=advanced/.test(location.search) ? "advanced" : "wizard"); })();
+  d.setAttribute("data-mode", /^#advanced(&|$)/.test(location.hash) || /[?&]mode=advanced/.test(location.search) ? "advanced" : "wizard");
+  window.addEventListener("DOMContentLoaded", function(){ try { if (document.fonts && document.fonts.load) ["IM Fell English","IM Fell English SC","Special Elite"].forEach(function(f){ document.fonts.load('16px "' + f + '"', "Abc"); }); } catch(e){} }); })();
 </script>
 <style>
 /*__EDITOR_CSS__*/

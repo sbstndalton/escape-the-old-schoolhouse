@@ -116,7 +116,8 @@ export function VerifyRow({ item, name }){
   return <div className="verify">
     <Field label="Source" obj={item} k="source" placeholder="e.g. Textbook ch. 3, p. 45" />
     <label className="chk">
-      <Checkbox className="ctl" checked={item.verified === true} onCheckedChange={c => {
+      <Checkbox className="ctl" checked={item.verified === true} onCheckedChange={(c, d) => {
+        if (d?.source === "agent") { d.cancel(); return; }
         item.verified = c === true; changed();
         const st = ER.reviewStatus(S.cfg); say(`${name || "Item"} ${item.verified ? "marked as checked" : "is no longer marked as checked"}. ${st.verified} of ${st.total} checked.`);
       }} />
