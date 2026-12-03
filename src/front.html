@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f4ef">
+<meta name="theme-color" content="#120d09">
 <!-- Nothing is fetched from anywhere: everything this page needs is inside it. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <title>Escape the Old Schoolhouse: escape rooms for your class</title>
@@ -22,88 +22,96 @@
 <style>
 /*__FONTS__*/
 /* =====================================================================================
-   The front page: Crisp editorial layout on warm stone — flat archival surfaces,
-   clean 1px hairlines, deep ink typography, quiet architectural radii, zero AI-slop
-   accents. All sizes in rem so reader font-size and zoom work cleanly.
+   The front page: one place for students and teachers, in the same lamplit schoolhouse
+   world as the game — dark damask wall, hanging brass lantern, two carved oak doors with
+   engraved brass plaques, and crisp archival parchment sheets pinned inside them.
    ===================================================================================== */
 :root{
-  --bg:#f6f1e6; --surface:#fffdf8; --well:#eee8da; --rule:#d6cbb8;
-  --ink:#14191f; --ink2:#3b4450; --accent:#1e4d40; --accent-hi:#163b31; --accent2:#8c3f14; --red:#991b1b;
+  --night:#120d09; --ink:#1f150d; --ink2:#463626; --parch:#efe3c6; --paper:#f2e8d0; --red:#7d170e;
   --f-r:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --f-d:"IM Fell English SC","Atkinson Hyperlegible",Georgia,serif;
-  --fi:#f6d57a; --fo:#14191f;
+  --fi:#ffe7ae; --fo:#120d09;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
-  color-scheme:light;
+  --plate:linear-gradient(170deg,#f5e1a4 0%,#e2c478 36%,#cfa959 68%,#c19b4a 100%);
+  --pgrain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --wallp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='144' viewBox='0 0 96 144'%3E%3Cdefs%3E%3Cg id='m'%3E%3Cpath d='M48 22c4.500 6 4.500 11 0 18-4.500-7-4.500-12 0-18zM38.500 41c4.500-1.500 7.500.5 9.500 4.500-4.500 1.500-8 0-9.500-4.500zM57.500 41c-4.500-1.500-7.500.5-9.500 4.500 4.500 1.500 8 0 9.500-4.500z'/%3E%3Ccircle cx='48' cy='50.500' r='1.700'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%23f0d9b0' stroke-opacity='.06' stroke-width='1.100'%3E%3Cpath d='M48 0C30 24 30 48 48 72 66 48 66 24 48 0zM48 72c-18 24-18 48 0 72 18-24 18-48 0-72zM0-36c18 24 18 48 0 72 18 24 18 48 0 72M96-36c-18 24-18 48 0 72-18 24-18 48 0 72'/%3E%3C/g%3E%3Cg fill='%23f0d9b0' fill-opacity='.05'%3E%3Cuse href='%23m'/%3E%3Cuse href='%23m' y='72'/%3E%3Cuse href='%23m' x='-48' y='36'/%3E%3Cuse href='%23m' x='48' y='36'/%3E%3Cuse href='%23m' x='-48' y='-36'/%3E%3Cuse href='%23m' x='48' y='-36'/%3E%3Cuse href='%23m' x='-48' y='108'/%3E%3Cuse href='%23m' x='48' y='108'/%3E%3C/g%3E%3C/svg%3E");
+  --wood:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.28 .006' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='300' height='420' filter='url(%23w)'/%3E%3C/svg%3E");
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--ink);-webkit-font-smoothing:antialiased;background:var(--bg)}
+html{background:var(--night)}
+body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--parch);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(ellipse 56rem 42rem at 16% 6%,rgba(255,206,140,.16),rgba(255,180,110,.05) 46%,transparent 72%),
+    var(--wallp) 0 0/6rem 9rem,
+    linear-gradient(180deg,#1d150e 0%,#140e09 60%,#0f0a07 100%)}
 a{color:inherit}
-p,li{text-wrap:pretty}
 h1,h2,h3{text-wrap:balance}
+p,li{text-wrap:pretty}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--ink);color:#fff;font-weight:700;border-radius:4px;text-decoration:none}
+.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--paper);color:var(--ink);font-weight:700;border-radius:3px;text-decoration:none}
 .skip:focus{top:1rem}
-.wrap{max-width:72rem;margin:0 auto;padding:2.5rem clamp(1.1rem,4vw,3rem) 3rem}
+.wrap{max-width:72rem;margin:0 auto;padding:2.2rem clamp(1rem,4vw,3rem) 2.75rem}
 
-/* ---------- header: architectural emblem, plain small-caps kicker, editorial title ---------- */
-header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1.35rem;align-items:center;margin-bottom:2.25rem;padding-bottom:1.5rem;border-bottom:1px solid var(--rule)}
-.lamp{grid-row:1 / span 2;width:3.6rem;height:auto;align-self:start;margin-top:.15rem}
-.placard{margin:0;justify-self:start;padding:0;font:400 1.05rem/1.2 var(--f-d);letter-spacing:.1em;color:var(--accent);background:none;border:0}
-h1{margin:.2rem 0 0;font:400 clamp(2rem,1.35rem + 2.1vw,2.85rem)/1.12 var(--f-d);letter-spacing:.015em;color:var(--ink);max-width:26ch}
-.intro{grid-column:2;margin:.55rem 0 0;max-width:44em;font-size:1.125rem;color:var(--ink2)}
+/* ---------- header: hanging brass lantern, engraved brass nameplate, editorial title ---------- */
+header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1.4rem;align-items:center;margin-bottom:2.1rem}
+.lamp{grid-row:1 / span 2;width:3.4rem;height:auto;align-self:start;transform-origin:50% 0;filter:drop-shadow(0 0 .9rem rgba(255,200,120,.45))}
+.placard{margin:0;justify-self:start;padding:.38rem 1rem .3rem;font:400 1rem/1.25 var(--f-d);letter-spacing:.14em;color:#211507;background:var(--plate);
+  border:1px solid #5a4317;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,246,214,.75),inset 0 -2px 0 rgba(70,48,12,.35),0 .25rem .5rem rgba(0,0,0,.55)}
+h1{margin:.48rem 0 0;font:700 clamp(1.75rem,1.2rem + 2vw,2.55rem)/1.18 var(--f-r);letter-spacing:-.01em;color:#f6ecd4;max-width:30ch}
+.intro{grid-column:2;margin:.55rem 0 0;max-width:44em;font-size:1.1rem;color:var(--parch)}
 
-/* ---------- the two paths: Student & Teacher flat editorial panels ---------- */
-.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1.75rem 2rem;align-items:stretch}
-.door{position:relative;display:flex;flex-direction:column;padding:1.75rem 1.75rem 1.85rem;background:var(--surface);border:1px solid var(--rule);border-radius:4px}
-.door .knob{display:none}
-.door h2{margin:0 0 1rem;padding:0 0 .75rem;font:400 1.62rem/1.18 var(--f-d);letter-spacing:.025em;color:var(--ink);border-bottom:1px solid #e6dfd0}
-.sheet{position:relative;flex:1;margin:0;padding:0;color:var(--ink);background:transparent;border:0}
+/* ---------- the two carved oak doors ---------- */
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:2rem 2.4rem;align-items:stretch}
+.door{position:relative;display:flex;flex-direction:column;padding:1.15rem 1.15rem 1.35rem;border:2px solid #0b0705;border-radius:4px 4px 2px 2px;
+  background:linear-gradient(90deg,rgba(255,220,170,.07),transparent 30%,rgba(0,0,0,.25)),var(--wood),#3b2615;
+  box-shadow:inset 0 0 0 .52rem #2e1d10,inset 0 0 0 .62rem rgba(0,0,0,.55),0 .9rem 1.8rem rgba(0,0,0,.52)}
+.door .knob{position:absolute;right:.24rem;top:48%;width:.82rem;height:.82rem;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2c4,#c9a556 40%,#5a4317);box-shadow:0 2px 3px rgba(0,0,0,.6)}
+.door h2{margin:.3rem auto 1rem;width:fit-content;max-width:100%;padding:.48rem 1.35rem .4rem;font:400 1.48rem/1.2 var(--f-d);letter-spacing:.1em;text-align:center;color:#211507;
+  background:var(--plate);border:1px solid #5a4317;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,246,214,.75),inset 0 -2px 0 rgba(70,48,12,.35),0 .3rem .6rem rgba(0,0,0,.58)}
+.sheet{position:relative;flex:1;margin:0 .45rem;padding:1.35rem 1.45rem 1.45rem;color:var(--ink);background:var(--pgrain),linear-gradient(176deg,#f4ebd4,#eae0c4);border:1px solid #6b5636;border-radius:2px;box-shadow:.15rem .35rem .7rem rgba(0,0,0,.52)}
 .sheet p{margin:0 0 1rem}
-.sheet .lead{font-size:1.08rem;color:var(--ink2)}
-.sheet .lead strong{color:var(--ink)}
-.sheet h3{margin:1.75rem 0 .5rem;font:700 1.12rem/1.3 var(--f-r);letter-spacing:-.005em;padding-top:1.35rem;border-top:1px solid #e6dfd0;color:var(--ink)}
-.small{font-size:.96rem;color:var(--ink2)}
-label.big{display:block;font-weight:700;font-size:1.05rem;margin:1.15rem 0 .25rem;color:var(--ink)}
-.fhint{margin:0 0 .55rem!important;font-size:.96rem;color:var(--ink2)}
-input[type=text]{display:block;width:100%;min-height:3rem;margin:0 0 .85rem;padding:.6rem .85rem;font:400 1.05rem/1.4 var(--f-r);color:var(--ink);background:#ffffff;
-  border:2px solid #596370;border-radius:4px;transition:border-color .15s var(--ease-out)}
-input[type=text][aria-invalid=true]{border-color:var(--red);border-width:2.5px;background:#fff8f8}
-.err{margin:0 0 .65rem!important;padding:.6rem .85rem;font-weight:700;color:var(--red);background:#fef2f2;border:1.5px solid var(--red);border-radius:4px}
+.sheet .lead{font-size:1.12rem;color:var(--ink)}
+.sheet h3{margin:1.65rem 0 .5rem;font:700 1.15rem/1.3 var(--f-r);padding-top:1.25rem;border-top:1.5px solid rgba(42,29,20,.3);color:var(--ink)}
+.small{font-size:.98rem;color:var(--ink2)}
+label.big{display:block;font-weight:700;font-size:1.08rem;margin:1.1rem 0 .22rem;color:var(--ink)}
+.fhint{margin:0 0 .5rem!important;font-size:.98rem;color:var(--ink2)}
+input[type=text]{display:block;width:100%;min-height:3rem;margin:0 0 .85rem;padding:.55rem .8rem;font:400 1.05rem/1.4 var(--f-r);color:var(--ink);background:#fffcf4;
+  border:2px solid #3a2a1a;border-radius:3px;transition:border-color .15s var(--ease-out)}
+input[type=text][aria-invalid=true]{border-color:var(--red);border-width:2.5px;background:#fff6f4}
+.err{margin:0 0 .65rem!important;padding:.55rem .8rem;font-weight:700;color:var(--red);background:#fff5f3;border:1.5px solid var(--red);border-radius:3px}
 
-/* buttons: clean solid primary and crisp outlined secondary */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:3rem;padding:.7rem 1.4rem;font:700 1.0625rem/1.2 var(--f-r);text-decoration:none;cursor:pointer;
-  color:#ffffff;background:var(--accent);border:2px solid var(--accent);border-radius:4px;
-  transition:background .15s var(--ease-out),border-color .15s var(--ease-out),transform .15s var(--ease-out)}
+/* brass primary button & crisp ink-outlined secondary */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:3rem;padding:.7rem 1.4rem .62rem;font:700 1.08rem/1.2 var(--f-r);text-decoration:none;cursor:pointer;
+  color:#1f1407;background:var(--plate);border:2px solid #4a3612;border-radius:3px;
+  box-shadow:inset 0 1px 0 rgba(255,246,214,.75),inset 0 -3px 0 rgba(70,48,12,.35),0 .2rem .35rem rgba(0,0,0,.4);
+  transition:filter .15s var(--ease-out),background .15s var(--ease-out),transform .15s var(--ease-out)}
 .btn:active{transform:scale(0.97)}
-#teacher .btn{background:var(--accent2);border-color:var(--accent2)}
-#play-sample.btn{color:var(--ink);background:#ffffff;border:2px solid var(--ink)}
+#play-sample.btn{color:var(--ink);background:#faf4e4;border:2px solid #2a1d14;box-shadow:0 .12rem .25rem rgba(0,0,0,.14)}
 .btn svg{width:1.35rem;height:1.35rem;flex:none}
 .btn.wide{width:100%}
-.or{margin:1.65rem 0 .65rem!important;padding-top:1.3rem;border-top:1px solid #e6dfd0;font-weight:700;color:var(--ink)}
-.alts{display:flex;flex-wrap:wrap;gap:.2rem 1.6rem;margin-top:.85rem}
+.or{margin:1.6rem 0 .6rem!important;padding-top:1.25rem;border-top:1.5px solid rgba(42,29,20,.3);font-weight:700;color:var(--ink)}
+.alts{display:flex;flex-wrap:wrap;gap:.2rem 1.7rem;margin-top:.85rem}
 .alt{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:700;color:var(--ink);text-decoration-thickness:1.5px;text-underline-offset:.22em}
 
-/* how it works: flat hairline-divided editorial steps (no nested cards) */
+/* how it works: clean hairline-divided steps on parchment (no nested boxes) */
 .how{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:s}
-.how li{counter-increment:s;display:flex;flex-wrap:wrap;gap:.35rem 1rem;align-items:flex-start;padding:.85rem 0;border-top:1px solid #e6dfd0}
-.how li:first-child{border-top:0;padding-top:.4rem}
+.how li{counter-increment:s;display:flex;flex-wrap:wrap;gap:.35rem 1rem;align-items:flex-start;padding:.85rem 0;border-top:1px solid rgba(42,29,20,.2)}
+.how li:first-child{border-top:0;padding-top:.35rem}
 .how li:last-child{padding-bottom:0}
-.how svg{flex:none;width:3.6rem;height:auto;fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.how svg{flex:none;width:4rem;height:auto;fill:none;stroke:#2a1d14;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .how li>div{flex:1 1 9rem;min-width:0}
-.how b{display:block;font-size:1.02rem;line-height:1.35;color:var(--ink)}
+.how b{display:block;font-size:1.05rem;line-height:1.35;color:var(--ink)}
 .how b::before{content:counter(s) ". "}
-.how span{font-size:.96rem;color:var(--ink2);line-height:1.45}
+.how span{font-size:.98rem;color:var(--ink2);line-height:1.45}
 
 /* ---------- footer ---------- */
-footer{margin-top:2.8rem;padding-top:1.5rem;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;color:var(--ink2)}
-footer p{margin:0;max-width:48em;font-size:.98rem}
-footer strong{color:var(--ink)}
-footer a{font-weight:700;color:var(--ink);text-underline-offset:.22em}
+footer{margin-top:2.6rem;padding-top:1.4rem;border-top:1px solid rgba(232,217,181,.28);display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+footer p{margin:0;max-width:48em;font-size:1rem}
+footer a{font-weight:700;text-underline-offset:.22em}
 .links{display:flex;flex-wrap:wrap;gap:.6rem 2rem;align-items:center}
 .links a{display:inline-flex;align-items:center;min-height:2.75rem}
 #display-toggles{display:flex;flex-wrap:wrap;gap:.75rem}
-.switch{display:inline-flex;flex-wrap:wrap;max-width:100%;text-align:left;align-items:center;gap:.6rem;min-height:2.75rem;padding:.35rem .95rem;font:400 .98rem/1.2 var(--f-r);color:var(--ink);background:#ffffff;border:2px solid #596370;border-radius:4px;cursor:pointer;
+.switch{display:inline-flex;flex-wrap:wrap;max-width:100%;text-align:left;align-items:center;gap:.6rem;min-height:2.75rem;padding:.35rem .9rem;font:400 .98rem/1.2 var(--f-r);color:var(--parch);background:#1c140d;border:2px solid #a08850;border-radius:3px;cursor:pointer;
   transition:background .15s var(--ease-out),border-color .15s var(--ease-out),transform .15s var(--ease-out)}
 .switch:active{transform:scale(0.97)}
 .switch .st{font-weight:700;min-width:1.8em}
@@ -112,50 +120,52 @@ footer a{font-weight:700;color:var(--ink);text-underline-offset:.22em}
 .switch .track{position:relative;width:2.35rem;height:1.3rem;border:2px solid currentColor;border-radius:1rem;flex:none}
 .switch .track::after{content:"";position:absolute;top:.12rem;left:.15rem;width:.8rem;height:.8rem;border-radius:50%;background:currentColor;transition:transform .18s var(--ease-out)}
 .switch[aria-checked=true] .track::after{transform:translateX(.98rem)}
-.switch[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:#ffffff}
+.switch[aria-checked=true]{background:#3a2c12;border-color:#f1d38a}
 
 @media (hover: hover) and (pointer: fine){
-  input[type=text]:hover{border-color:var(--ink)}
-  .btn:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
-  #teacher .btn:hover{background:#6f310e;border-color:#6f310e}
-  #play-sample.btn:hover{background:var(--well)}
-  .alt:hover{color:var(--accent2);text-decoration-thickness:2px}
-  .switch:hover{border-color:var(--ink);background:var(--well)}
-  .switch[aria-checked=true]:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+  input[type=text]:hover{border-color:#120d09}
+  .btn:hover{filter:brightness(1.07)}
+  #play-sample.btn:hover{background:#efe4c6;filter:none}
+  .alt:hover{color:var(--red);text-decoration-thickness:2px}
+  .switch:hover{border-color:#f1d38a;background:#261b11}
 }
+@media (prefers-reduced-motion: no-preference){
+  .lamp{animation:fsway 8s ease-in-out infinite alternate}
+}
+@keyframes fsway{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg)}}
 
 /* ---------- focus: one two-tone ring for everything ---------- */
-:focus-visible{outline:3px solid var(--fo)!important;outline-offset:3px!important;box-shadow:0 0 0 3px var(--fi),0 0 0 8px var(--fo)!important}
+:focus-visible{outline:3px solid var(--fo)!important;outline-offset:3px!important;box-shadow:0 0 0 3px var(--fi),0 0 0 9px var(--fo)!important}
 
 /* ---------- Readable text: one plain face, larger, more space ---------- */
 html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r)}
 html[data-readable=on] body{line-height:1.7;word-spacing:.06em;letter-spacing:.01em}
-html[data-readable=on] .placard,html[data-readable=on] h1,html[data-readable=on] .door h2{font-family:var(--f-r);letter-spacing:.02em;font-weight:700}
+html[data-readable=on] .placard,html[data-readable=on] .door h2{font-family:var(--f-r);letter-spacing:.02em;font-weight:700}
 
-/* ---------- High contrast: solid colours, real 2-3px edges ---------- */
-html[data-contrast=more],html[data-contrast=more] body{background:#ffffff;color:#000000}
-html[data-contrast=more] header{border-bottom:2px solid #000000}
-html[data-contrast=more] h1,html[data-contrast=more] .intro,html[data-contrast=more] footer,html[data-contrast=more] .sheet .lead,html[data-contrast=more] .small,html[data-contrast=more] .fhint,html[data-contrast=more] .how span{color:#000000}
-html[data-contrast=more] .door{background:#ffffff;border:3px solid #000000;box-shadow:none;border-radius:4px}
-html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:2px solid #000000;padding:1rem}
-html[data-contrast=more] .door h2{color:#000000;border-bottom:2px solid #000000}
-html[data-contrast=more] .placard{background:transparent;color:#000000;border:0;font-weight:700}
-html[data-contrast=more] .btn,html[data-contrast=more] #teacher .btn{background:#000000;color:#ffffff;border:3px solid #000000;box-shadow:none}
-html[data-contrast=more] #play-sample.btn{background:#ffffff;color:#000000;border:3px solid #000000}
-html[data-contrast=more] .how li{background:#ffffff;border-top:2px solid #000000}
+/* ---------- High contrast: solid colours, no textures or light, real borders ---------- */
+html[data-contrast=more],html[data-contrast=more] body{background:#000000;color:#ffffff}
+html[data-contrast=more] h1,html[data-contrast=more] .intro,html[data-contrast=more] footer{color:#ffffff}
+html[data-contrast=more] .door{background:#000000;border:3px solid #ffffff;box-shadow:none}
+html[data-contrast=more] .door .knob{display:none}
+html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:3px solid #ffffff;box-shadow:none}
+html[data-contrast=more] .sheet .lead,html[data-contrast=more] .small,html[data-contrast=more] .fhint,html[data-contrast=more] .how span{color:#000000}
+html[data-contrast=more] .placard,html[data-contrast=more] .door h2,html[data-contrast=more] .btn,html[data-contrast=more] #play-sample.btn{background:#ffffff;color:#000000;border:3px solid #000000;box-shadow:none;text-shadow:none}
+html[data-contrast=more] .door h2,html[data-contrast=more] .placard{border-color:#ffffff}
+html[data-contrast=more] .how li{border-top:2px solid #000000}
 html[data-contrast=more] .how li:first-child{border-top:0}
 html[data-contrast=more] .how svg{stroke:#000000}
-html[data-contrast=more] .switch{background:#ffffff;color:#000000;border:2px solid #000000}
-html[data-contrast=more] .switch[aria-checked=true]{background:#000000;color:#ffffff;border-color:#000000}
-html[data-contrast=more] .lamp{visibility:hidden}
-html[data-contrast=more] input[type=text]{background:#ffffff;color:#000000;border:2px solid #000000}
+html[data-contrast=more] .switch{background:#000000;color:#ffffff;border-color:#ffffff}
+html[data-contrast=more] .switch[aria-checked=true]{background:#ffffff;color:#000000}
+html[data-contrast=more] .lamp{visibility:hidden;animation:none!important}
+html[data-contrast=more] input[type=text]{background:#ffffff;color:#000000;border-color:#000000}
 html[data-contrast=more] .err{color:#8b0000;background:#ffffff;border:2px solid #8b0000}
-html[data-contrast=more] .skip{background:#000000;color:#ffffff;border:3px solid #000000}
-html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shadow:0 0 0 3px #ffffff,0 0 0 8px #000000!important}
+html[data-contrast=more] .skip{background:#ffffff;color:#000000;border:3px solid #000000}
+html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shadow:0 0 0 3px #ffffff,0 0 0 9px #000000!important}
+html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;box-shadow:0 0 0 3px #000000,0 0 0 9px #ffffff!important}
 
 /* ---------- forced colours (Windows High Contrast and the like) ---------- */
 @media (forced-colors: active){
-  .door,.sheet,.door h2,.btn,.switch,input[type=text]{border:2px solid CanvasText;forced-color-adjust:auto}
+  .door,.sheet,.placard,.door h2,.btn,.switch,input[type=text]{border:2px solid CanvasText;forced-color-adjust:auto}
   .how li{border-top:1px solid CanvasText}
   .btn{border-color:ButtonText;background:ButtonFace;color:ButtonText}
   .switch{background:ButtonFace;color:ButtonText}
@@ -166,12 +176,13 @@ html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shad
   .lamp,.door .knob{display:none}
   :focus-visible{outline-color:Highlight!important}
 }
-@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:34em){
   header{grid-template-columns:1fr}
   .lamp{display:none}
   .intro{grid-column:1}
-  .door{padding:1.25rem 1.15rem 1.35rem}
+  .door{padding:.75rem .65rem 1rem}
+  .sheet{margin:0;padding:1.15rem 1rem 1.25rem}
 }
 @media print{ body{background:#fff;color:#000} .door{background:none;box-shadow:none} #display-toggles{display:none} }
 </style>
@@ -180,7 +191,7 @@ html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shad
 <a class="skip" href="#doors">Skip to the two doors</a>
 <div class="wrap">
 <header>
-  <svg class="lamp" viewBox="0 0 56 64" aria-hidden="true" focusable="false"><defs><radialGradient id="lglow" cx=".5" cy=".52" r=".55"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#f6f1e6"/></radialGradient></defs><rect x="4" y="6" width="48" height="52" rx="10" fill="#1e4d40"/><path d="M15 58V31a13 13 0 0 1 26 0v27z" fill="url(#lglow)"/><path d="M28 18v14M16 27.5h24" stroke="#1e4d40" stroke-width="1.6"/><circle cx="28" cy="39.5" r="3.6" fill="#c77d2b"/><path d="M26.5 42h3l1.3 7.5h-5.6z" fill="#1e4d40"/><circle cx="28" cy="12" r="1.6" fill="#f2db99"/><path d="M12 12h11M33 12h11" stroke="#f6f1e6" stroke-opacity=".42" stroke-width="1.4" stroke-linecap="round"/></svg>
+  <svg class="lamp" viewBox="0 0 34 92" aria-hidden="true" focusable="false"><defs><radialGradient id="lgl" cx=".5" cy=".58" r=".75"><stop offset="0" stop-color="#fff6dc"/><stop offset=".4" stop-color="#ffd28a"/><stop offset="1" stop-color="#c97f2e"/></radialGradient><linearGradient id="lir" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c1305"/><stop offset=".35" stop-color="#7a5c24"/><stop offset=".6" stop-color="#3b2a0c"/><stop offset="1" stop-color="#150e04"/></linearGradient></defs><g fill="none" stroke="#6d5220" stroke-width="1.2" stroke-linecap="round"><ellipse cx="17" cy="2.5" rx="1.7" ry="2.7"/><path d="M17 4.800v4"/><ellipse cx="17" cy="11.100" rx="1.7" ry="2.7"/><path d="M17 13.400v4"/><ellipse cx="17" cy="19.700" rx="1.7" ry="2.7"/><path d="M17 22v4"/><ellipse cx="17" cy="28.300" rx="1.7" ry="2.7"/><circle cx="17" cy="33.400" r="2.3"/></g><path d="M14.800 36h4.400l.8 2.600h-6z" fill="url(#lir)"/><path d="M5.500 45l5-6.400h13l5 6.400z" fill="url(#lir)" stroke="#150e04" stroke-width=".6"/><path d="M12 40.600h10M10.300 42.800h13.400" stroke="#150e04" stroke-opacity=".6" stroke-width=".7"/><rect x="4.5" y="44.600" width="25" height="2.800" rx="1" fill="url(#lir)" stroke="#150e04" stroke-width=".5"/><path d="M7.500 47.400h19L24.900 74H9.100z" fill="url(#lgl)"/><path d="M17 52.500c2.800 3.800 3.900 6 3.900 8.200a3.900 3.900 0 0 1-7.800 0c0-2.200 1.100-4.400 3.900-8.200z" fill="#fff6dc"/><path d="M17 57c1.300 1.800 1.800 2.900 1.800 3.900a1.800 1.800 0 0 1-3.600 0c0-1 .5-2.100 1.800-3.900z" fill="#ffc45e"/><path d="M14.500 74v-4.500h5V74z" fill="#3b2a0c"/><path d="M17 69.500v-4.600" stroke="#3b2a0c" stroke-width=".8"/><path d="M9.700 49.500c-.3 6 .1 12 .8 20" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.1" stroke-linecap="round"/><path d="M7.500 47.400h19L24.900 74H9.100z" fill="none" stroke="#2a1d08" stroke-width="2"/><path d="M11.700 47.400l.6 26.600M22.300 47.400l-.6 26.600" stroke="#2a1d08" stroke-width="1"/><rect x="6" y="73.600" width="22" height="2.800" rx="1" fill="url(#lir)" stroke="#150e04" stroke-width=".5"/><path d="M8.500 76.400h17L22 81.600H12z" fill="url(#lir)" stroke="#150e04" stroke-width=".5"/><path d="M15.300 81.600h3.400v2.200h-3.400z" fill="#3b2a0c"/><circle cx="17" cy="86.800" r="2.800" fill="none" stroke="#6d5220" stroke-width="1.5"/></svg>
   <p class="placard">Escape the Old Schoolhouse</p>
   <h1>Escape rooms for your class, in the browser</h1>
   <p class="intro">Students solve short puzzles about a chapter to “escape”. Teachers make their own and share them with one link.</p>
