@@ -568,7 +568,7 @@ fieldset{margin:0;border:0;min-width:0}
   -webkit-mask-image:repeating-conic-gradient(from -90deg at 50% 100%,#000 0 26deg,transparent 26deg 30deg);mask-image:repeating-conic-gradient(from -90deg at 50% 100%,#000 0 26deg,transparent 26deg 30deg)}
 .dknob{position:absolute;left:calc(50% - 2.2rem);top:54%;width:1.5rem;height:1.5rem;border-radius:50%;z-index:2;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.6) 0 .18rem,transparent .22rem),var(--mustard);box-shadow:inset 0 0 0 2.5px var(--line),.12rem .15rem 0 var(--line)}
 #begin{position:relative;grid-area:door;align-self:end;justify-self:center;left:3.4rem;margin-bottom:calc(var(--dh)*.5 - 6.2rem);z-index:2;
-  min-width:6.6rem;min-height:9.2rem;flex-direction:column;gap:.2rem;padding:1rem .75rem;font-size:1.4rem;letter-spacing:.01em;color:var(--ink)}
+  min-width:6.6rem;min-height:9.2rem;flex-direction:column;gap:.2rem;padding:1rem .75rem;font-size:1.25rem;letter-spacing:.01em;color:var(--ink)}
 #begin::before{content:"";position:absolute;left:50%;top:.5rem;width:.55rem;height:.55rem;margin-left:-.27rem;border-radius:50%;background:var(--apple);box-shadow:0 0 0 2px var(--line)}
 #begin small{display:block;font:400 .9rem/1.3 var(--f-r);letter-spacing:.02em;opacity:1;margin-top:.3rem}
 
@@ -847,7 +847,7 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 .debrief{width:100%;max-width:38rem;margin:.3rem 0 0;padding:.75rem 1rem .8rem;text-align:left;transform:rotate(-.35deg);box-shadow:inset 0 0 0 2px var(--line),var(--pop)}
 .debrief h3{margin:0 0 .35rem;font:700 1.12rem/1.3 var(--f-d);letter-spacing:.01em;color:var(--redink)}
 .debrief ul{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
-.debrief li{margin:0;padding-left:1.2rem;position:relative;font:400 .95rem/1.4 var(--f-r)}
+.debrief li{margin:0;padding-left:1.2rem;position:relative;min-width:0;overflow-wrap:anywhere;font:400 .95rem/1.4 var(--f-r)}
 .debrief li::before{content:"";position:absolute;left:0;top:.42em;width:.55rem;height:.55rem;border-radius:50%;background:var(--teal);box-shadow:0 0 0 1.5px var(--line)}
 .debrief li b{font-weight:700}
 .debrief .why{margin:.55rem 0 0;padding-top:.5rem;border-top:2px dashed rgba(21,20,42,.35);font:400 1rem/1.5 var(--f-r)}
@@ -971,6 +971,9 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
   svg{forced-color-adjust:auto}
   #watch svg,.key svg,.shackle svg,.sitter svg{forced-color-adjust:none}
   .cw .rim,.cw .hub,.cw .disc{fill:Canvas;stroke:CanvasText}.cw .lo,.cw .li,.cw .pin,.cw .mark{fill:CanvasText}.cw .tick,.cw .rim2{stroke:CanvasText}
+  h2.bplate .rn,.placard,.seal,#hint-btn,.listen.dark{color:CanvasText}
+  h2.bplate .rn{background:Canvas;border:1px solid CanvasText}
+  h2.bplate,.placard,#draft,.story,.tag,.klabel,.ledger,.rules,.result,.note{transform:none}
   .cwheel .wheel{border:1px solid CanvasText}.slip .dec{background:Canvas;color:CanvasText;border:1px solid CanvasText}.cwheel .set,.cwheel .set b{color:CanvasText}
 }
 
