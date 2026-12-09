@@ -829,6 +829,37 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 [data-readable=on] :is(.sheet,.note,.story){max-width:38rem}
 [data-readable=on] .vol,[data-readable=on] .story,[data-readable=on] .slip,[data-readable=on] #order li,[data-readable=on] .ev,[data-readable=on] .clues>li,[data-readable=on] .ledger,[data-readable=on] .rules,[data-readable=on] .result,[data-readable=on] .tag,[data-readable=on] .klabel,[data-readable=on] #draft{transform:none}
 
+/* ---------- Professor Crumb, the schoolhouse mouse, and the recap papers ---------- */
+.quip{display:flex;align-items:flex-end;gap:.55rem;width:100%;max-width:21rem;margin:-.1rem 0 0;text-align:left}
+.quip[hidden]{display:none}
+.quip .crumb{flex:none;width:3.6rem;height:3.6rem;filter:drop-shadow(.1rem .25rem .25rem rgba(0,0,0,.6))}
+.quip p{position:relative;flex:1 1 auto;min-width:0;margin:0 0 .35rem;padding:.5rem .8rem .46rem;border-radius:.9rem .9rem .9rem .15rem;font:400 1rem/1.45 var(--f-r);color:var(--ink);box-shadow:.1rem .25rem .45rem rgba(0,0,0,.6)}
+.quip .who{display:block;font:700 .82rem/1.2 var(--f-r);letter-spacing:.04em;color:var(--redink);margin-bottom:.1rem}
+.debrief{width:100%;max-width:38rem;margin:.3rem 0 0;padding:.75rem 1rem .8rem;text-align:left;transform:rotate(-.35deg);box-shadow:.15rem .35rem .7rem rgba(0,0,0,.6)}
+.debrief h3{margin:0 0 .35rem;font:400 1rem/1.3 var(--f-d);letter-spacing:.14em;color:var(--redink)}
+.debrief ul{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.debrief li{margin:0;font:400 .95rem/1.4 var(--f-r)}
+.debrief li b{font-weight:700}
+.debrief .why{margin:.55rem 0 0;padding-top:.5rem;border-top:1px solid rgba(42,29,20,.35);font:400 1rem/1.5 var(--f-r)}
+.debrief .why b{font-weight:700}
+.passport{width:100%;margin:0;padding:.7rem .9rem .8rem;box-shadow:.15rem .3rem .6rem rgba(0,0,0,.6);text-align:left}
+.passport h3,.minute h3{margin:0 0 .4rem;font:400 .95rem/1.3 var(--f-d);letter-spacing:.14em;color:var(--redink)}
+.passport ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.passport li{display:flex;gap:.6rem;align-items:flex-start;font:400 .98rem/1.45 var(--f-r)}
+.passport li b{display:block;font-weight:700}
+.passport .ring{flex:none;width:2.3rem;height:2.3rem;color:var(--redink)}
+.minute{width:100%;margin:0;padding:.7rem .9rem .8rem;text-align:left;box-shadow:.15rem .3rem .6rem rgba(0,0,0,.6)}
+.minute label{display:block;font:400 .98rem/1.45 var(--f-r);margin-bottom:.4rem}
+.minute textarea{display:block;width:100%;min-height:5.5rem;padding:.5rem .6rem;font:400 1rem/1.5 var(--f-r);color:var(--ink);background:#fbf5e6;border:2px solid var(--ink);border-radius:2px;resize:vertical}
+.minute .sub{margin:.4rem 0 0;font-size:.9rem;line-height:1.4}
+.mp-print{display:none}
+@media print{.mp-print:not(:empty){display:block;margin:1rem 0 0;font:400 11pt/1.45 var(--f-r)}.passport{box-shadow:none;background:#fff;transform:none}}
+@media (prefers-reduced-motion: no-preference){[data-motion=on] .quip .crumb.nod{transform-origin:50% 90%}}
+[data-contrast=more] .minute textarea{background:#fff;color:#000;border:2px solid #000}
+[data-contrast=more] :is(.passport,.minute,.debrief,.quip p){background:#fff;color:#000;border:2px solid #000;box-shadow:none;transform:none}
+[data-contrast=more] :is(.passport h3,.minute h3,.debrief h3,.quip .who,.passport .ring){color:#000}
+[data-contrast=more] .quip .crumb{filter:none}
+
 /* ---------- High contrast: solid colours, zero textures/lamplight/decor ---------- */
 [data-contrast=more]{--wallp:none;--wsil:none;--grain:none;--pgrain:none;--wood:none;--woodh:none;--cork:none;--stain:none;--plate:#f6dfa0;--brassy:#f6dfa0;--parch:#fff;--parch2:#fff;--ink:#000;--ink-soft:#000;--paper:#fff;--rule:#000;--redink:#7a0f08;--fi:#fff;--fo:#000}
 [data-contrast=more] #light,[data-contrast=more] #grainfx,[data-contrast=more] .dust,[data-contrast=more] .lantern,[data-contrast=more] .beam,[data-contrast=more] .decor,[data-contrast=more] .pin,[data-contrast=more] .ink,
@@ -1060,7 +1091,7 @@ const HOME = (document.querySelector("meta[name=escape-home]") || {}).content ||
 const { esc, fmt, paras } = ER;
 
 /* ===================== State ===================== */
-const S = { room:0, start:null, end:null, pausedAt:0, pausedMs:0, hints:0, wrong:0, hintsShown:{}, wrongIn:{}, reflection:null, showKey:false };
+const S = { room:0, start:null, end:null, pausedAt:0, pausedMs:0, hints:0, wrong:0, hintsShown:{}, wrongIn:{}, solved:{}, reflection:null, showKey:false };
 const PREVIEW = EMBEDDED.__preview === true;   // set only by the editor's preview, never in exported games, and never by a class link
 let tick = null;
 const $ = s => document.querySelector(s);
@@ -1661,25 +1692,63 @@ function lockMove(kind){
 }
 /* The result of a try is always brought into view (it may sit below the lock on a phone or a zoomed window),
    clear of the "more below" tab; with motion off it jumps there. */
-function setMsg(cls, text){ const m=$("#msg"); if (m) { m.className="msg "+cls; m.textContent=text; if (text) reveal(m); } say(text); }
+function setMsg(cls, text, extra){ const m=$("#msg"); if (m) { m.className="msg "+cls; m.textContent=text; if (text) reveal(m); } say(extra ? text + " " + extra : text); }
 function reveal(el){ try { el.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" }); } catch(e){} cue(); }
 function count(right){ const c = $("#counter"); if (!c) return; const d = c.firstElementChild; d.textContent = right;
   if (!calm() && d.animate) d.animate(springFrames((p, t) => ({
     transform: `translateY(${(-65*(1-p)).toFixed(1)}%) scale(${(.85 + .15*p).toFixed(3)})`,
     opacity: Math.min(1, .2 + t * 2.4)
   }), SPRING.brass), { duration: 290 }); }
+/* ---- Professor Crumb: the schoolhouse mouse. A flat drawing (aria-hidden) beside one line of text. His lines are
+   real text on a paper bubble, they go to the live region with the result, and they never carry the answer. ---- */
+const CRUMB = `<svg class="crumb" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M44 52c9 1 14-5 12-12-1-3-4-4-6-2" fill="none" stroke="#c99d8c" stroke-width="3" stroke-linecap="round"/><ellipse cx="30" cy="48" rx="16" ry="12" fill="#d8cdbb"/><ellipse cx="30" cy="51" rx="9" ry="8" fill="#f1e8d8"/><circle cx="16" cy="24" r="9" fill="#d8cdbb"/><circle cx="16" cy="24" r="5.500" fill="#f0b7b0"/><circle cx="43" cy="24" r="9" fill="#d8cdbb"/><circle cx="43" cy="24" r="5.500" fill="#f0b7b0"/><ellipse cx="29.500" cy="33" rx="15" ry="13.500" fill="#d8cdbb"/><circle cx="23.500" cy="31" r="2.100" fill="#2a1d14"/><circle cx="35.500" cy="31" r="2.100" fill="#2a1d14"/><circle cx="24.200" cy="30.300" r=".7" fill="#fff"/><circle cx="36.200" cy="30.300" r=".7" fill="#fff"/><ellipse cx="29.500" cy="36.500" rx="2.600" ry="2" fill="#e58e8e"/><path d="M29.500 38.500v2M26.500 41c1.500 1.400 4.500 1.400 6 0" fill="none" stroke="#2a1d14" stroke-width="1.200" stroke-linecap="round"/><path d="M19 36l-8-1.500M19 38.500l-8 2M40 36l8-1.500M40 38.500l8 2" stroke="#8d7f6c" stroke-width="1" stroke-linecap="round"/><path d="M14 19.500 29.500 13 45 19.500 29.500 25.500Z" fill="#2c3a55"/><path d="M21 23v4.500c0 2 4.500 3.500 8.500 3.500s8.500-1.500 8.500-3.500V23l-8.500 3.500Z" fill="#232e45"/><path d="M45 19.500v8" stroke="#d9a63a" stroke-width="1.600" stroke-linecap="round"/><circle cx="45" cy="29" r="2" fill="#d9a63a"/></svg>`;
+const QUIPS = {
+  bad: ["Not yet, and that's fine. Every wrong try is a rough draft.", "Squeak! Productive struggle. This is where learning sticks.", "Even the great teachers needed a second draft. Look again.",
+    "Hmm. Re-read one clue slowly and find the word that makes it different.", "Mistakes help the brain file things in the right drawer. Try again.", "A tiny nudge: say the idea out loud in your own words."],
+  good: ["Squeak! That's an A from me, and I only grade in cheese.", "Textbook. (Pun absolutely intended.)", "Door's open. Remember how you worked that out.", "Nicely done. Recess for the brain.",
+    "That one stuck. Try explaining it to a friend later and it will stay."]
+};
+function quip(kind, i){
+  const box = $("#quip"); if (!box) return "";
+  const list = QUIPS[kind], text = list[Math.abs(i) % list.length];
+  box.hidden = false; box.className = "quip " + kind;
+  box.innerHTML = `${CRUMB}<p class="paper"><span class="who">Professor Crumb</span>${esc(text)}</p>`;
+  const c = box.querySelector(".crumb");
+  if (!calm() && c.animate) c.animate(kind === "bad"
+    ? [{ transform: "translateX(0) rotate(0)" }, { transform: "translateX(-.25rem) rotate(-7deg)", offset: .25 }, { transform: "translateX(.2rem) rotate(5deg)", offset: .55 }, { transform: "none" }]
+    : [{ transform: "translateY(.9rem) scale(.8)", opacity: 0 }, { transform: "translateY(-.35rem) scale(1.08)", opacity: 1, offset: .6 }, { transform: "none", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.34,1.56,.64,1)" });
+  return "Professor Crumb says: " + text;
+}
+/* The recap: after a room opens, what it was about (the room's own right answers and clues, again, plus the
+   teacher's optional "why it matters"). Reading the right answer again right after getting it is retrieval practice. */
+function debriefHtml(r){
+  const items = ER.recap(r), why = String(r.debrief || "").trim();
+  if (!items.length && !why) return "";
+  const li = items.map(x => `<li>${x.term ? `<b>${fmt(x.term)}</b>${x.text ? " " : ""}` : ""}${x.text ? fmt(x.text) : ""}</li>`).join("");
+  return `<section class="debrief paper" id="debrief" aria-labelledby="debrief-h"><h3 id="debrief-h">What you just unlocked</h3>${li ? `<ul>${li}</ul>` : ""}${why ? `<p class="why"><b>Why it matters.</b> ${fmt(why)}</p>` : ""}${listen("debrief", "the recap", b => [b.closest(".debrief")], "")}</section>`;
+}
+function showDebrief(){
+  const r = ROOMS[S.room - 1]; if (!r || $("#debrief")) return false;
+  const html = debriefHtml(r); if (!html) return false;
+  const box = document.createElement("div"); box.innerHTML = html; const d = box.firstElementChild;
+  const host = $("#quip") || $("#msg"); if (!host) return false;
+  host.after(d);
+  if (!calm() && d.animate) d.animate([{ opacity: 0, transform: "translateY(.6rem) rotate(-.35deg)" }, { opacity: 1, transform: "rotate(-.35deg)" }], { duration: 380, easing: "cubic-bezier(.23,1,.32,1)" });
+  return true;
+}
 let solvedRoom = -1;                  // once a room is solved its lock ignores further tries
 function fail(text, right){
   if (solvedRoom === S.room) return;
-  S.wrong++; S.wrongIn[S.room] = (S.wrongIn[S.room]||0) + 1; updateHints(); setMsg("bad", deco(text));
+  S.wrong++; S.wrongIn[S.room] = (S.wrongIn[S.room]||0) + 1; updateHints(); setMsg("bad", deco(text), quip("bad", S.wrong - 1));
   if (right != null) count(right);
   SND.play("thud"); lockMove("nope");      // only the lock rattles, never the whole room
 }
 // Incomplete answer: tell the player, but don't count a wrong try (no penalty, no hint unlock).
 function notYet(text){ if (solvedRoom === S.room) return; setMsg("bad", text); SND.play("press"); lockMove("nudge"); }
 function pass(text, right){
-  if (solvedRoom === S.room) return; solvedRoom = S.room;
-  setMsg("good", deco(text)); if (right != null) count(right);
+  if (solvedRoom === S.room) return; solvedRoom = S.room; S.solved[S.room] = true;
+  const q = quip("good", S.room - 1), shown = showDebrief();
+  setMsg("good", deco(text), q + (shown ? " A short recap of what you unlocked is on the page." : "")); if (right != null) count(right);
   /* The controls are switched off. The one that has focus is only marked aria-disabled, so focus is not thrown away. */
   stage.querySelectorAll(".lock button, .mech button:not(.hb):not(.listen), #try, #answer, #mf input, #mf button:not(.listen)").forEach(el => { if (el.id === "hint-btn") return;
     if (el === document.activeElement) el.setAttribute("aria-disabled", "true"); else el.disabled = true; });
@@ -1749,7 +1818,7 @@ const keyLock = (label, action, { form = "", total = 0, what = "right" } = {}) =
 /* Under every lock: one plain sentence on how to work it, then the result of the last try (#msg; it is also
    sent to the live region by setMsg). */
 const howListen = () => listen("how", "how to work the lock", () => [$("#how")], "dark");
-const mech = (inner, room) => `<div class="mech">${room.type === "matching" ? "" : `<h3 class="sr">The lock</h3>`}${inner}<p class="how" id="how">${esc(ER.a11yHow(room))}</p>${howListen()}<p class="msg" id="msg"></p>${hintBlock(room)}</div>`;
+const mech = (inner, room) => `<div class="mech">${room.type === "matching" ? "" : `<h3 class="sr">The lock</h3>`}${inner}<p class="how" id="how">${esc(ER.a11yHow(room))}</p>${howListen()}<p class="msg" id="msg"></p><div class="quip" id="quip" hidden></div>${hintBlock(room)}</div>`;
 
 /* The combination padlock: one dial per character. Each dial is a flat window with a strip of characters
    that slides up or down a notch. #answer is a real text field kept in step with the dials, so typing
@@ -1968,6 +2037,7 @@ function intro(){
     `Solve the puzzle in each room to open its lock. There ${n===1?"is 1 room":`are ${n} rooms`}.`,
     `Wrong answers ${sc.mode==="deductions" && wp ? `cost ${wp} points each, so think before you try` : "cost nothing, so keep trying"}.`,
     ROOMS.some(r => roomHints(r).length) ? `Stuck? Some rooms have a hint drawer that unlocks after a wrong try. ${sc.mode==="deductions" && hp ? `Each hint costs ${hp} points.` : "Hints are counted, but they don't affect your grade."}` : "",
+    "Professor Crumb, the schoolhouse mouse, squeaks up after each try. He is on your side.",
     `At the end you'll get a <strong>certificate</strong>${CFG.finish?.exitPassword ? " with the exit password" : ""}.`,
     "Take your time: there is no time limit. Select any paper to read it up close. The Notebook button (the pocket watch) opens your notebook, where you can change sound, motion, contrast and text."
   ].filter(Boolean);
@@ -2363,6 +2433,19 @@ function score(){
   if (sc.mode !== "deductions") return 100;
   return Math.max(+sc.minScore||0, Math.min(100, 100 - S.hints*(+sc.hintPenalty||0) - S.wrong*(+sc.wrongPenalty||0)));
 }
+/* Passport stamps: every way of finishing earns at least one, so nobody is shamed for a slow or helped route.
+   Persistence and asking for a hint are named as the study skills they are. */
+function passportStamps(){
+  const rooms = ROOMS.map((r, i) => ({ r, n: i + 1 })).filter(x => ER.HINT_ROOMS.includes(x.r.type));
+  const clean = rooms.filter(x => S.solved[x.n] && !S.wrongIn[x.n]).length, out = [];
+  if (rooms.length && clean === rooms.length) out.push(["Flawless", "Every room opened on the first try."]);
+  else if (clean) out.push(["Straight in", `${clean === 1 ? "One room" : clean + " rooms"} opened on the very first try.`]);
+  if (rooms.some(x => (S.wrongIn[x.n] || 0) >= 3)) out.push(["Never gave up", "Kept going through three or more wrong tries in one room. That is exactly how learning sticks."]);
+  if (S.hints === 0) out.push(["Self-reliant", "Finished without a single hint."]);
+  else out.push(["Smart help-seeker", "Used a hint when stuck. Knowing when to ask is a study skill."]);
+  return out;
+}
+const STAMP_RING = `<svg class="ring" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="17.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-dasharray="3 2.200"/><path d="m20 9.500 3 6.500 7 .8-5.200 4.800 1.500 7-6.300-3.700-6.300 3.700 1.500-7L10 16.800l7-.8Z" fill="currentColor"/></svg>`;
 function finish(){
   if (!S.end) S.end = Date.now();
   clearInterval(tick); drawClock();
@@ -2393,6 +2476,10 @@ function finish(){
     </div>
     <div class="side">
       ${resultHead ? `<div class="result paper"><span class="pin" aria-hidden="true"></span><button type="button" class="h" ${ex(`<h2>${resultHead}</h2>${resultBody}`, { label: "Your result" })}>${resultHead}</button><span class="clip">${resultBody.replace(/<(\/?)p\b/g, (_, s) => `<${s}span${s ? "" : ' class="p"'}`)}</span>${listen("result", "your result", b => [b.parentElement.querySelector(".h"), b.parentElement.querySelector(".clip")])}</div>` : ""}
+      <section class="passport paper" aria-labelledby="pp-h"><h3 id="pp-h">Passport stamps</h3><ul>${passportStamps().map(([n, t]) => `<li>${STAMP_RING}<span><b>${esc(n)}</b>${esc(t)}</span></li>`).join("")}</ul></section>
+      <div class="minute paper noprint"><h3>One-minute paper</h3><label for="minute-paper">What is one idea you are taking with you, and one question you still have?</label>
+        <textarea id="minute-paper" rows="3" autocomplete="off"></textarea><p class="sub">Optional. It stays on this page and is not sent anywhere. It prints with the certificate.</p></div>
+      <p class="mp-print" id="mp-print"></p>
       <div class="titlerow noprint" style="gap:.7rem"><button type="button" class="pushplate small" id="print">Print / save as PDF</button>
         <button type="button" class="pushplate small" id="again">Play again</button></div>
       ${f.instructions ? `<p class="note">${fmt(f.instructions)}</p>` : ""}
@@ -2401,6 +2488,7 @@ function finish(){
   /* Playing again throws away this certificate and its exit password, so the plate asks first, like "Start over". */
   let againArmed = false;
   $("#print").onclick = () => window.print();
+  $("#minute-paper").oninput = e => { $("#mp-print").textContent = e.target.value.trim() ? "One-minute paper: " + e.target.value.trim() : ""; };
   $("#again").onclick = () => { if (againArmed) return location.reload(); againArmed = true;
     const t = "Play again? Your certificate and exit password will be lost. Press again to start over";
     $("#again").textContent = t; say(t + "."); };

@@ -95,6 +95,23 @@ const ER = (() => {
     return [];
   }
 
+  /* What a solved room "taught": a short list of { term, text } for the recap shown after the room opens
+     (retrieval practice: the player sees each right answer again, with the reason, while it is fresh).
+     It is built only from the room's own content; a quiz question's optional `explain` is added to its line. */
+  function recap(room) {
+    const t = room.type, lst = a => (Array.isArray(a) ? a : []), say = x => String(x == null ? "" : x).trim();
+    if (t === "matching") return matching(room).answerCards.map(c => ({ term: say(c.term), text: (say(c.clue).match(/^.*?[.!?](?=\s|$)/) || [say(c.clue)])[0] })).filter(x => x.term);
+    if (t === "quiz") return lst(room.questions).map(q => {
+      const ans = q.kind === "choice" ? say(lst(q.choices)[q.correct]) : say(q.answers).split("|").map(a => a.trim()).filter(Boolean).join(" / ");
+      return { term: say(q.prompt), text: [ans, say(q.explain)].filter(Boolean).join(". ") };
+    }).filter(x => x.term);
+    if (t === "ordering") return lst(room.items).map(it => ({ term: say(it.label), text: say(it.text) })).filter(x => x.text);
+    if (t === "sorting") return lst(room.categories).map((c, i) => ({ term: say(c),
+      text: lst(room.items).filter(it => +it.category === i).map(it => say(it.text)).filter(Boolean).join(" ") })).filter(x => x.term && x.text);
+    if (t === "cipher") return lst(room.messages).map(m => ({ term: say(m.text), text: say(m.answers).split("|").map(a => a.trim()).filter(Boolean)[0] || "" })).filter(x => x.term);
+    return [];
+  }
+
   // ---------- hints ----------
   const HINT_ROOMS = ["matching", "quiz", "ordering", "sorting", "cipher"];        // rooms where a student can get it wrong
   const hintRules = cfg => ({ first: Math.max(0, +(cfg.hintRules?.first ?? 1)), second: Math.max(0, +(cfg.hintRules?.second ?? 3)) });
@@ -279,7 +296,7 @@ const ER = (() => {
   const scorm = (gameHtml, title, date) => zip([{ name: "imsmanifest.xml", data: manifest(title) }, { name: "index.html", data: gameHtml }], date);
   const fileSlug = s => String(s || "escape-room").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "escape-room";
 
-  return { esc, fmt, paras, norm, accepted, hash, scramble, matching, cipherShift, caesar, LOOKS, look, initials, answerKey, HINT_ROOMS, hintRules, hintWarnings, reviewItems, reviewStatus, validate,
+  return { esc, fmt, paras, norm, accepted, hash, scramble, matching, cipherShift, caesar, LOOKS, look, initials, answerKey, recap, HINT_ROOMS, hintRules, hintWarnings, reviewItems, reviewStatus, validate,
     encodeConfig, decodeConfig, buildGame, configFromHtml, zip, crc32, manifest, scorm, fileSlug };
 })();
 /* ---------- accessibility helpers (ER.a11y…) ----------

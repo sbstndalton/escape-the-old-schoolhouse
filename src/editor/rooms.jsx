@@ -53,6 +53,7 @@ function roomTextTab(room){
   return { id: "text", label: "Room text", body: <>
     <Field label="Room title" obj={room} k="title" />
     <Field label="Story / instructions" obj={room} k="story" type="textarea" rows={3} help="What students read when they enter. Use **bold** and *italics*." />
+    <Field label="Why it matters (optional)" obj={room} k="debrief" type="textarea" rows={3} help="Shown in a short recap after students open the lock: what the room was about and why it matters. A closing question for them to think about works well. Use **bold** and *italics*." />
     <Field label="Reading reference shown to students" obj={room} k="reference" placeholder="e.g. Review: Chapter 4, pages 88–102" help="Optional. Tells students where to look things up." />
     <div className="row">
       {room.type === "reflection" ? null : <Field label="Lock label" obj={room} k="lockLabel" />}
@@ -179,6 +180,7 @@ function quizTabs(room){
           <Select label="Answer type" obj={q} k="kind" options={[["short", "Typed answer"], ["choice", "Multiple choice"]]} item={q} />
           {q.kind === "choice" ? <Choices q={q} />
             : <Field label="Accepted answers" obj={q} k="answers" item={q} help="Separate different acceptable answers with |  for example  John Dewey | Dewey. Capitals, accents and punctuation are ignored." />}
+          <Field label="Why that is right (optional)" obj={q} k="explain" type="textarea" rows={2} help="Shown in the recap after students solve the room, so they see the reason, not only the answer." />
         </>} />}
       </> },
     roomTextTab(room), hintsTab(room) ];

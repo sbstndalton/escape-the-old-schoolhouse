@@ -480,7 +480,8 @@ const NEED = { read: 7, label: 4.5, big: 4.5 };      // reading text is held to 
     await page.waitForTimeout(9000);                                       // nothing moves on, and nothing clears the message, however long the player takes
     assert.match(await page.textContent("#stage h2"), /Room 1/, "the room doesn't change by itself");
     assert.equal(await page.textContent("#live"), success, "the success message is still in the live region");
-    assert.equal(await page.textContent("#msg"), success, "and on screen");
+    assert.equal(await page.textContent("#msg"), success.split(" Professor Crumb says:")[0], "and on screen (the live region adds Professor Crumb's line and the recap note)");
+    assert.match(success, /Professor Crumb says: .+ A short recap of what you unlocked is on the page\.$/, "the live region also carries his line and the recap note");
     await page.evaluate(() => { window.__said = []; });
     await page.keyboard.press("Enter"); await page.locator("#stage h2:has-text('Room 2')").waitFor(); await page.waitForTimeout(400);
     assert.match(await focused(), /^H2:Room 2 · /, "focus is on the new room's heading");
