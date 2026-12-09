@@ -2,7 +2,7 @@
 
 **Escape rooms for your class, in the browser.** Students solve short puzzles; you get the grade through a one-question quiz.
 
-![A room in the game: the Library at night. Ten books stand on a shelf, each with a letter on its spine, clue cards are pinned below, and a brass combination padlock with five dials hangs on the locked door.](docs/images/game-library.webp)
+![A room in the game: the Library, drawn in flat storybook colours on a teal wall. Ten coloured books stand on a shelf, each with a letter on its spine, clue cards are pinned below, and a yellow combination padlock with five dials hangs on a red door.](docs/images/game-library.webp)
 
 ## Start here
 
@@ -83,17 +83,17 @@ No link yet? On the [front page](https://sbstndalton.github.io/escape-the-old-sc
 
 1. Type your name and press **Begin**.
 
-   ![The title screen. A wooden door with a brass "Begin" plate, a story note pinned to the wall, an "Accessibility options" button, and a guest ledger where the name "Sam" is typed.](docs/images/game-title.webp)
+   ![The title screen. A big red schoolhouse door with a yellow "Begin" sign, a red sign with the game's name, a story note pinned to the wall, an "Accessibility options" button, and a guest ledger where the name "Sam" is typed.](docs/images/game-title.webp)
 
 2. Solve each room to open its lock. Read the clues, try an answer, and press the lock's button. Wrong answers cost nothing, so keep trying. When a lock opens, press **Go through the door**.
 
 3. At the end you get a certificate with the **exit password**. Type it into your teacher's quiz.
 
-   ![The certificate: "You Escaped!", "This certifies that Sam escaped the Old Schoolhouse", the time, and the exit password DEWEY1916 in a box. Beside it is a reflection card and buttons to "Print / save as PDF" and "Play again".](docs/images/game-certificate.webp)
+   ![The certificate, beside open doors onto a striped sunset: "You Escaped!", "This certifies that Sam escaped the Old Schoolhouse", the time, and the exit password DEWEY1916 in a box. Beside it is a reflection card and buttons to "Print / save as PDF" and "Play again".](docs/images/game-certificate.webp)
 
 It works on a phone too: the room becomes one column that you scroll.
 
-![The game on a phone: Room 2, the Portrait Gallery, in one narrow column, with the story note at the top and two portraits with numbered brass plates below.](docs/images/phone-room.webp)
+![The game on a phone: Room 2, the Portrait Gallery, in one narrow column, with the story note at the top and two portraits in painted frames with numbered name plates below.](docs/images/phone-room.webp)
 
 **Good to know:** there is no time limit. The clock only shows how long you have played. The pocket watch (**Notebook**) or the **Esc** key opens settings and lets you start over.
 
@@ -266,7 +266,7 @@ Run `node scripts/readme-shots.js --only maker` to retake only some pictures. Lo
 
 **Licences of what's bundled**
 
-- Fonts, embedded in the pages: Atkinson Hyperlegible, IM Fell English and IM Fell English SC (SIL Open Font License 1.1); Special Elite (Apache License 2.0). Their notices are in the pages' style blocks.
+- Fonts, embedded in the pages: Atkinson Hyperlegible, Fraunces (in the game, the front page and the guide), and IM Fell English and IM Fell English SC (in the maker) (SIL Open Font License 1.1); Special Elite (Apache License 2.0). Their notices are in the pages' style blocks.
 - The QR code encoder in `src/shared.js` is adapted from Project Nayuki's QR Code generator (MIT License; notice inline).
 - The maker (`editor.html`) bundles React and React DOM (MIT License) and ui-sdk (`@ui-sdk/react`, `@ui-sdk/core`; Apache License 2.0); their notices are in the page's script.
 

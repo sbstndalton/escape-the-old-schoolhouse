@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f4ef">
+<meta name="theme-color" content="#1d3552">
 <!-- Nothing is fetched from anywhere: everything this page needs is inside it. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <title>Quick-start guide for teachers: Escape the Old Schoolhouse</title>
@@ -20,62 +20,62 @@
 <style>
 /*__FONTS__*/
 /* =====================================================================================
-   The teachers' quick-start guide: clean editorial sheet on screen, one page in print.
+   The teachers' quick-start guide: one cream sheet on the dusk-blue schoolhouse wall on screen, one page in print.
    Printed: black on white, no chrome, one page on US Letter and on A4.
    ===================================================================================== */
 :root{
-  --bg:#f5f4f0; --ink:#14191f; --ink2:#3b4450; --accent:#1e4d40; --accent-hi:#163b31; --rule:#d4d0c7;
+  --bg:#1d3552; --ink:#1d1b2c; --ink2:#433f58; --accent:#17645d; --accent-hi:#0f4a44; --rule:#c9bfa6; --line:#15142a; --paper:#fff6e2; --mustard:#f5b935;
   --f-r:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --f-d:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --fi:#f6d57a; --fo:#14191f;
+  --f-d:"Fraunces Soft","Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --fi:#ffe27a; --fo:#121a30;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
 }
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--ink);-webkit-font-smoothing:antialiased;background:var(--bg)}
+body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--ink);-webkit-font-smoothing:antialiased;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='%23ffffff' fill-opacity='.05'%3E%3Cpath d='M24 14l2.600 5.400 5.900.8-4.300 4.100 1 5.900L24 27.400l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z'/%3E%3Ccircle cx='72' cy='24' r='2.200'/%3E%3C/g%3E%3C/svg%3E") 0 0/6rem 6rem,var(--bg)}
 h1,h2,h3{text-wrap:balance}
 p,dd{text-wrap:pretty}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--ink);color:#fff;font-weight:700;border-radius:4px;text-decoration:none}
+.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--mustard);color:var(--ink);border:2px solid var(--line);font-weight:700;border-radius:4px;text-decoration:none}
 .skip:focus{top:1rem}
 .top{display:flex;flex-wrap:wrap;gap:.6rem 2rem;align-items:center;max-width:52rem;margin:0 auto;padding:1.1rem clamp(1rem,4vw,2rem) .5rem}
-.top a{color:var(--ink);font-weight:700;display:inline-flex;align-items:center;min-height:2.75rem;text-underline-offset:.22em}
+.top a{color:#fff4dc;font-weight:700;text-decoration-color:var(--mustard);display:inline-flex;align-items:center;min-height:2.75rem;text-underline-offset:.22em}
 
 /* ---------- the sheet ---------- */
 main{display:block;max-width:52rem;margin:.5rem auto 3rem;padding:0 clamp(.5rem,3vw,2rem)}
 main:focus{outline:none}
-.sheet{padding:clamp(1.3rem,4vw,2.75rem) clamp(1.2rem,4vw,3rem) 2.2rem;color:var(--ink);background:#ffffff;border:1px solid var(--rule);border-radius:4px}
-.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem 1.6rem;align-items:start;padding-bottom:1.1rem;border-bottom:2px solid var(--ink)}
-.placard{margin:0 0 .35rem;justify-self:start;padding:0;font:700 .86rem/1.3 var(--f-r);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:none;border:0}
-h1{margin:0;font:700 clamp(1.6rem,1.2rem + 1.6vw,2.2rem)/1.2 var(--f-r);letter-spacing:-.015em}
+.sheet{padding:clamp(1.3rem,4vw,2.75rem) clamp(1.2rem,4vw,3rem) 2.2rem;color:var(--ink);background:var(--paper);border:2.5px solid var(--line);border-radius:.4rem;box-shadow:.45rem .5rem 0 rgba(0,0,0,.45)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem 1.6rem;align-items:start;padding-bottom:1.1rem;border-bottom:2px dashed var(--line)}
+.placard{margin:0 0 .35rem;justify-self:start;padding:0;font:700 .86rem/1.3 var(--f-r);letter-spacing:.08em;text-transform:uppercase;color:#9c2219;background:none;border:0}
+h1{margin:0;font:800 clamp(1.7rem,1.2rem + 1.7vw,2.4rem)/1.15 var(--f-d);letter-spacing:-.005em}
 .sub{margin:.5rem 0 0;max-width:36em;color:var(--ink2)}
 .where{margin:.7rem 0 0;font-weight:700}
-.where .addr{display:block;font-size:1.05rem;word-break:break-all;color:var(--accent)}
+.where .addr{display:block;font-size:1.05rem;word-break:break-all;color:var(--accent-hi)}
 .qr{display:grid;justify-items:center;gap:.25rem;margin:0;font-size:.88rem;text-align:center;color:var(--ink2);max-width:8rem}
-.qr svg{display:block;width:7rem;height:7rem;border:1px solid var(--rule);border-radius:4px}
+.qr svg{display:block;width:7rem;height:7rem;border:2px solid var(--line);border-radius:.4rem}
 .acts{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;margin:1.2rem 0 0}
-.btn{display:inline-flex;align-items:center;gap:.6rem;min-height:2.9rem;padding:.6rem 1.3rem;font:700 1.05rem/1.2 var(--f-r);color:#ffffff;cursor:pointer;
-  background:var(--accent);border:2px solid var(--accent);border-radius:4px;
+.btn{display:inline-flex;align-items:center;gap:.6rem;min-height:2.9rem;padding:.6rem 1.3rem;font:700 1.05rem/1.2 var(--f-r);color:var(--ink);cursor:pointer;
+  background:var(--mustard);border:2.5px solid var(--line);border-radius:.6rem;box-shadow:.2rem .24rem 0 var(--line);
   transition:background .15s var(--ease-out),border-color .15s var(--ease-out),transform .15s var(--ease-out)}
-.btn:active{transform:scale(0.97)}
-@media (hover: hover) and (pointer: fine){ .btn:hover{background:var(--accent-hi);border-color:var(--accent-hi)} }
+.btn:active{transform:translate(.2rem,.24rem);box-shadow:none}
+@media (hover: hover) and (pointer: fine){ .btn:hover{background:#ffd66b} }
 .btn svg{width:1.3rem;height:1.3rem;flex:none}
 .acts .note{margin:0;font-size:.98rem;color:var(--ink2)}
 
-h2{margin:1.6rem 0 .65rem;font:700 1.28rem/1.3 var(--f-r)}
+h2{margin:1.6rem 0 .65rem;font:700 1.35rem/1.3 var(--f-d)}
 ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
 ol.steps.more{counter-reset:s 4}
 ol.steps>li{counter-increment:s;position:relative;margin:0 0 1.05rem;padding-left:2.7rem;break-inside:avoid}
-ol.steps>li::before{content:counter(s);position:absolute;left:0;top:-.05rem;width:1.9rem;height:1.9rem;display:grid;place-items:center;font-weight:700;color:var(--accent);background:#eef3f1;border:2px solid var(--accent);border-radius:50%}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:-.05rem;width:1.9rem;height:1.9rem;display:grid;place-items:center;font-weight:700;color:var(--ink);background:var(--mustard);border:2px solid var(--line);border-radius:50%}
 ol.steps h3{margin:0 0 .2rem;font:700 1.12rem/1.35 var(--f-r)}
 ol.steps p{margin:0 0 .35rem}
 .ui{font-weight:700}
 .lms{font-weight:700}
 kbd{font:inherit;font-weight:700;padding:0 .32em;background:#f4f2ec;border:1px solid #9da4ad;border-radius:3px}
-.quote{margin:.35rem 0 .5rem;padding:.5rem .8rem;border:1px solid var(--rule);background:#f5f4f0;border-radius:4px;font-weight:700}
+.quote{margin:.35rem 0 .5rem;padding:.5rem .8rem;border:2px dashed var(--accent);background:#e9f5f1;border-radius:.4rem;font-weight:700}
 .menus{color:var(--ink2);font-style:italic}
 
-.box{margin:1.5rem 0 0;padding:1rem 1.2rem;border:2px solid var(--ink);border-radius:4px;background:#f9f8f4}
+.box{margin:1.5rem 0 0;padding:1rem 1.2rem;border:2.5px solid var(--line);border-radius:.4rem;background:#ffe98f}
 .trouble{margin-top:1.5rem}
 .box h2{margin:0 0 .4rem;font-size:1.18rem}
 .box p{margin:0 0 .5rem}
@@ -92,11 +92,14 @@ kbd{font:inherit;font-weight:700;padding:0 .32em;background:#f4f2ec;border:1px s
 /* ---------- Readable text ---------- */
 html[data-readable=on]{font-size:112.5%}
 html[data-readable=on] body{line-height:1.75;word-spacing:.06em;letter-spacing:.01em}
+html[data-readable=on]{--f-d:var(--f-r)}
+html[data-contrast=more] .head{border-bottom:2px solid #000}
 html[data-readable=on] .placard{font-family:var(--f-r);letter-spacing:.02em;font-weight:700}
 
 /* ---------- High contrast ---------- */
 html[data-contrast=more],html[data-contrast=more] body{background:#ffffff;color:#000000}
 html[data-contrast=more] .top a{color:#000000}
+html[data-contrast=more] .placard{color:#000000}
 html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:3px solid #000000;border-radius:4px;box-shadow:none}
 html[data-contrast=more] .placard{background:transparent;color:#000000;border:0}
 html[data-contrast=more] .btn{background:#000000;color:#ffffff;border:3px solid #000000;box-shadow:none}
@@ -129,6 +132,8 @@ html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shad
 @media print{
   html,body,html[data-contrast=more],html[data-contrast=more] body{background:#fff!important;color:#000!important}
   html{font-size:9.6pt!important}
+  :root{--f-d:var(--f-r)}
+  h1{font-weight:700!important;letter-spacing:-.015em!important}
   body,html[data-readable=on] body{min-height:0;line-height:1.33;letter-spacing:0;word-spacing:0}
   html[data-readable=on] .placard{font-family:var(--f-d);letter-spacing:.14em;font-weight:400}
   .skip,.top,.acts{display:none!important}
@@ -148,7 +153,7 @@ html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shad
   #steps-more{grid-column:2;grid-row:1 / span 2}
   .box{grid-column:1;grid-row:2;align-self:start;margin:.2rem 0 .5rem}
   ol.steps>li{margin:0 0 .55rem;padding-left:2.1rem}
-  ol.steps>li::before{width:1.55rem;height:1.55rem;border-width:1.2pt;top:0}
+  ol.steps>li::before{width:1.55rem;height:1.55rem;border-width:1.2pt;top:0;background:#fff!important;color:#000!important;border-color:#000!important}
   ol.steps h3{font-size:1.08rem;margin-bottom:.05rem}
   ol.steps p{margin:0 0 .2rem}
   .quote{background:none!important;padding:.15rem .45rem;margin:.15rem 0 .25rem;border:1pt solid #000;border-radius:0}

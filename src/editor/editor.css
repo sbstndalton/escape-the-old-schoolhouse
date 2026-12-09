@@ -5,20 +5,21 @@
    zero nested cards, zero AI-slop accents, zero CSS 3D.
    ===================================================================== */
 :root{
-  --bg:#f5f4f0; --surface:#ffffff; --well:#eceae4; --well-hi:#e2dfd7;
-  --rule:#d4d0c7; --rule-strong:#b4afa4; --line:#596370;
-  --ink:#14191f; --ink-2:#3b4450;
-  --accent:#1e4d40; --accent-hi:#163b31; --accent-soft:#e8f1ee;
-  --accent2:#8c3f14; --red-ink:#991b1b; --red-soft:#fef2f2; --green-ink:#165336; --green-soft:#eaf5ee;
-  --paper:#ffffff; --paper-lo:#f5f4f0; --night:#141c24;
-  --parch:#f5f4f0; --parch-2:#d6dde5; --brass:#1e4d40; --brass-hi:#f6d57a;
+  /* The game's palette, calmed down for a work tool: warm cream paper, ink-blue lines, a teal accent, a mustard stripe. */
+  --bg:#f6efdf; --surface:#fffaf0; --well:#efe6d2; --well-hi:#e6dbc3;
+  --rule:#d8ccb1; --rule-strong:#b3a68a; --line:#55516a;
+  --ink:#1d1b2c; --ink-2:#433f58;
+  --accent:#17645d; --accent-hi:#0f4a44; --accent-soft:#e4f2ee;
+  --accent2:#8c3f14; --red-ink:#9c2219; --red-soft:#fdf0ec; --green-ink:#165336; --green-soft:#e8f4ec;
+  --paper:#fffdf7; --paper-lo:#f6efdf; --night:#121a30;
+  --parch:#f6efdf; --parch-2:#d6dde5; --brass:#17645d; --brass-hi:#ffe27a; --mustard:#f5b935;
   --display:"IM Fell English",Georgia,"Times New Roman",serif;
   --caps:system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --type:"Special Elite",ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --read:system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono","Courier New",monospace;
   --sans:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue","DejaVu Sans",Arial,sans-serif;
-  --ring:#14191f; --ring-hi:#f6d57a; --hh:3.75rem; --ease:cubic-bezier(0.23,1,0.32,1);
+  --ring:#121a30; --ring-hi:#ffe27a; --hh:3.75rem; --ease:cubic-bezier(0.23,1,0.32,1);
 }
 *{box-sizing:border-box}
 html{color-scheme:light;-webkit-text-size-adjust:100%;height:100%;background:var(--bg)}
@@ -63,7 +64,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
 /* ---------- top bar ---------- */
 header{grid-column:1/-1;position:relative;z-index:6;min-height:var(--hh);display:flex;align-items:center;gap:.45rem .85rem;padding:.45rem 1.25rem;
-  background:var(--surface);border-bottom:1px solid var(--rule)}
+  background:var(--surface);border-bottom:1px solid var(--rule);box-shadow:inset 0 -3px 0 var(--mustard)}
 header h1{margin:0 auto 0 0;font-family:var(--display);font-weight:700;font-size:1.08rem;letter-spacing:0;color:var(--ink);white-space:nowrap}
 header .spacer{flex:1}
 header .tools{display:flex;gap:.2rem;align-items:center}
@@ -471,7 +472,7 @@ html[data-mode=wizard] :is(#root>header,#root>nav,#root>main,#cab-scrim){display
 html:not([data-mode=wizard]) #wizard{display:none}
 #wizard{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;font-size:1.0625rem}
 .wtop{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.25rem;padding:.65rem 1.5rem;color:var(--ink);
-  background:var(--surface);border-bottom:1px solid var(--rule)}
+  background:var(--surface);border-bottom:1px solid var(--rule);box-shadow:inset 0 -3px 0 var(--mustard)}
 .wtop .brand{margin:0 auto 0 0;font-weight:700;font-size:1.05rem;letter-spacing:-.01em;color:var(--ink);min-width:0;max-width:100%}
 .wtop .save{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .65rem;font-size:.92rem;color:var(--ink-2);max-width:100%}
 .wtop .save .line{margin:0} .wtop .save .line span+span{margin-left:.25rem}
@@ -650,7 +651,7 @@ html[data-contrast=more]{--bg:#ffffff;--surface:#ffffff;--well:#ffffff;--well-hi
   --ring:#000000;--ring-hi:#ffffff;--night:#000000}
 html[data-contrast=more] *{text-shadow:none!important;box-shadow:none!important}
 html[data-contrast=more] :focus-visible{outline:3px solid #000000!important;outline-offset:2px!important;box-shadow:0 0 0 5px #ffffff,0 0 0 8px #000000!important}
-html[data-contrast=more] header,html[data-contrast=more] .wtop{background:#ffffff;border-bottom:2px solid #000000}
+html[data-contrast=more] header,html[data-contrast=more] .wtop{background:#ffffff;border-bottom:2px solid #000000;box-shadow:none}
 html[data-contrast=more] nav{background:#ffffff;border-right:2px solid #000000}
 html[data-contrast=more] nav .item{border:2px solid #000000;background:#ffffff}
 html[data-contrast=more] nav .pull{border:1.5px solid #000000;background:#ffffff}
