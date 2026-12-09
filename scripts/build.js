@@ -45,17 +45,17 @@ const editor = read("src/editor/index.html")
   .replace("/*__EDITOR_CSS__*/", () => read("src/editor/editor.css"))
   .replace("/*__EDITOR_JS__*/", () => EDITOR_NOTE + editorBundle());
 
-// The front page and the statement use the game's own embedded fonts (the reading face and the label face).
+// The front page and the statement use the game's own embedded fonts (the reading face and the display face).
 const fontFaces = families => gameSrc.split("\n").filter(l => l.startsWith("@font-face") && families.some(f => l.includes(`font-family:"${f}"`))).join("\n");
 const FONT_NOTE = "/* Embedded fonts (no internet needed). Atkinson Hyperlegible: Copyright 2020 Braille Institute of America, Inc., SIL Open Font License 1.1."
-  + " IM Fell English SC: Copyright (c) 2007 Igino Marini, with Reserved Font Name \"IM FELL English SC\", SIL Open Font License 1.1 (its digits are left out on purpose). */\n";
+  + " Fraunces (as \"Fraunces Soft\", a Latin subset fixed at its soft setting): Copyright 2020 The Fraunces Project Authors, SIL Open Font License 1.1 (its digits are left out on purpose). */\n";
 const front = read("src/front.html")
-  .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "IM Fell English SC"]))
+  .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
   .replace("/*__SHARED__*/", () => shared);
 
 // The quick-start guide carries the site's address as text and as a QR code, so a printed copy leads back.
 const guide = read("src/guide.html")
-  .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "IM Fell English SC"]))
+  .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
   .replace("<!--__SITE__-->", () => ER.esc(ER.SITE))
   .replace("<!--__QR__-->", () => ER.qrSvg(ER.SITE, { label: "QR code of the site's address, " + ER.SITE }));
 
