@@ -531,6 +531,8 @@ function QuestionBox({ room, q, i }){
       options={[{ value: "short", title: "They type it" }, { value: "choice", title: "Multiple choice" }]}
       set={v => { q.kind = v; if (v === "choice" && !(q.choices || []).length) q.choices = ["", "", "", ""]; wUnverify(q); changed(); renderWizard(); }} />
     {answerPart}
+    <WField id={`q${N}-explain`} label="Why is that right? (optional)" area rows={2} value={q.explain} set={v => { q.explain = v; }}
+      hint="Shown after students solve the room, so they see the reason as well as the answer." />
     <div className="tools" style={{ marginTop: ".6rem" }}><Btn className="inkline red" id={`q${N}-remove`} onClick={remove}><Icon name="x" />{`Remove question ${N}`}</Btn></div>
   </fieldset>;
 }
@@ -672,6 +674,8 @@ function storyBody(room, r){
       hint={room.type === "cipher" ? "Say what the room is about and what to do. For example: “The telegram on the desk is in code. Turn the cipher wheel until it reads, then type your answer.”"
         : room.type === "matching" ? "Say what the room is about and what to do. For example: “The librarian left a clue for each book. Match each clue to a book, then use the books' letters to open the padlock.”"
         : "Say what the room is about and what to do. For example: “The strongbox opens when every answer is right. You can try as often as you need.”"} />
+    {room.type === "reflection" ? null : <WField id="room-debrief" label="Why does this room matter? (optional)" area rows={3} value={room.debrief} set={v => { room.debrief = v; }}
+      hint="Shown in a short recap after students open the lock. For example: “These philosophies answer one question: what is school for? Which sounds most like the school you attended?”" />}
     <WHelp><p>Students read this first, before the puzzle. Keep it to two or three short sentences, and say plainly what to do: not everyone can work it out from the picture.</p>
       <p>To make words bold, put two stars on each side: **like this**. One star on each side makes them italic.</p></WHelp>
   </>;

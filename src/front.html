@@ -58,6 +58,14 @@ header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1.4rem;al
 .placard{margin:0;justify-self:start;padding:.38rem 1rem .3rem;font:400 1rem/1.25 var(--f-d);letter-spacing:.14em;color:#211507;background:var(--plate);
   border:1px solid #5a4317;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,246,214,.75),inset 0 -2px 0 rgba(70,48,12,.35),0 .25rem .5rem rgba(0,0,0,.55)}
 h1{margin:.48rem 0 0;font:700 clamp(1.75rem,1.2rem + 2vw,2.55rem)/1.18 var(--f-r);letter-spacing:-.01em;color:#f6ecd4;max-width:30ch}
+.tagline{grid-column:2;margin:.6rem 0 0;font:italic 400 1.15rem/1.4 var(--f-r);color:var(--parch)}
+.hero{display:none}
+@media (min-width:64rem){
+  header{grid-template-columns:auto minmax(0,1fr) minmax(0,22rem)}
+  .hero{display:block;grid-column:3;grid-row:1 / span 5;width:100%;height:auto;border-radius:14px;box-shadow:0 .8rem 1.6rem rgba(0,0,0,.5),0 0 0 3px #f2c14e;margin-left:1.2rem}
+}
+html[data-contrast=more] .hero{display:none}
+@media (forced-colors:active){.hero{forced-color-adjust:none}}
 .intro{grid-column:2;margin:.55rem 0 0;max-width:44em;font-size:1.1rem;color:var(--parch)}
 
 /* ---------- the two carved oak doors ---------- */
@@ -144,7 +152,7 @@ html[data-readable=on] .placard,html[data-readable=on] .door h2{font-family:var(
 
 /* ---------- High contrast: solid colours, no textures or light, real borders ---------- */
 html[data-contrast=more],html[data-contrast=more] body{background:#000000;color:#ffffff}
-html[data-contrast=more] h1,html[data-contrast=more] .intro,html[data-contrast=more] footer{color:#ffffff}
+html[data-contrast=more] h1,html[data-contrast=more] .intro,html[data-contrast=more] .tagline,html[data-contrast=more] footer{color:#ffffff}
 html[data-contrast=more] .door{background:#000000;border:3px solid #ffffff;box-shadow:none}
 html[data-contrast=more] .door .knob{display:none}
 html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:3px solid #ffffff;box-shadow:none}
@@ -170,7 +178,7 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
   .btn{border-color:ButtonText;background:ButtonFace;color:ButtonText}
   .switch{background:ButtonFace;color:ButtonText}
   .switch[aria-checked=true]{border-color:Highlight;border-width:4px}
-  body,footer,h1,.intro,.door,.sheet{background:Canvas;color:CanvasText}
+  body,footer,h1,.intro,.tagline,.door,.sheet{background:Canvas;color:CanvasText}
   .switch .track::after{background:CanvasText}
   .err{border:2px solid CanvasText}
   .lamp,.door .knob{display:none}
@@ -180,7 +188,7 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
 @media (max-width:34em){
   header{grid-template-columns:1fr}
   .lamp{display:none}
-  .intro{grid-column:1}
+  .intro,.tagline{grid-column:1}
   .door{padding:.75rem .65rem 1rem}
   .sheet{margin:0;padding:1.15rem 1rem 1.25rem}
 }
@@ -195,7 +203,28 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
   <p class="placard">Escape the Old Schoolhouse</p>
   <h1>Escape rooms for your class, in the browser</h1>
   <p class="intro">Students solve short puzzles about a chapter to “escape”. Teachers make their own and share them with one link.</p>
-</header>
+  <p class="tagline">Lock the door. Learn the stuff. Escape before the bell.</p>
+  <svg class="hero" viewBox="0 0 400 280" aria-hidden="true" focusable="false">
+    <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25305e"/><stop offset=".55" stop-color="#7b4a80"/><stop offset="1" stop-color="#f2915f"/></linearGradient></defs>
+    <rect width="400" height="280" rx="14" fill="url(#hsky)"/>
+    <g fill="#fff4cf"><circle cx="40" cy="36" r="1.6"/><circle cx="92" cy="22" r="1.2"/><circle cx="160" cy="46" r="1.5"/><circle cx="318" cy="30" r="1.5"/><circle cx="362" cy="64" r="1.2"/><circle cx="266" cy="18" r="1.1"/><circle cx="24" cy="86" r="1.1"/></g>
+    <circle cx="334" cy="52" r="20" fill="#fff0c2"/><circle cx="344" cy="46" r="18" fill="#6f4a85"/>
+    <path d="M0 214c50-26 96-30 150-10 60 22 130 10 250-18v94H0Z" fill="#35574f"/>
+    <path d="M0 236c70-12 120-6 180 4s140 4 220-12v52H0Z" fill="#294a43"/>
+    <rect x="186" y="42" width="40" height="46" fill="#c5503a"/><path d="M178 44 206 18l28 26Z" fill="#6d2a22"/>
+    <circle cx="206" cy="66" r="9" fill="#ffd36b"/><path d="M206 57v-4M206 75v3" stroke="#6d2a22" stroke-width="2"/>
+    <rect x="112" y="108" width="188" height="108" fill="#b5432f"/><path d="M102 110 206 58 310 110Z" fill="#6d2a22"/><rect x="102" y="106" width="208" height="8" fill="#8f3325"/>
+    <path d="M186 88h40v22h-40Z" fill="#c5503a"/>
+    <g fill="#ffd36b"><rect x="128" y="132" width="34" height="34" rx="2"/><rect x="250" y="132" width="34" height="34" rx="2"/><rect x="128" y="176" width="26" height="26" rx="2" opacity=".0"/></g>
+    <g stroke="#6d2a22" stroke-width="3"><path d="M145 132v34M128 149h34M267 132v34M250 149h34"/></g>
+    <path d="M186 216v-44a20 20 0 0 1 40 0v44Z" fill="#f3e2b8"/><path d="M206 152v64" stroke="#b79a5c" stroke-width="2"/><circle cx="216" cy="192" r="2.200" fill="#8f3325"/>
+    <g><circle cx="138" cy="139" r="8" fill="#d8cdbb"/><circle cx="131" cy="133" r="4" fill="#d8cdbb"/><circle cx="147" cy="133" r="4" fill="#d8cdbb"/><circle cx="131" cy="133" r="2" fill="#f0b7b0"/><circle cx="147" cy="133" r="2" fill="#f0b7b0"/><circle cx="135" cy="139" r="1.200" fill="#2a1d14"/><circle cx="142" cy="139" r="1.200" fill="#2a1d14"/><path d="M128 129 139 124 150 129 139 133Z" fill="#2c3a55"/></g>
+    <path d="M112 112Q160 138 206 112T310 112" fill="none" stroke="#fff4cf" stroke-width="1.400" opacity=".7"/>
+    <g><path d="M126 118 134 138 142 121Z" fill="#f2c14e"/><path d="M158 126 166 144 174 129Z" fill="#3fb0a6"/><path d="M190 120 198 134 206 120Z" fill="#fff4cf"/><path d="M222 120 230 134 238 120Z" fill="#f2c14e"/><path d="M254 129 262 144 270 126Z" fill="#3fb0a6"/><path d="M276 120 284 134 292 118Z" fill="#fff4cf"/></g>
+    <g fill="#f6ecd4"><path d="M20 238h360v6H20z"/><path d="M28 226h8l-4-8zM52 226h8l-4-8zM76 226h8l-4-8zM100 226h8l-4-8zM316 226h8l-4-8zM340 226h8l-4-8zM364 226h8l-4-8z"/><path d="M28 226h8v14h-8zM52 226h8v14h-8zM76 226h8v14h-8zM100 226h8v14h-8zM316 226h8v14h-8zM340 226h8v14h-8zM364 226h8v14h-8z"/></g>
+    <path d="M338 216c8-14 20-14 28-2" fill="none" stroke="#f2c14e" stroke-width="2.400" stroke-linecap="round" opacity="0"/>
+  </svg>
+  </header>
 <main id="doors" tabindex="-1">
   <div class="doors">
     <section class="door" id="student" aria-labelledby="student-h">
