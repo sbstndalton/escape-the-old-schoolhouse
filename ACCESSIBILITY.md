@@ -32,7 +32,7 @@ Open the **notebook** (the pocket watch at the top right, or the **Esc** key). E
 | Setting | What it does |
 |---|---|
 | **High contrast** | Solid backgrounds behind all text, no textures, no lamplight or film grain, black on cream and white on black, and a 2px border on every control. It starts on by itself when the device asks for more contrast. |
-| **Readable text** | Every word in a plain face (Atkinson Hyperlegible) with no small caps and no typewriter lettering, 12.5% larger, with more line and word spacing, and nothing tilted. |
+| **Readable text** | Every word in a plain face (Atkinson Hyperlegible), with no display lettering (the rounded Fraunces signs) and no typewriter lettering, 12.5% larger, with more line and word spacing, and nothing tilted. |
 | **Motion** | Turns every animation off: sliding dials, doors, stamps, lamp flicker, drifting dust. It is off by itself when the device asks for reduced motion. |
 | **Sound** | Turns the sound effects off (also the bell at the top right). Every sound comes with a message on screen. |
 | **Read aloud buttons** | Shows or hides the **Listen** buttons (see [Read aloud](#read-aloud)). On to start with. **Reading speed** (normal, faster, slower) sits under it. |
@@ -55,7 +55,7 @@ For players who would rather listen than read, for example dyslexic readers. **I
 - **Private and offline.** It uses the browser's own speech, and **only voices that run on the device** (`localService`). Some browsers also offer online voices (Chrome's "Google …" voices) that send the words to a server; those are never used. If the device has no local voice for the game's language, or the browser has no speech at all, no Listen buttons are shown and the notebook says so: "Read aloud isn't available in this browser."
 - **With a screen reader.** Nothing is read until a button is pressed, it adds no live region and no announcements of its own (only "the voice didn't work" if speech fails), and it does not move focus. A screen reader user who presses Listen hears both voices; that is their choice. The button's name is its visible word plus what it reads, "Listen to Clue 1", and while reading "Stop reading Clue 1", so voice control can find it by the word on it (2.5.3). It is not a pressed/unpressed toggle, because a toggle must keep one name.
 - **Why it starts on.** The students who need it are the least likely to go looking for a setting, so the buttons are visible from the first screen. They are quiet (small ink labels, one per paper), play nothing by themselves, and cost a screen-reader or keyboard user one extra Tab stop per paper; the **Read aloud buttons** switch in the notebook removes them, and the choice is remembered on that device.
-- **Contrast.** The word on the button is measured from screenshots like every other text (see the table below): 5.5:1 or more on paper (a short label in small capitals, so it is held to 4.5:1, not 7:1), 10.3:1 for "Stop" on the inked button, 13.5:1 on the wall under the lock, and 20:1 or more in High contrast. Each has a visible edge in every look, forced colours included.
+- **Contrast.** The word on the button is measured from screenshots like every other text (see the table below): 5.5:1 or more on paper (a short bold label, so it is held to 4.5:1, not 7:1), 10.3:1 for "Stop" on the inked button, 13.5:1 on the wall under the lock, and 20:1 or more in High contrast. Each has a visible edge in every look, forced colours included.
 
 ### What was tested, and how
 
@@ -114,57 +114,57 @@ axe cannot work out contrast where text sits on a gradient or a texture, which i
 
 | Text | Before, 1440×900 | After, 1440×900 | After, 390×844 | High contrast |
 |---|---|---|---|---|
-| Story note | 5.1 | 10.2 | 10.3 | 20.2 |
-| Clue text | 3.5 | 10.2 | 10.2 | 20.2 |
-| Clue number | 3.0 | 7.7 | 7.7 | 20.2 |
-| Book titles on the spines | 8.0 | 13.2 | 13.2 | 21 |
-| Code letters on the books | 6.4 | 12.9 | 12.8 | 16 |
-| Portrait name plate | 5.7 | 12 | 12 | 16 |
-| Portrait dates | 4.6 | 11.3 | 11.4 | 16 |
-| Portrait code | 3.8 | 10.3 | 10.2 | 16 |
-| Room title plate (brass) | 4.4 | 7.1 | 7.0 | 16 |
-| Section label on the wall | 4.4 | 12.5 | 9.0 | 21 |
-| Lock name on brass | 4.2 | 11 | 11 | 14 |
-| "Pull the shackle to try" | 2.6 | 8.0 | 8.0 | 14 |
-| Dial characters | 7.8 | 15.8 | 15.8 | 20.2 |
-| Typed code | 4.1 | 9.6 | 9.6 | 20.2 |
-| How-to line under the lock | (new) | 13.7 | 13.5 | 21 |
-| Code box label ("Type the whole code instead") | (new) | 10.6 | 10.7 | 20 |
-| Result message | 7.7 | 16.2 | 15.8 | 21 |
-| Hint paper | (changed) | 10.1 | 10.1 | 20.2 |
-| Quiz question | 5.9 | 10.7 | 10.6 | 20.2 |
-| Quiz choice | 5.1 | 9.5 | 9.2 | 20.2 |
-| Question number | 2.8 | 7.1 | 7.1 | 10.6 |
-| Counter words | 4.9 | 7.0 | 7.0 | 14 |
-| Timeline card | 4.9 | 10.2 | 10.4 | 20.2 |
-| Stamped date | 3.6 | 6.6 | 6.7 | 10.6 |
-| Slip text | (changed) | 10.6 | 10.6 | 20.2 |
-| Empty stamp box | 2.7 | 8.8 | 8.8 | 20.2 |
-| Stamped box (the weakest text) | 2.6 | 5.0 | 5.1 | 16 |
-| Mirror question | (changed) | 7.5 | 10.7 | 21 |
-| Mirror option | 5.5 | 10 | 10 | 20.2 |
-| Key ring: locked key's number | 4.1 | 5.2 | 5.2 | 10.8 |
-| Key ring: current key's number | 2.1 | 13.9 | 13.9 | 19.1 |
-| Certificate line | 5.8 | 11.3 | 11.3 | 20.2 |
-| Certificate small labels | 2.7 | 7.9 | 8.4 | 20.2 |
-| Exit password | 5.3 | 10.6 | 10.9 | 20.2 |
-| Print button | 2.9 | 7.1 | 7.1 | 16 |
-| Examine sheet text | 6.9 | 10.3 | 10.5 | 20.2 |
-| Notebook rows | (changed) | 10.6 | 10.6 | 20.2 |
-| Draft note | 4.5 | 9.7 | 9.7 | 20.2 |
-| Clock | 5.8 | 13.3 | 11.6 | 21 |
-| Listen button on a paper (Read aloud) | (new) | 6.0 | 5.5 | 20.2 |
-| Listen button on a question slip | (new) | 6.8 | 6.5 | 20.2 |
-| Listen button while reading ("Stop") | (new) | 10.3 | 10.3 | 21 |
-| Listen button on the wall (under the lock) | (new) | 13.6 | 13.5 | 21 |
+| Story note | 5.1 | 14.8 | 14.8 | 21 |
+| Clue text | 3.5 | 14.8 | 14.8 | 21 |
+| Clue number | 3.0 | 6.4 | 6.4 | 21 |
+| Book titles on the spines | 8.0 | 7.8 | 7.8 | 19.8 |
+| Code letters on the books | 6.4 | 15.7 | 15.7 | 16 |
+| Portrait name plate | 5.7 | 15.7 | 15.7 | 21 |
+| Portrait dates | 4.6 | 9.3 | 9.3 | 21 |
+| Portrait code | 3.8 | 15.7 | 15.7 | 21 |
+| Room title plate (painted sign) | 4.4 | 15.7 | 15.7 | 21 |
+| Section label on the wall | 4.4 | 14 | 10 | 21 |
+| Lock name on the padlock | 4.2 | 9.5 | 9.5 | 16 |
+| "Pull the shackle to try" | 2.6 | 9.5 | 9.5 | 16 |
+| Dial characters | 7.8 | 15.7 | 15.7 | 21 |
+| Typed code | 4.1 | 14.8 | 14.9 | 21 |
+| How-to line under the lock | (new) | 9.3 | 9.3 | 21 |
+| Code box label ("Type the whole code instead") | (new) | 14.8 | 14.8 | 21 |
+| Result message | 7.7 | 14.8 | 14.8 | 21 |
+| Hint paper | (changed) | 14 | 14 | 21 |
+| Quiz question | 5.9 | 14.8 | 14.8 | 21 |
+| Quiz choice | 5.1 | 14.7 | 14.8 | 21 |
+| Question number | 2.8 | 6.9 | 6.9 | 11.1 |
+| Counter words | 4.9 | 9.5 | 9.5 | 16 |
+| Timeline card | 4.9 | 14.8 | 14.8 | 21 |
+| Stamped date | 3.6 | 7 | 7 | 11.1 |
+| Slip text | (changed) | 14.8 | 14.8 | 21 |
+| Empty stamp box | 2.7 | 15.6 | 15.6 | 21 |
+| Stamped box (the weakest text) | 2.6 | 10.1 | 10.1 | 16 |
+| Mirror question | (changed) | 9.1 | 12.6 | 21 |
+| Mirror option | 5.5 | 14.8 | 14.8 | 21 |
+| Key ring: locked key's number | 4.1 | 8.7 | 8.7 | 10.8 |
+| Key ring: current key's number | 2.1 | 17.8 | 17.8 | 19.1 |
+| Certificate line | 5.8 | 14.8 | 14.8 | 21 |
+| Certificate small labels | 2.7 | 8.8 | 8.8 | 21 |
+| Exit password | 5.3 | 9.5 | 9.5 | 16 |
+| Print button | 2.9 | 9.5 | 9.5 | 16 |
+| Examine sheet text | 6.9 | 14.8 | 14.8 | 21 |
+| Notebook rows | (changed) | 14.8 | 14.8 | 21 |
+| Draft note | 4.5 | 13.9 | 13.9 | 21 |
+| Clock | 5.8 | 12.3 | 9.5 | 21 |
+| Listen button on a paper (Read aloud) | (new) | 7.1 | 6.3 | 21 |
+| Listen button on a question slip | (new) | 7.1 | 7.1 | 21 |
+| Listen button while reading ("Stop") | (new) | 7.4 | 7.4 | 21 |
+| Listen button on the wall (under the lock) | (new) | 16.4 | 16.4 | 21 |
 
-The full table of 78 styles is printed by `node tests/a11y-game.js --report report.json`.
+The "After" columns were measured again after the December 2026 repaint (flat storybook colours, the Fraunces display face): 94 text styles at 1440×900 and 390×844, none under AA, the lowest 6.1:1 (a short label), and every reading text 7.3:1 or more (the lowest are the book titles on the coloured spines, 7.8:1). The full table is printed by `node tests/a11y-game.js --report report.json`.
 
 #### Two ways to measure contrast
 
 The figures above are **typical-stroke** figures. The game's test takes the **median** of the letter cores (the third of changed pixels that changed most); the editor's test takes the **mean of the strongest 12%**. Both describe what most of each letter looks like against what is really behind it. They are not worst-case figures.
 
-The November 2026 audit also measured the stricter way: the **declared text colour against every background pixel inside the text's line box** (text hidden), reporting the median, the 10th percentile and the **darkest pixel**. Re-run on the current build at 1440×900 and 390×844 (text that is hidden from assistive technology left out):
+The November 2026 audit also measured the stricter way: the **declared text colour against every background pixel inside the text's line box** (text hidden), reporting the median, the 10th percentile and the **darkest pixel**. Run before the December 2026 repaint, at 1440×900 and 390×844 (text that is hidden from assistive technology left out):
 
 | | Text styles | Lowest median | Below AA by median | Below AA by 10th percentile | Below AA by darkest pixel | Reading text under 7:1 by darkest pixel |
 |---|---|---|---|---|---|---|
@@ -179,15 +179,15 @@ The darkest pixel is very strict here: a line box often touches a pin, a ruled l
 
 | Part | Colours | Ratio |
 |---|---|---|
-| Focus ring: light band against dark band | `#ffe7ae` and `#120d09` | 15.9:1 |
-| Focus ring: light band against the wall | `#ffe7ae` and `#1c2a22` | 12.3:1 |
-| Focus ring: dark band against paper / brass | `#120d09` and `#e9dcc0` / `#cba858` | 14.2:1 / 8.5:1 (5.9:1 at the darkest brass) |
-| Locked key against the wall | `#7a8792` and `#1c2a22` | 4.1:1 |
-| Dial arrows on the lock's tray | `#f6dfa0` and `#140d06` | 14.7:1 |
-| Empty stamp box border on paper | `#4a3b2c` and `#e9dcc0` | 7.9:1 |
-| Question-number ring on the wall | `#e8d9b5` at 80% and `#1c2a22` | 7.4:1 |
-| Lever's edge on a paper slip | `#4a360f` and `#e9dcc0` | 8.5:1 |
-| Name line and code line on paper | `#2a1d14` and `#e9dcc0` | 12:1 |
+| Focus ring: light band against dark band | `#ffe27a` and `#121a30` | 13.5:1 |
+| Focus ring: light band against the walls | `#ffe27a` and `#1d3552` (title wall) / `#47203f` (gallery) | 9.7:1 / 10.6:1 |
+| Focus ring: dark band against paper / painted signs | `#121a30` and `#fff6e2` / `#f5b935` | 16.1:1 / 9.8:1 |
+| Ink outline of every object against paper / signs | `#15142a` and `#fff6e2` / `#f5b935` | 16.8:1 / 10.2:1 |
+| Locked key against the walls | `#9fb0d0` and `#1d3552` / `#56221e` (the brick wall), plus its ink outline | 5.7:1 / 5.8:1 |
+| Dial arrows on the lock's tray | `#ffd66b` and `#1d1b2c` | 12.1:1 |
+| Empty stamp box border on paper | `#15142a` at 60% and `#fff6e2` | 7.5:1 or more |
+| Question-number ring on the wall | `#fff4dc` at 70% and `#272257` | 7:1 or more |
+| Lever's edge, name line and code line on paper | `#15142a` and `#fff6e2` | 16.8:1 |
 
 ### How it is built
 
@@ -197,6 +197,8 @@ The darkest pixel is very strict here: a line box often touches a pin, a ruled l
 - **Locks.** Each dial is a `spinbutton` named "Dial 2 of 5" with a value such as "E, 5 of 26". A labelled text box beside the lock takes the whole code. A few plain sentences under every lock say how to work it, naming the real button ("Check order", not "turn the handle"); a matching room's also say to take the clues in order.
 - **The cipher wheel** (secret-message rooms) is a `spinbutton` named "Cipher wheel" whose value says how far it is turned and what the first message reads at that setting ("5 places. Message 1 reads: This thinker said…"). Two real buttons beside it, **Turn back** and **Turn forward**, turn it one letter at a time and announce the same, so it works without dragging and with touch screen readers that don't handle spinbuttons. Under each message, a line shows what it reads now, as ordinary text, and its Listen button reads that line.
 - **States.** The key ring says "you are in room 2 of 5, 1 solved"; each key says solved, you are here, or locked. Switches are `role="switch"`. Stamp boxes and slips are pressed buttons. The counter's result is also in the message.
+- **Type.** Everything that is read (stories, clues, questions, answers, hints, codes, every digit) is in Atkinson Hyperlegible, a face made for low-vision readers. Short labels and signs (room names, "Clue 1", the notebook's headings) are in a rounded, slightly playful display face, Fraunces, set bold in normal case; its digits are left out, so every number is in Atkinson (its 1 can't be read as a capital I). Readable text turns the display face off. Nothing is under 0.8rem (12.8px), and reading text is 1rem or more.
+- **Colour.** The look is flat colour with a dark ink outline round every object, so edges do not depend on colour; each room has its own dark wall colour, and all text sits on paper, on a painted sign, or on the dark wall, never on a picture.
 - **No surprises.** Nothing changes by itself when you choose an option. There is no time limit. Wrong tries cost nothing unless the teacher turns on deductions, and the house rules say so before you start.
 
 ### What goes beyond AA

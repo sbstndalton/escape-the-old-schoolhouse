@@ -266,7 +266,7 @@ Run `node scripts/readme-shots.js --only maker` to retake only some pictures. Lo
 
 **Licences of what's bundled**
 
-- Fonts, embedded in the pages: Atkinson Hyperlegible, IM Fell English and IM Fell English SC (SIL Open Font License 1.1); Special Elite (Apache License 2.0). Their notices are in the pages' style blocks.
+- Fonts, embedded in the pages: Atkinson Hyperlegible, Fraunces (in the game, the front page and the guide), and IM Fell English and IM Fell English SC (in the maker) (SIL Open Font License 1.1); Special Elite (Apache License 2.0). Their notices are in the pages' style blocks.
 - The QR code encoder in `src/shared.js` is adapted from Project Nayuki's QR Code generator (MIT License; notice inline).
 - The maker (`editor.html`) bundles React and React DOM (MIT License) and ui-sdk (`@ui-sdk/react`, `@ui-sdk/core`; Apache License 2.0); their notices are in the page's script.
 
