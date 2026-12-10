@@ -127,6 +127,30 @@ async function playThrough(page, shotPrefix) {
     await page.close();
   });
 
+  await test("teaching extras: Crumb answers each try, a solved room shows its recap, and the certificate has stamps and a one-minute paper", async () => {
+    const page = await newPage(browser, base);
+    await page.click("#begin");
+    assert.equal(await page.locator("#quip").isVisible(), false, "no Crumb line before a try");
+    await page.fill("#answer", "wrong"); await page.click("#try");
+    assert.match(await page.textContent("#quip"), /Professor Crumb[\s\S]*Not yet/, "a wrong try gets a growth-minded line");
+    assert.equal(await page.locator("#debrief").count(), 0, "no recap before the room is solved");
+    await page.fill("#answer", "learn"); await page.click("#try"); await page.locator("#onward").waitFor();
+    const recap = await page.textContent("#debrief");
+    assert.match(recap, /What you just unlocked/); assert.match(recap, /Essentialism/); assert.match(recap, /Why it matters\./);
+    assert.doesNotMatch(recap, /Idealism/, "decoys are not in the recap");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "onward", "focus is still on the door plate");
+    await page.waitForFunction(() => /A short recap of what you unlocked is on the page\./.test(document.querySelector("#live").textContent));   // say() writes a moment after it empties the region
+    assert.equal(await page.locator("#debrief .listen").count(), 1, "the recap can be read aloud");
+    await page.close();
+    const end = await newPage(browser, base);
+    await playThrough(end);
+    const stamps = await end.locator(".passport li b").allTextContents();
+    assert.ok(stamps.length >= 1 && stamps.includes("Self-reliant"), "a hint-free run earns Self-reliant: " + stamps);
+    await end.fill("#minute-paper", "Dewey, and: why 1916?");
+    assert.equal(await end.textContent("#mp-print"), "One-minute paper: Dewey, and: why 1916?");
+    await end.close();
+  });
+
   await test("no hints appear unless the teacher turns them on", async () => {
     const page = await newPage(browser, base);
     await page.click("#begin");
