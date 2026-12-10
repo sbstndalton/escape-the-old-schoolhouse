@@ -19,6 +19,20 @@ t("hint check flags the lock code as a whole word only", () => {
   room.hints = ["learning by doing"]; assert.equal(ER.hintWarnings(room).length, 0);
   room.hints = ["The code is LEARN."]; assert.equal(ER.hintWarnings(room).length, 1);
 });
+t("the recap after a solved room: each type lists its own right answers, with the reason, and nothing it shouldn't", () => {
+  const m = ER.recap({ type: "matching", cards: [{ term: "Essentialism", clue: "Teach the basics. Keep order." }, { term: "Decoy", clue: "", decoy: true }] });
+  assert.deepEqual(m, [{ term: "Essentialism", text: "Teach the basics." }], "matching: described cards only, first sentence of the clue");
+  const q = ER.recap({ type: "quiz", questions: [{ kind: "short", prompt: "Who?", answers: "Dewey | John Dewey", explain: "He wrote it in 1916" }, { kind: "choice", prompt: "Which?", choices: ["a", "b"], correct: 1 }] });
+  assert.deepEqual(q, [{ term: "Who?", text: "Dewey / John Dewey. He wrote it in 1916" }, { term: "Which?", text: "b" }], "quiz: the right answers and the optional explanation");
+  assert.deepEqual(ER.recap({ type: "ordering", items: [{ text: "First", label: "1762" }, { text: "Second" }] }), [{ term: "1762", text: "First" }, { term: "", text: "Second" }]);
+  assert.deepEqual(ER.recap({ type: "sorting", categories: ["A", "B", "Empty"], items: [{ text: "x", category: 0 }, { text: "y", category: 1 }, { text: "z", category: 0 }] }),
+    [{ term: "A", text: "x z" }, { term: "B", text: "y" }], "sorting: grouped by category, empty groups left out");
+  assert.deepEqual(ER.recap({ type: "cipher", messages: [{ text: "Hello", answers: "Hi|Hey" }] }), [{ term: "Hello", text: "Hi" }]);
+  assert.deepEqual(ER.recap({ type: "reflection" }), [], "reflection: no right answers to show");
+  assert.deepEqual(ER.recap({ type: "quiz", questions: "nope" }), [], "odd content gives an empty recap, not an error");
+  assert.deepEqual(ER.cleanConfig({ rooms: [{ type: "quiz", debrief: "why", questions: [{ prompt: "p", explain: "e" }] }] }).rooms[0].questions[0].explain, "e", "explain and debrief survive a class link");
+  assert.equal(ER.cleanConfig({ rooms: [{ debrief: "why" }] }).rooms[0].debrief, "why");
+});
 t("cipher rooms: letters move round the alphabet and back, everything else stays, and the checks know the room", () => {
   assert.equal(ER.caesar("Abc, xyz! Émile 1916", 3), "Def, abc! Éploh 1916", "only A-Z and a-z move; case, accents, digits and punctuation stay");
   for (const k of [1, 3, 13, 25]) assert.equal(ER.caesar(ER.caesar("Learning by doing.", k), -k), "Learning by doing.");

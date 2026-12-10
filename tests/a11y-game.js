@@ -245,7 +245,14 @@ async function axe(page) {
 // changed most are the solid cores of the letters; each is compared with what is behind it at that spot,
 // so textures, gradients, lamplight, the vignette and film grain are all in the measurement.
 const HIDE = ".__hide,.__hide *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}";
+/* A colour transition that is still running (the key ring's current key fades to cream over .2s after a room change)
+   would be measured half-way on a slow machine, so let every finite animation and transition finish first. Idle loops
+   (the lantern's sway) never finish and are left alone. */
+const settle = page => page.evaluate(() => Promise.all(document.getAnimations()
+  .filter(a => { try { return a.effect.getComputedTiming().iterations !== Infinity; } catch (e) { return false; } })
+  .map(a => a.finished.catch(() => {}))));
 async function contrastOf(page, helper, selector) {
+  await settle(page);
   const worst = { ratio: Infinity, n: 0 };
   const count = await page.locator(selector).count();
   for (const i of [...new Set([0, Math.floor(count / 2), count - 1])].filter(i => i >= 0)) {     // the first, middle and last of each kind
