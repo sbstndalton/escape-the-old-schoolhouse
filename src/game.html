@@ -95,7 +95,8 @@ svg{display:block}
 /* Hanging schoolhouse lantern & wall curios (all behind content; hidden on tall/HC) */
 .lantern{right:25.1rem;top:var(--ldrop,0);width:4.1rem;transform:translate(calc(var(--px)*7px),0);transform-origin:50% 0;filter:drop-shadow(0 0 1.1rem rgba(255,200,90,.5))}
 [data-screen=title] .lantern{right:auto;left:calc(2.6rem + 18% - 2rem);top:0;width:3.5rem}
-[data-type=reflection] .lantern{right:auto;left:51%;top:0}
+/* The mirror room puts its questions where the lantern would hang, and light text on a scrolled page must never pass over it; the mirror shows its own lantern. */
+[data-type=reflection] .lantern{display:none}
 [data-screen=end] .lantern,[data-screen=link] .lantern,[data-shape=tall] .lantern{display:none!important}
 .decor{pointer-events:none;filter:drop-shadow(.16rem .2rem 0 rgba(8,8,22,.55))}
 .slate{right:25.3rem;top:calc(34% + 1rem);width:4.1rem;transform:translate(calc(var(--px)*-4px),0) rotate(1.4deg)}
@@ -611,7 +612,9 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 .dawn .l{left:1.1rem;transform-origin:0 50%;transform:skewY(7deg);border-radius:9.4rem 0 0 0/6.9rem 0 0 0}
 .dawn .r{right:1.1rem;transform-origin:100% 50%;transform:skewY(-7deg) scaleX(-1);border-radius:9.4rem 0 0 0/6.9rem 0 0 0}
 .endrow{display:flex;flex-wrap:wrap;gap:1.4rem;align-items:flex-start;flex:none}
-.cert{position:relative;flex:1 1 25rem;max-width:35rem;padding:1.6rem 1.85rem 1.75rem;text-align:left;border-radius:.3rem;
+.certcol{flex:1 1 25rem;max-width:40rem;min-width:0;display:flex;flex-direction:column;gap:1.2rem}
+.certcol .extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;align-items:start}
+.cert{position:relative;padding:1.6rem 1.85rem 1.75rem;text-align:left;border-radius:.3rem;
   background:var(--pgrain),var(--cream);color:var(--ink);
   box-shadow:inset 0 0 0 2.5px var(--line),inset 0 0 0 .5rem var(--cream),inset 0 0 0 .7rem var(--teal),inset 0 0 0 calc(.7rem + 2px) var(--line),.45rem .5rem 0 rgba(8,8,22,.55)}
 .cert p{margin:0}
@@ -801,7 +804,9 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 [data-shape=tall] #order li,[data-shape=tall] .ev,[data-shape=tall] .clues>li,[data-shape=tall] .rules,[data-shape=tall] .result,[data-shape=tall] .ledger,[data-shape=tall] .tag,[data-shape=tall] .klabel,[data-shape=tall] #draft{transform:none}
 [data-shape=tall] #order .t{flex:1 1 calc(100% - 3.8rem)}
 [data-shape=tall] #order .t + .stud{margin-left:auto}
-[data-shape=tall] .gallery{grid-template-columns:repeat(auto-fill,minmax(7.6rem,1fr));gap:.9rem .65rem}
+[data-shape=tall] .gallery{grid-template-columns:repeat(auto-fill,minmax(7.6rem,1fr));gap:1.7rem .65rem}
+/* In one tall column the stagger of the hanging heights would push a pin into the name plate above, so every portrait hangs on the short string. */
+[data-shape=tall] .portrait{margin-top:0!important}[data-shape=tall] .portrait .gilt::before{top:-1.05rem!important;height:1.05rem!important}[data-shape=tall] .portrait .gilt::after{top:-1.35rem!important}
 [data-shape=tall] .portrait:nth-child(n){margin-top:0}
 [data-shape=tall] .portrait:nth-child(n) .gilt::before{top:-.85rem;height:.85rem}
 [data-shape=tall] .portrait:nth-child(n) .gilt::after{top:-1.15rem}
@@ -816,6 +821,7 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 [data-shape=tall] #begin::before{display:none}
 [data-shape=tall] #begin small{margin:0}
 [data-shape=tall] .endrow{flex-direction:column;gap:1rem}
+[data-shape=tall] .certcol{flex:none;width:100%;max-width:none}
 [data-shape=tall] .cert{flex:none;width:100%;max-width:none;padding:1.25rem 1.25rem 1.5rem}
 [data-shape=tall] .cert .name{font-size:1.6rem}
 [data-shape=tall] .seal{position:relative;right:auto;bottom:auto;margin:.6rem 0 .45rem auto;width:4.5rem;height:4.5rem;font-size:.82rem}
@@ -2482,6 +2488,7 @@ function finish(){
   <div class="dawn" aria-hidden="true"><div class="sky"></div><i class="l"></i><i class="r"></i></div>
   <div class="head"><h2 class="bplate" tabindex="-1">You Escaped!</h2></div>
   <div class="obj"><div class="endrow">
+    <div class="certcol">
     <div class="cert" role="group" aria-label="Certificate">
       <p class="kicker">This certifies that</p>
       <p class="name">${esc(S.player)}</p>
@@ -2491,12 +2498,14 @@ function finish(){
       <p class="small">Personal completion code</p><p class="code" translate="no">${code}</p>
       <div class="seal" aria-hidden="true"><span>${prefix.length > 8 ? "&#10022;" : prefix.replace(/^([A-Z]+)(\d+)$/, "$1<br>$2")}</span></div>
     </div>
-    <div class="side">
-      ${resultHead ? `<div class="result paper"><span class="pin" aria-hidden="true"></span><button type="button" class="h" ${ex(`<h2>${resultHead}</h2>${resultBody}`, { label: "Your result" })}>${resultHead}</button><span class="clip">${resultBody.replace(/<(\/?)p\b/g, (_, s) => `<${s}span${s ? "" : ' class="p"'}`)}</span>${listen("result", "your result", b => [b.parentElement.querySelector(".h"), b.parentElement.querySelector(".clip")])}</div>` : ""}
+    <div class="extras">
       <section class="passport paper" aria-labelledby="pp-h"><h3 id="pp-h">Passport stamps</h3><ul>${passportStamps().map(([n, t]) => `<li>${STAMP_RING}<span><b>${esc(n)}</b>${esc(t)}</span></li>`).join("")}</ul></section>
       <div class="minute paper noprint"><h3>One-minute paper</h3><label for="minute-paper">What is one idea you are taking with you, and one question you still have?</label>
         <textarea id="minute-paper" rows="3" autocomplete="off"></textarea><p class="sub">Optional. It stays on this page and is not sent anywhere. It prints with the certificate.</p></div>
       <p class="mp-print" id="mp-print"></p>
+    </div></div>
+    <div class="side">
+      ${resultHead ? `<div class="result paper"><span class="pin" aria-hidden="true"></span><button type="button" class="h" ${ex(`<h2>${resultHead}</h2>${resultBody}`, { label: "Your result" })}>${resultHead}</button><span class="clip">${resultBody.replace(/<(\/?)p\b/g, (_, s) => `<${s}span${s ? "" : ' class="p"'}`)}</span>${listen("result", "your result", b => [b.parentElement.querySelector(".h"), b.parentElement.querySelector(".clip")])}</div>` : ""}
       <div class="titlerow noprint" style="gap:.7rem"><button type="button" class="pushplate small" id="print">Print / save as PDF</button>
         <button type="button" class="pushplate small" id="again">Play again</button></div>
       ${f.instructions ? `<p class="note">${fmt(f.instructions)}</p>` : ""}

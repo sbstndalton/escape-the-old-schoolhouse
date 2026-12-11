@@ -149,12 +149,13 @@ Use the sample: on the front page, choose **Play the sample escape room**. (Some
 **12. A wrong try**
 
 - [ ] **Do:** type `XXXXX` in "Type the whole code instead", then press **Pull the shackle**.
-- **What you should hear:** "The lock won't budge. Check which philosophy matches each description." (The words depend on the room; in your own escape room they are the teacher's.)
+- **What you should hear:** "The lock won't budge. Check which philosophy matches each description. Professor Crumb says: Not yet, and that's fine. Every wrong try is a rough draft." (The first part depends on the room; in your own escape room it is the teacher's. Professor Crumb is the game's mouse: his line is also printed in a speech bubble under the result, and it changes from try to try.)
 
 **13. A right answer, then the door**
 
 - [ ] **Do:** type `LEARN` in the box and press **Pull the shackle**.
-- **What you should hear:** "Click! The library door swings open." and the keyboard lands on the button **Go through the door**. Nothing moves on by itself.
+- **What you should hear:** "Click! The library door swings open. Professor Crumb says: Squeak! That's an A from me, and I only grade in cheese. A short recap of what you unlocked is on the page." and the keyboard lands on the button **Go through the door**. Nothing moves on by itself.
+- [ ] **Do:** move on past **Go through the door** (with the reading keys, not Tab, so the button isn't pressed). **Hear:** Professor Crumb's line, then a heading "What you just unlocked" with a list of the five philosophies and the first sentence of each clue, a paragraph that starts "Why it matters.", and a button "Listen to the recap" (if Read aloud is on).
 - [ ] Write down the order you heard them in, and whether you heard the message at all. (This is one we most need checked.)
 - [ ] **Do:** press **Go through the door**. **Hear:** "Room 2 · The Portrait Gallery". Room 2 is the same kind of lock: portraits such as "Plato c. 428–348 BCE Code 7", four dials, code `9154`.
 
@@ -204,9 +205,9 @@ The sample has no quiz room and no hints, so use the [test escape room](#the-add
 
 - [ ] **Do:** press Begin and move through the room.
 - **What you should hear:** a group "1. What is 2 + 2? Type the number." with a box "Answer to question 1"; a group "2. Which of these is a color?" with radio buttons "Blue", "Table", "Seven"; the button **Check answers**; and a button "Hint drawer: take hint 1", **dimmed** (unavailable), with "Unlocks after 1 more wrong try."
-- [ ] **Do:** answer `5` and **Table**, and press **Check answers**. **Hear:** "0 of 2 answers are correct." The hint button is no longer dimmed.
+- [ ] **Do:** answer `5` and **Table**, and press **Check answers**. **Hear:** "0 of 2 answers are correct. Professor Crumb says: Not yet, and that's fine. Every wrong try is a rough draft." The hint button is no longer dimmed.
 - [ ] **Do:** press the hint button. **Hear:** "Hint 1: Read each question again slowly."
-- [ ] **Do:** answer `4` and **Blue**, and press **Check answers**. **Hear:** "Every answer is right. The lock opens!", then **Go through the door**. The certificate shows the exit password **LISTEN42**.
+- [ ] **Do:** answer `4` and **Blue**, and press **Check answers**. **Hear:** "Every answer is right. The lock opens! Professor Crumb says: Squeak! That's an A from me, and I only grade in cheese. A short recap of what you unlocked is on the page.", then **Go through the door**. The recap after it lists each question with its right answer. The certificate shows the exit password **LISTEN42**, then a "Passport stamps" region (a heading and a list) and a text box "What is one idea you are taking with you, and one question you still have?" (optional).
 
 ---
 
