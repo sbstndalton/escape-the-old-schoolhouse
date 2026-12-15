@@ -1,0 +1,267 @@
+/* =====================================================================================
+   Game controls, Round 4: the last "web UI" tells become things in the room.
+   Inlined by scripts/build.js before game-locks.css and the materials, and before the [data-contrast=more] block of
+   src/game.html, so High contrast still wins. Rules for this file:
+   - Flat 2D only; nothing here animates or transitions (the base CSS keeps its own transitions, all switched off by
+     [data-motion=off]).
+   - Every glyph keeps a flat face behind it: ivory, cream, --plate or a flat dark enamel. Brass tile and bevels live
+     only in rims, bezels and corners.
+   - Each control keeps its 2px ink edge (the 3:1 non-text edge) and its 2.75rem target. Where a rule here sets a
+     box-shadow on something that the base CSS rings with a box-shadow on focus, the focus rule is repeated at the end.
+   - Decoration is hidden in High contrast and forced colours.
+   ===================================================================================== */
+
+/* ---------- Listen: an enamel push-button set in a cast-brass bezel ---------- */
+/* Outer 2px ink edge, then a brass bezel ring lit on its top left, a hairline, then the flat enamel face. */
+.listen{border-radius:2rem;background:#fffaf0;
+  box-shadow:inset 0 0 0 .2rem var(--mustard),inset 0 0 0 calc(.2rem + 1.5px) var(--line),.1rem .13rem 0 var(--line)}
+.listen::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:inset .1rem .1rem 0 0 rgba(255,244,205,.75),inset -.1rem -.1rem 0 0 rgba(107,76,20,.55)}
+.listen:active{box-shadow:inset 0 0 0 .2rem var(--mustard),inset 0 0 0 calc(.2rem + 1.5px) var(--line)}
+.listen[data-reading]{background:var(--redink);color:#fff}
+/* The dark one (on the wall): the same cast-brass bezel round a flat deep-slate enamel face. A faint gloss sits in
+   the top of the face only; the words stay parchment on slate (about 15:1). */
+.listen.dark{color:var(--parch);background:linear-gradient(180deg,rgba(190,210,255,.07),rgba(190,210,255,0) 34%),#10162b;border-color:var(--line);
+  box-shadow:inset 0 0 0 .2rem var(--mustard),inset 0 0 0 calc(.2rem + 1.5px) var(--line),inset 0 calc(.2rem + 2.5px) 0 -.2rem rgba(255,255,255,.08),.1rem .13rem 0 rgba(0,0,0,.6)}
+.listen.dark::before{box-shadow:inset .1rem .1rem 0 0 rgba(255,244,205,.8),inset -.1rem -.1rem 0 0 rgba(107,76,20,.65)}
+.listen.dark:active{box-shadow:inset 0 0 0 .2rem var(--mustard),inset 0 0 0 calc(.2rem + 1.5px) var(--line)}
+.listen.dark[data-reading]{color:var(--ink);background:var(--mustard-hi);
+  box-shadow:inset 0 0 0 .2rem var(--mustard-lo),inset 0 0 0 calc(.2rem + 1.5px) var(--line),.1rem .13rem 0 rgba(0,0,0,.6)}
+.listen svg,.listen .lw{position:relative}
+
+/* ---------- "Describe this room" and "Accessibility options": a cream card in a brass card holder ---------- */
+/* The holder is the border box (cast brass, a slotted screw in each end band); the card is the padding box, flat
+   cream, so the words sit on a plain face. */
+.desc{--holder:linear-gradient(var(--key-angle),rgba(255,244,205,.5),rgba(255,244,205,0) 40%,rgba(80,52,8,0) 60%,rgba(80,52,8,.4)) border-box,var(--tx-brass) 0 0/6rem 6rem border-box,var(--mustard);
+  --screws:linear-gradient(transparent,transparent);--card:#faf5ea;
+  border:.24rem solid transparent;padding:.16rem .66rem .12rem .48rem;border-radius:.4rem;
+  background:linear-gradient(var(--card),var(--card)) padding-box,var(--screws),var(--holder);
+  box-shadow:0 0 0 2px var(--line),inset 0 0 0 1.5px var(--line),inset .14rem .14rem 0 0 rgba(22,27,38,.12),var(--pop-s)}
+/* Where there is room (the wide shape), the holder grows end bands with a slotted screw in each. */
+[data-shape=wide] .desc{border-width:.26rem .95rem;padding:.2rem .6rem .18rem .5rem;
+  --screws:var(--screw) .2rem 50%/.55rem .55rem no-repeat border-box,var(--screw) calc(100% - .2rem) 50%/.55rem .55rem no-repeat border-box}
+.desc:active{box-shadow:0 0 0 2px var(--line),inset 0 0 0 1.5px var(--line)}
+
+/* ---------- The how-to plate: enamel in a cast-brass bezel, four screws in the bezel's corners ---------- */
+/* The bezel is the border box (.42rem of brass tile and key light); the field is the flat padding box, so the
+   reading text keeps the measured enamel contrast. A dark hairline and a soft inner shadow make the field recessed. */
+.how{border:.42rem solid transparent;padding:.42rem .95rem .46rem;border-radius:.4rem;
+  background:var(--screw) .05rem .05rem/.32rem .32rem no-repeat border-box,var(--screw) calc(100% - .05rem) .05rem/.32rem .32rem no-repeat border-box,
+    var(--screw) .05rem calc(100% - .05rem)/.32rem .32rem no-repeat border-box,var(--screw) calc(100% - .05rem) calc(100% - .05rem)/.32rem .32rem no-repeat border-box,
+    linear-gradient(var(--chalk),var(--chalk)) padding-box,
+    linear-gradient(var(--key-angle),rgba(255,244,205,.5),rgba(255,244,205,0) 40%,rgba(80,52,8,0) 60%,rgba(80,52,8,.42)) border-box,
+    var(--tx-brass) 0 0/6rem 6rem border-box,var(--mustard);
+  box-shadow:0 0 0 2px var(--line),inset 0 0 0 1.5px var(--line),inset .2rem .2rem .35rem -.1rem rgba(0,0,0,.45),.06rem .08rem 0 rgba(8,6,4,.62),.2rem .26rem .1rem rgba(8,8,22,.5)}
+
+/* ---------- "More below": a small bevelled brass pull-tab ---------- */
+#more{border-radius:.3rem .3rem .85rem .85rem;padding:.24rem .8rem .3rem;background:var(--plate);
+  box-shadow:inset 0 0 0 2px var(--line),inset calc(2px + .09rem) calc(2px + .09rem) 0 0 rgba(255,240,190,.75),inset calc(-2px - .09rem) calc(-2px - .09rem) 0 0 rgba(107,76,20,.45),var(--pop-s)}
+
+/* ---------- Room 4: stamp boxes on the slips ---------- */
+/* A printed form box: crisp 2px ink rule, small registration ticks in the corners, a flat ivory face. */
+.seg button{--ticks:
+    linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) .1rem .1rem/.34rem 1.5px no-repeat,linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) .1rem .1rem/1.5px .34rem no-repeat,
+    linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(100% - .1rem) .1rem/.34rem 1.5px no-repeat,linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(100% - .1rem) .1rem/1.5px .34rem no-repeat,
+    linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) .1rem calc(100% - .1rem)/.34rem 1.5px no-repeat,linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) .1rem calc(100% - .1rem)/1.5px .34rem no-repeat,
+    linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(100% - .1rem) calc(100% - .1rem)/.34rem 1.5px no-repeat,linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(100% - .1rem) calc(100% - .1rem)/1.5px .34rem no-repeat;
+  border:2px solid var(--line);border-radius:.2rem;background:var(--ticks),#fffdf8}
+/* Stamped: the box stays square and the words stay solid ink in the stamp's colour; the impression is a rough-edged,
+   worn double frame in the same ink (an feTurbulence-displaced, speckle-eroded mask), turned a little, under the words. */
+.seg button.on{isolation:isolate;transform:none;border:2px solid var(--line);background:#fffcf4}
+.seg button.on::after{content:"";position:absolute;inset:.1rem;z-index:-1;pointer-events:none;background:var(--sc,var(--redink));opacity:.9;transform:rotate(var(--sr,-2.5deg));
+  --stamp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 48' preserveAspectRatio='none'%3E%3Cfilter id='r' x='-5%25' y='-12%25' width='110%25' height='124%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='2' seed='4' result='w'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='w' scale='3.2' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='1' seed='11' result='g'/%3E%3CfeColorMatrix in='g' type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.2 0 0 0 2.35' result='m'/%3E%3CfeComposite in='d' in2='m' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)'%3E%3Cg fill='none' stroke='%23000'%3E%3Crect x='3.5' y='3.5' width='113' height='41' rx='4' stroke-width='3.2'/%3E%3Crect x='7.5' y='7' width='105' height='34' rx='2.5' stroke-width='1.1'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='12' cy='42.5' r='.9'/%3E%3Ccircle cx='109' cy='5.6' r='.7'/%3E%3Ccircle cx='116.4' cy='30' r='.8'/%3E%3Ccircle cx='2.6' cy='16' r='.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask:var(--stamp) 0 0/100% 100% no-repeat;mask:var(--stamp) 0 0/100% 100% no-repeat}
+
+/* ---------- Room 4: brass corner protectors on the observation desk ---------- */
+.desk{position:relative}
+.desk > .corners{position:absolute;inset:-.55rem;pointer-events:none}
+.desk > .corners i{position:absolute;width:1.55rem;height:1.55rem;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 1h22c-1.4 2.2-3.4 3-5.6 3H4v13.4C4 19.6 3.2 21.6 1 23z' fill='%23d6a744' stroke='%23161b26' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M2.6 2.6h17' stroke='%23fbe8b0' stroke-width='1' stroke-linecap='round' stroke-opacity='.85'/%3E%3Cpath d='M2.6 2.6v17' stroke='%23fbe8b0' stroke-width='.8' stroke-linecap='round' stroke-opacity='.55'/%3E%3Ccircle cx='3.1' cy='3.1' r='1.15' fill='%23f1ce7a' stroke='%23161b26' stroke-width='.7'/%3E%3Ccircle cx='13' cy='2.5' r='.95' fill='%23f1ce7a' stroke='%23161b26' stroke-width='.7'/%3E%3Ccircle cx='2.5' cy='13' r='.95' fill='%23f1ce7a' stroke='%23161b26' stroke-width='.7'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+  filter:drop-shadow(.06rem .09rem 0 rgba(8,8,22,.55))}
+.desk > .corners i:nth-child(1){left:0;top:0}
+.desk > .corners i:nth-child(2){right:0;top:0;transform:scaleX(-1)}
+.desk > .corners i:nth-child(3){left:0;bottom:0;transform:scaleY(-1)}
+.desk > .corners i:nth-child(4){right:0;bottom:0;transform:scale(-1,-1)}
+
+/* ---------- Room 5: ivory calling cards in a brass rack; a wax seal marks the choice ---------- */
+/* The card: flat ivory (no grain under the words), an engraved inner hairline, and brass mounts at two corners. */
+.qcard .lever{border-radius:.25rem;
+  background:linear-gradient(135deg,var(--mustard) 0 .5rem,var(--line) .5rem calc(.5rem + 1.5px),transparent calc(.5rem + 1.5px)) 0 0/.95rem .95rem no-repeat,
+    linear-gradient(315deg,var(--mustard) 0 .5rem,var(--line) .5rem calc(.5rem + 1.5px),transparent calc(.5rem + 1.5px)) 100% 100%/.95rem .95rem no-repeat,
+    linear-gradient(#fbf6ea,#fbf6ea);
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .3rem #fbf6ea,inset 0 0 0 calc(.3rem + 1px) rgba(22,27,38,.32),var(--pop-s)}
+.qcard .lever:has(input:checked){
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .3rem #fbf6ea,inset 0 0 0 calc(.3rem + 1px) var(--apple-lo),inset 0 0 0 calc(.3rem + 2.5px) #fbf6ea,inset 0 0 0 calc(.3rem + 3.5px) var(--apple-lo),var(--pop-s)}
+/* The ring: a brass-rimmed socket; chosen, it holds a red wax seal with a pressed rim. */
+.qcard .lev{flex:0 0 1.65rem;height:1.65rem;background:#fbf6ea;
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .22rem var(--mustard),inset 0 0 0 calc(.22rem + 1px) var(--line),inset .1rem .12rem .15rem calc(.22rem + 1px) rgba(0,0,0,.12)}
+.qcard .lev::after{width:1.18rem;height:1.18rem;margin:-.59rem 0 0 -.59rem;border-radius:50% 46% 52% 48%/48% 53% 47% 52%;
+  background:radial-gradient(circle at 38% 34%,#c25a5c 0 .1rem,#93303a .32rem,#6c1f25 .55rem);
+  box-shadow:0 0 0 1px var(--line),inset 0 0 0 .2rem rgba(0,0,0,.18),inset 0 0 0 calc(.2rem + 1px) rgba(255,214,200,.35)}
+.qcard .lever input:checked+.lev::after{background:radial-gradient(circle at 38% 34%,#c25a5c 0 .1rem,#93303a .32rem,#6c1f25 .55rem)}
+
+/* ---------- Room 5: the question numbers are enamel tokens in brass rims ---------- */
+.qnav .n{border:2px solid var(--line);background:#131b2e;color:var(--parch);
+  box-shadow:inset 0 0 0 .2rem var(--mustard),inset 0 0 0 calc(.2rem + 1px) var(--line),.08rem .1rem 0 rgba(0,0,0,.55)}
+.qnav .n.done{border:2px solid var(--line);color:var(--ink);background:var(--plate);
+  box-shadow:inset calc(.1rem) calc(.1rem) 0 0 rgba(255,240,190,.8),inset -.1rem -.1rem 0 0 rgba(107,76,20,.5),.08rem .1rem 0 rgba(0,0,0,.55)}
+.qnav .n[aria-current=step]{box-shadow:inset 0 0 0 .2rem var(--mustard),inset 0 0 0 calc(.2rem + 1px) var(--line),0 0 0 3px var(--wa,#121a30),0 0 0 6px var(--mustard-hi)}
+.qnav .n.done[aria-current=step]{box-shadow:inset .1rem .1rem 0 0 rgba(255,240,190,.8),inset -.1rem -.1rem 0 0 rgba(107,76,20,.5),0 0 0 3px var(--wa,#121a30),0 0 0 6px var(--mustard-hi)}
+
+/* ---------- Furniture hooks for Round 5: safe baselines that change nothing in the layout ---------- */
+/* Room 1: .case wraps the shelf, as the shelf itself used to sit in the column. The cornice and plinth are thin
+   mouldings the width of the case; the per-row .board spans wait for Round 5. */
+.case{position:relative;flex:none;align-self:flex-start;display:flex;flex-direction:column;width:max-content;max-width:100%}
+.case > .shelf{align-self:stretch;max-width:100%}
+.case > .cornice,.case > .plinth{position:relative;z-index:1;display:block;pointer-events:none;box-shadow:0 0 0 2px var(--line)}
+.case > .cornice{height:.62rem;margin:0 -.4rem 2.5px;border-radius:.22rem .22rem .08rem .08rem;
+  background:linear-gradient(180deg,rgba(255,235,200,.22) 0 .12rem,transparent .12rem calc(100% - .14rem),rgba(0,0,0,.35) calc(100% - .14rem)),#7a4a28}
+.case > .plinth{height:.5rem;margin:2.5px -.2rem 0;border-radius:.06rem .06rem .18rem .18rem;
+  background:linear-gradient(180deg,rgba(255,235,200,.16) 0 .1rem,transparent .1rem),#4e2f19}
+.shelf > li > .board{display:none}
+/* Room 5: .frame lies under the glass, so it can only light the brass band of the mirror's frame. */
+.mirror > .frame{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  box-shadow:inset .22rem .22rem 0 -.06rem rgba(255,244,205,.35),inset -.22rem -.22rem 0 -.06rem rgba(80,52,8,.35)}
+
+/* ---------- Hover (fine pointers only), restating what the base hover rules would otherwise flatten ---------- */
+@media (hover: hover) and (pointer: fine){
+  .desc:hover{--card:#fffcf4;background:linear-gradient(var(--card),var(--card)) padding-box,var(--screws),var(--holder)}
+  .seg button:hover{border-color:var(--line);background:var(--ticks),#fff6e4}
+  .seg button.on:hover{background:#fffcf4}
+  .dial .nub:hover{color:var(--ink)}
+}
+
+/* ---------- Focus: the base rings, restated after the box-shadows above ---------- */
+.qcard .lever:has(input:focus-visible),.qcard .lever:has(input.kf:focus){outline:3px solid var(--fo);outline-offset:1px;box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
+
+/* ---------- Round 7: the secondary surfaces join the archive ---------- */
+/* A bevelled brass rim inside the 2px ink edge, shared by the hint drawer and the result plate. */
+#hint-btn,.msg{--rim:inset 0 0 0 2px var(--line),inset calc(2px + .08rem) calc(2px + .08rem) #f6dc93,inset calc(-2px - .08rem) calc(-2px - .08rem) #6b4c14,inset 0 0 0 calc(2px + .2rem) var(--mustard)}
+/* The hint drawer: an oak drawer face (slate while locked) in the brass rim, with a brass pull on the right.
+   The tiles only darken the dark faces, so the cream words gain contrast. */
+#hint-btn{padding-right:1.75rem;background:var(--tx-oak-h) 0 0/24rem 12rem,#5a3219;background-blend-mode:multiply;
+  box-shadow:var(--rim),inset 0 0 0 calc(3.5px + .2rem) var(--line),var(--pop-s)}
+#hint-btn[aria-disabled=true]{background:var(--tx-slate) 0 0/24rem 12rem,#2a3344}
+#hint-btn::after{content:"";position:absolute;right:.62rem;top:50%;width:.4rem;height:1.25rem;margin-top:-.625rem;border-radius:.25rem;background:var(--brass-face);box-shadow:0 0 0 1.5px var(--line)}
+
+/* The result plate: the same flat dark enamel behind the words, in the brass rim with a state hairline
+   (oxblood when it won't budge, botanical when it opens). */
+.msg.bad,.msg.good{box-shadow:var(--rim),inset 0 0 0 calc(4px + .2rem) var(--st),.2rem .24rem rgba(8,8,22,.5)}
+.msg.bad{--st:#e0685c}.msg.good{--st:#5cc6b0}
+
+/* Papers held up close and the first-visit card: a crisp archival shadow; brass close and Continue buttons. */
+.sheet{box-shadow:inset 0 0 0 2.5px var(--line),var(--pop),.42rem .5rem rgba(0,0,0,.45)}
+.x{box-shadow:var(--brass-bevel),.12rem .14rem var(--line)}
+html:not([data-contrast=more]) .a11yq-sheet{box-shadow:var(--pop),0 14px 36px rgba(6,9,18,.52)}
+html:not([data-contrast=more]) #a11y-ask-ok:not(:active){box-shadow:var(--brass-bevel),.14rem .16rem #161b26}
+
+/* The notebook: green baize bookcloth, brass corner mounts on the fore-edge (each fixed by a slotted screw),
+   and brass "on" pills. */
+.book{--cm:var(--mustard) 1.3rem,var(--line) 0 calc(1.3rem + 2px),#0000 0;
+  background:linear-gradient(90deg,var(--ink) 1rem,var(--line) 0 calc(1rem + 2px),#0000 0),
+    var(--screw) right .3rem top .3rem/.5rem no-repeat,var(--screw) right .3rem bottom .3rem/.5rem no-repeat,
+    linear-gradient(225deg,var(--cm)) 100% 0/2.6rem 2.6rem no-repeat,linear-gradient(315deg,var(--cm)) 100% 100%/2.6rem 2.6rem no-repeat,
+    var(--tx-baize) 0 0/7rem,var(--teal-lo);
+  background-blend-mode:normal,normal,normal,normal,normal,multiply}
+.page li [aria-checked=true] .st{box-shadow:inset 0 0 0 2px var(--line),var(--brass-bevel)}
+
+/* ---------- Round 8: the last brass, cloth and glass ---------- */
+/* Begin: a cast-brass hanging sign. A .42rem bevelled rim of brass tile and key light, an engraved hairline, then
+   the flat --plate face that carries the words. Two chain-eye grommets in the rim take the chains (drawn over
+   them by #begin::before/::after); the phone shape has no chains, so no grommets. */
+#begin{--grom:radial-gradient(circle at 1.575rem .27rem,#161b26 0 .07rem,#fbe8b0 .07rem .1rem,var(--mustard-lo) .1rem .15rem,#161b26 .15rem .2rem,#0000 .21rem),
+    radial-gradient(circle at calc(100% - 1.575rem) .27rem,#161b26 0 .07rem,#fbe8b0 .07rem .1rem,var(--mustard-lo) .1rem .15rem,#161b26 .15rem .2rem,#0000 .21rem);
+  background:linear-gradient(var(--plate),var(--plate)) .42rem .42rem/calc(100% - .84rem) calc(100% - .84rem) no-repeat,
+    linear-gradient(rgba(22,27,38,.62),rgba(22,27,38,.62)) calc(.42rem - 1.5px) calc(.42rem - 1.5px)/calc(100% - .84rem + 3px) calc(100% - .84rem + 3px) no-repeat,
+    var(--grom),
+    linear-gradient(var(--key-angle),rgba(255,244,205,.55),rgba(255,244,205,0) 40%,rgba(80,52,8,0) 60%,rgba(80,52,8,.42)),
+    var(--tx-brass) 0 0/6rem 6rem,var(--mustard);
+  box-shadow:inset 0 0 0 2.5px var(--line),var(--brass-bevel),var(--pop)}
+#begin:not(:disabled):active{box-shadow:inset 0 0 0 2.5px var(--line),var(--brass-bevel),0 0 0 var(--line)}
+[data-shape=tall] #begin{--grom:linear-gradient(#0000,#0000)}
+
+/* The guest ledger: a real bound ledger. The spine is woven green bookcloth (the notebook's baize) with two raised
+   bands, each a brass fillet between ink rules, and a soft round on its fore-edge. Inside the 2px ink edge. */
+.ledger::before{content:"";position:absolute;left:2px;top:2px;bottom:2px;width:calc(.8rem - 2px);pointer-events:none;border-radius:.15rem 0 0 .15rem;
+  background:
+    linear-gradient(180deg,var(--line) 0 1.5px,#fbe8b0 1.5px 2.5px,var(--mustard) 2.5px calc(100% - 2.5px),var(--mustard-lo) calc(100% - 2.5px) calc(100% - 1.5px),var(--line) calc(100% - 1.5px)) 0 1.1rem/100% .42rem no-repeat,
+    linear-gradient(180deg,var(--line) 0 1.5px,#fbe8b0 1.5px 2.5px,var(--mustard) 2.5px calc(100% - 2.5px),var(--mustard-lo) calc(100% - 2.5px) calc(100% - 1.5px),var(--line) calc(100% - 1.5px)) 0 calc(100% - 1.1rem)/100% .42rem no-repeat,
+    linear-gradient(90deg,rgba(255,255,255,.1) 0 .12rem,rgba(0,0,0,0) .3rem calc(100% - .22rem),rgba(0,0,0,.32)),
+    var(--tx-baize) 0 0/7rem 7rem,var(--teal);
+  background-blend-mode:normal,normal,normal,multiply,normal}
+
+/* Room 3: the Move up / Move down studs are machined cast brass: a bevelled rim (lit top left), a turned groove,
+   then the flat brass face under the arrow. A disabled stud stays flat and faded. */
+.stud:not(:disabled){
+  box-shadow:inset 0 0 0 2px var(--line),inset .12rem .12rem 0 calc(2px - .02rem) rgba(255,240,190,.85),inset -.12rem -.12rem 0 calc(2px - .02rem) rgba(107,76,20,.6),
+    inset 0 0 0 calc(2px + .3rem) var(--mustard),inset 0 0 0 calc(3px + .3rem) rgba(107,76,20,.5),.12rem .14rem 0 var(--line)}
+.stud:not(:disabled):active{
+  box-shadow:inset 0 0 0 2px var(--line),inset .12rem .12rem 0 calc(2px - .02rem) rgba(255,240,190,.85),inset -.12rem -.12rem 0 calc(2px - .02rem) rgba(107,76,20,.6),
+    inset 0 0 0 calc(2px + .3rem) var(--mustard),inset 0 0 0 calc(3px + .3rem) rgba(107,76,20,.5)}
+
+/* The hint drawer's "Unlocks after…" line: the same flat dark enamel in the bevelled brass rim as the result plate. */
+#hint-note{--rim:inset 0 0 0 2px var(--line),inset calc(2px + .08rem) calc(2px + .08rem) #f6dc93,inset calc(-2px - .08rem) calc(-2px - .08rem) #6b4c14,inset 0 0 0 calc(2px + .2rem) var(--mustard)}
+#hint-note:not(:empty){padding:.55rem .95rem;box-shadow:var(--rim),inset 0 0 0 calc(3.5px + .2rem) var(--line),.2rem .24rem rgba(8,8,22,.5)}
+
+/* The Draft slip: pinned to the wall with a strip of warm masking tape (a sheen across it, torn ends), and the
+   paper lifts off the wall on a tight two-step shadow (the shared --pop's wide blur reached the room plate on phones). */
+#draft{box-shadow:inset 0 0 0 2px var(--line),.05rem .07rem 0 rgba(8,6,4,.62),.2rem .26rem .22rem -.06rem rgba(8,6,4,.45)}
+#draft::before{background:linear-gradient(100deg,rgba(255,250,230,0) 18%,rgba(255,250,230,.55) 34%,rgba(255,250,230,0) 52%),
+    linear-gradient(180deg,rgba(255,255,255,.18),rgba(120,90,40,.16)),rgba(222,196,138,.9);
+  box-shadow:inset 0 0 0 1px rgba(22,27,38,.3);
+  clip-path:polygon(0 8%,5% 0,10% 12%,16% 2%,84% 2%,90% 12%,95% 0,100% 10%,100% 92%,95% 100%,90% 88%,84% 98%,16% 98%,10% 88%,5% 100%,0 90%)}
+
+/* The certificate's exit password: an engraved brass plaque. A bevelled rim of brass tile with a screw at each end,
+   an engraved hairline, and the flat mustard face behind the letters. */
+.cert .code.pass{padding:.48rem 1.35rem;
+  background:var(--screw) .3rem 50%/.48rem .48rem no-repeat,var(--screw) calc(100% - .3rem) 50%/.48rem .48rem no-repeat,
+    linear-gradient(var(--mustard),var(--mustard)) .28rem .28rem/calc(100% - .56rem) calc(100% - .56rem) no-repeat,
+    linear-gradient(rgba(22,27,38,.6),rgba(22,27,38,.6)) calc(.28rem - 1px) calc(.28rem - 1px)/calc(100% - .56rem + 2px) calc(100% - .56rem + 2px) no-repeat,
+    linear-gradient(var(--key-angle),rgba(255,244,205,.55),rgba(255,244,205,0) 40%,rgba(80,52,8,0) 60%,rgba(80,52,8,.42)),
+    var(--tx-brass) 0 0/6rem 6rem,var(--mustard);
+  box-shadow:inset 0 0 0 2.5px var(--line),var(--brass-bevel),var(--pop-s)}
+
+/* The one-minute paper is ruled like the ledger: faint brass rules under each line of writing, which scroll with
+   the text. The face stays #fffaf0 between the rules. */
+.minute textarea{background:repeating-linear-gradient(180deg,#0000 0 calc(1.5rem - 1px),rgba(184,136,41,.3) calc(1.5rem - 1px) 1.5rem) .6rem calc(.5rem + .1rem)/calc(100% - 1.2rem) 100% repeat-y local,#fffaf0}
+
+/* The notebook: the page tucks under a cloth lip at the foot of the book, so a long page reads as continuing below
+   rather than cut off. The lip is the last thing in the book and sticks to its foot; scroll-padding keeps a focused
+   switch clear of it. It repeats the spine, the cloth, the ink edge and the brass corner mount. */
+.book{padding-bottom:0;scroll-padding-bottom:1.6rem}
+.book::after{content:"";display:block;position:sticky;z-index:1;bottom:0;height:1.05rem;margin:0 -1.05rem 0 -1.85rem;pointer-events:none;border-radius:0 0 .9rem .4rem;
+  background:var(--screw) right .3rem bottom .3rem/.5rem no-repeat,linear-gradient(315deg,var(--cm)) 100% 100%/2.6rem 2.6rem no-repeat,
+    repeating-linear-gradient(90deg,rgba(255,244,220,.45) 0 .36rem,#0000 .36rem .62rem) 1.4rem calc(100% - .45rem)/calc(100% - 3.2rem) 2px no-repeat,
+    linear-gradient(90deg,var(--ink) 1rem,var(--line) 0 calc(1rem + 2px),#0000 0),
+    linear-gradient(180deg,var(--line) 0 2px,#0000 2px),
+    var(--tx-baize) 0 0/7rem,var(--teal-lo);
+  background-blend-mode:normal,normal,normal,normal,normal,multiply,normal;
+  box-shadow:inset 3px -3px 0 0 var(--line),inset -3px 0 0 0 var(--line)}
+
+/* ---------- High contrast: real borders, no bezels, no decoration ---------- */
+[data-contrast=more] .listen,[data-contrast=more] .listen.dark,[data-contrast=more] .listen:active{box-shadow:none}
+[data-contrast=more] .listen::before,[data-contrast=more] #hint-btn::after{display:none}
+[data-contrast=more] .desc,[data-contrast=more][data-shape=wide] .desc{border-width:2px;padding:.4rem .9rem .36rem .72rem}
+[data-contrast=more] .how{border-width:2px;padding:.6rem 1.25rem .65rem}
+[data-contrast=more] .seg button.on::after,[data-contrast=more] .desk > .corners,[data-contrast=more] .case > .cornice,[data-contrast=more] .case > .plinth,[data-contrast=more] .mirror > .frame{display:none}
+[data-contrast=more] .qcard .lever{background:#fff;box-shadow:none;border:2px solid #000}
+[data-contrast=more] .qcard .lever:has(input:checked){border-width:4px}
+[data-contrast=more] .qcard .lev{background:#fff;box-shadow:none;border:2px solid #000}
+[data-contrast=more] .qcard .lever input:checked+.lev::after{background:#000;box-shadow:none}
+[data-contrast=more] .qnav .n,[data-contrast=more] .qnav .n.done{box-shadow:none}
+[data-contrast=more] .qnav .n[aria-current=step]{box-shadow:0 0 0 3px #000,0 0 0 6px #fff}
+[data-contrast=more] .qcard .lever:has(input:focus-visible),[data-contrast=more] .qcard .lever:has(input.kf:focus){box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
+[data-contrast=more] .ledger::before,[data-contrast=more] .book::after{display:none}
+[data-contrast=more] .book{padding-bottom:1.05rem}
+[data-contrast=more] .cert .code.pass{padding:.48rem .95rem;background:var(--mustard);box-shadow:inset 0 0 0 2.5px var(--line),var(--pop-s)}
+
+/* ---------- Forced colours ---------- */
+@media (forced-colors:active){
+  #hint-btn::after,.listen::before,.seg button.on::after,.desk > .corners,.case > .cornice,.case > .plinth,.mirror > .frame{display:none}
+  .desc{border:1px solid ButtonText}
+  .how{border:1px solid CanvasText}
+  .book{background:Canvas;padding-bottom:1.05rem}
+  .ledger::before,.book::after{display:none}
+  #begin,.cert .code.pass,.minute textarea{background-image:none}
+  .qcard .lev{border:1px solid CanvasText}
+}

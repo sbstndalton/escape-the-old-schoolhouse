@@ -17,12 +17,72 @@ const read = p => fs.readFileSync(path.join(root, p), "utf8");
 const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
 const jsLiteral = v => JSON.stringify(v).replace(/</g, "\\u003c").split(LS).join("\\u2028").split(PS).join("\\u2029");
 
-const shared = read("src/shared.js");
-const tokens = read("src/tokens.css");
+const sharedRaw = read("src/shared.js");
+const esbuild = require("esbuild");
+// Deterministically minify src/shared.js and src/art.js when inlining into HTML (source stays readable)
+const shared = esbuild.transformSync(sharedRaw, { loader: "js", minify: true, target: "es2020" }).code.trim();
+const art = esbuild.transformSync(read("src/art.js"), { loader: "js", minify: true, target: "es2020" }).code.trim();
+const foley = fs.existsSync(path.join(root, "src/foley-clips.json")) ? JSON.parse(read("src/foley-clips.json")) : {};
+
+// Safe CSS minifier via esbuild (strips comments/whitespace deterministically while preserving data: URIs)
+const minifyCss = css => esbuild.transformSync(css, { loader: "css", minify: true }).code.trim();
+// Minify the first <style>...</style> block of an HTML template (keeps embedded @font-face style blocks intact)
+const minifyFirstStyle = html => html.replace(/<style>([\s\S]*?)<\/style>/, (_, css) => `<style>${minifyCss(css)}</style>`);
+// Minify the main game engine <script> block (leaves escape-config and already-minified shared.js untouched)
+const minifyEngineScript = html => html.replace(/(<script>\s*\/\* ===================== SCORM 1\.2[\s\S]*?)<\/script>/, (_, openAndJs) => {
+  const js = openAndJs.replace(/^<script>\s*/, "");
+  return `<script>${esbuild.transformSync(js, { loader: "js", minify: true, target: "es2020" }).code.trim()}</script>`;
+});
+
+// Inline committed baked WebP surface tiles (src/textures/*.webp) into src/tokens.css.
+// Build never invokes MaterialCraft; committed .webp files keep builds deterministic in CI.
+function inlineTextures(){
+  const dir = path.join(root, "src/textures");
+  const vars = [], none = [];
+  if (fs.existsSync(dir)) {
+    const files = fs.readdirSync(dir).filter(f => f.endsWith(".webp")).sort();
+    for (const f of files) {
+      const id = f.slice(0, -5);
+      const b64 = fs.readFileSync(path.join(dir, f)).toString("base64");
+      vars.push(`  --tx-${id}:url("data:image/webp;base64,${b64}");`);
+      none.push(`  --tx-${id}:none;`);
+    }
+  }
+  return { vars: vars.join("\n"), none: none.join("\n") };
+}
+
+// Inline modular scene CSS layers from src/scene/ in deterministic sorted order:
+//   shared-*.css -> both game and front page
+//   game-*.css / game.css -> src/game.html
+//   front-*.css / front.css -> src/front.html
+function readSceneCss(target){
+  const dir = path.join(root, "src/scene");
+  if (!fs.existsSync(dir)) return "";
+  const files = fs.readdirSync(dir).filter(f => f.endsWith(".css")).sort();
+  const raw = files
+    .filter(f => f.startsWith("shared-") || f === `${target}.css` || f.startsWith(`${target}-`))
+    .map(f => fs.readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+  return raw ? minifyCss(raw) : "";
+}
+
+const tx = inlineTextures();
+const tokensRaw = read("src/tokens.css");
+// Full tokens with baked WebP surface tiles go ONLY to the game and front page.
+// The editor already embeds the game template (avoiding ~57 KB duplication), and guide/statement don't use tiles.
+const tokensRich = minifyCss(tokensRaw
+  .replace("/*__TEXTURES__*/", () => tx.vars)
+  .replace(/\/\*__TEXTURES_NONE__\*\//g, () => tx.none));
+const tokensLight = minifyCss(tokensRaw
+  .replace("/*__TEXTURES__*/", "")
+  .replace(/\/\*__TEXTURES_NONE__\*\//g, ""));
 const gameSrc = read("src/game.html");
-const gameTemplate = gameSrc
-  .replace("/*__TOKENS__*/", () => tokens)
-  .replace("/*__SHARED__*/", () => shared);
+const gameTemplate = minifyEngineScript(minifyFirstStyle(gameSrc
+  .replace("/*__TOKENS__*/", () => tokensRich)
+  .replace("/*__SCENE_GAME__*/", () => readSceneCss("game"))
+  .replace("/*__SHARED__*/", () => shared)
+  .replace("/*__FOLEY__*/ null", () => jsLiteral(foley))
+  .replace("/*__ART__*/", () => art)));
 const content = JSON.parse(read("content/foundations-of-education.json"));
 
 const errors = ER.validate(content);
@@ -49,19 +109,20 @@ const FONT_NOTE = "/* Embedded fonts (no internet needed). Atkinson Hyperlegible
   + " Fraunces (as \"Fraunces Soft\", a Latin subset fixed at its soft setting): Copyright 2020 The Fraunces Project Authors, SIL Open Font License 1.1 (its digits are left out on purpose). */\n";
 const EDITOR_NOTE = "/* The editor bundles React and React DOM (MIT License, Copyright (c) Meta Platforms, Inc. and affiliates; their notices are at the end of this script) and ui-sdk (@ui-sdk/react and @ui-sdk/core, Copyright 2026 Vercel, Inc., Apache License 2.0). */\n";
 const editor = read("src/editor/index.html")
-  .replace("/*__TOKENS__*/", () => tokens)
+  .replace("/*__TOKENS__*/", () => tokensLight)
   .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
-  .replace("/*__EDITOR_CSS__*/", () => read("src/editor/editor.css"))
+  .replace("/*__EDITOR_CSS__*/", () => minifyCss(read("src/editor/editor.css")))
   .replace("/*__EDITOR_JS__*/", () => EDITOR_NOTE + editorBundle());
 
-const front = read("src/front.html")
-  .replace("/*__TOKENS__*/", () => tokens)
+const front = minifyFirstStyle(read("src/front.html")
+  .replace("/*__TOKENS__*/", () => tokensRich)
+  .replace("/*__SCENE_FRONT__*/", () => readSceneCss("front"))
   .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
-  .replace("/*__SHARED__*/", () => shared);
+  .replace("/*__SHARED__*/", () => shared));
 
 // The quick-start guide carries the site's address as text and as a QR code, so a printed copy leads back.
 const guide = read("src/guide.html")
-  .replace("/*__TOKENS__*/", () => tokens)
+  .replace("/*__TOKENS__*/", () => tokensLight)
   .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
   .replace("<!--__SITE__-->", () => ER.esc(ER.SITE))
   .replace("<!--__QR__-->", () => ER.qrSvg(ER.SITE, { label: "QR code of the site's address, " + ER.SITE }));
@@ -117,7 +178,7 @@ function markdown(md){
   return out.join("\n");
 }
 const statement = read("src/statement.html")
-  .replace("/*__TOKENS__*/", () => tokens)
+  .replace("/*__TOKENS__*/", () => tokensLight)
   .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
   .replace("<!--__STATEMENT__-->", () => markdown(read("ACCESSIBILITY.md")));
 

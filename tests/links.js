@@ -176,7 +176,9 @@ const unsafe = page => page.evaluate(() => {
   });
 
   await test("an exported game file with a broken link offers its own escape room instead (it has no front page)", async () => {
-    const template = fs.readFileSync(path.join(__dirname, "../src/game.html"), "utf8").replace("/*__SHARED__*/", () => fs.readFileSync(path.join(__dirname, "../src/shared.js"), "utf8"));
+    const template = fs.readFileSync(path.join(__dirname, "../src/game.html"), "utf8")
+      .replace("/*__SHARED__*/", () => fs.readFileSync(path.join(__dirname, "../src/shared.js"), "utf8"))
+      .replace("/*__ART__*/", () => fs.readFileSync(path.join(__dirname, "../src/art.js"), "utf8"));
     const file = path.join(TMP, "exported.html"); fs.writeFileSync(file, ER.buildGame(template, SAMPLE));
     assert.doesNotMatch(fs.readFileSync(file, "utf8"), /__ESCAPE_HOME__/);
     const page = await open("file://" + file + "#play=1.abcdefghijk");

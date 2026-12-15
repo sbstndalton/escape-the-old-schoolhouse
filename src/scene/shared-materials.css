@@ -1,0 +1,31 @@
+/* =====================================================================================
+   Shared materials (game and front page), Round 3: opt-in material classes on top of the tokens.
+   Each is one flat 2D surface: a colour token, a baked detail tile multiplied over it, and the 135° key light.
+   Fixed layer counts, so background-blend-mode always lines up. No CSS 3D, nothing animated.
+   With High contrast and forced colours every --tx-* tile, --key-sheen and bevel token resolves to none
+   (src/tokens.css), so these fall back to their flat colour, which those modes then override anyway.
+   ===================================================================================== */
+
+/* Wood: set --mat-c to the paint or stain; the grain runs along the board. */
+.mat-oak-h,.mat-oak-v{background-color:var(--mat-c,#6e4426);background-repeat:no-repeat,repeat;background-blend-mode:normal,multiply}
+.mat-oak-h{background-image:var(--key-sheen),var(--tx-oak-h);background-size:100% 100%,24rem 12rem}
+.mat-oak-v{background-image:var(--key-sheen),var(--tx-oak-v);background-size:100% 100%,12rem 24rem}
+
+/* Brass with no text on it (frames, hinges, knobs, bezels, keys): the cast tile, lit from the top left. */
+.mat-brass{background-color:var(--mustard);background-image:linear-gradient(var(--key-angle),rgba(255,244,205,.34),rgba(255,244,205,0) 34%,rgba(80,52,8,0) 66%,rgba(80,52,8,.3)),var(--tx-brass);
+  background-size:100% 100%,8rem 8rem;background-repeat:no-repeat,repeat}
+/* THE BRASS RULE: brass that carries text keeps a flat --plate face behind the glyphs; only its rim is brass. */
+.mat-brass-rim{background:var(--plate);box-shadow:inset 0 0 0 var(--stroke) var(--line),var(--brass-bevel)}
+
+/* Leather, canvas, baize, slate and brick: detail maps multiplied over --mat-c. */
+.mat-leather,.mat-canvas,.mat-baize,.mat-slate,.mat-brick{background-blend-mode:multiply}
+.mat-leather{background-color:var(--mat-c,#8e2b22);background-image:var(--tx-leather);background-size:10rem 10rem}
+.mat-canvas{background-color:var(--mat-c,#e7dcc4);background-image:var(--tx-canvas);background-size:4rem 4rem}
+.mat-baize{background-color:var(--mat-c,#1f6f68);background-image:var(--tx-baize);background-size:7rem 7rem}
+.mat-slate{background-color:var(--mat-c,#1f3f35);background-image:var(--tx-slate);background-size:24rem 12rem}
+.mat-brick{background-color:var(--mat-c,#4a2220);background-image:var(--tx-brick);background-size:24rem 12rem}
+
+/* Light and form, for any element: raised and sunken panels, and things that stand in the room. */
+.mat-raised{box-shadow:var(--bevel-wood)}
+.mat-recess{box-shadow:var(--recess)}
+.mat-stands{box-shadow:var(--pop)}

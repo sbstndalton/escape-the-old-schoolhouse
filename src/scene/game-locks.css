@@ -1,0 +1,157 @@
+/* =====================================================================================
+   Game locks, Round 4: the hero locks on the exit door.
+   Inlined by scripts/build.js (sorted: game-controls, game-locks, game-materials, shared-materials) just before the
+   [data-contrast=more] block of src/game.html, so every High contrast rule there still wins.
+   Rules for this file:
+   - Flat 2D only: no perspective, rotateX/Y, translateZ or preserve-3d. Nothing here animates (pass() in src/game.html
+     turns the vault gears with WAAPI under calm(); this file only gives them their axles).
+   - The Brass Rule: every glyph sits on a flat face (--plate, --cream, a flat enamel or a flat ink window). The cast
+     tile (--tx-brass) and the key light go only where there is no text.
+   - Every piece added here that is pure decoration is hidden in High contrast and in forced colours.
+   ===================================================================================== */
+
+/* ---------- The combination padlock: hasp, shackle, cast-brass body ---------- */
+.dlock{position:relative}
+/* A forged-iron hasp strap hangs from the door above the shackle; the shackle's crown passes in front of its staple.
+   In the flow (order -2, above the shackle at -1) so it never overlaps anything outside the lock. */
+.dlock .hasp{order:-2;position:relative;z-index:0;display:block;width:2.5rem;height:2.6rem;margin-bottom:-1.15rem;pointer-events:none;border-radius:.35rem .35rem .55rem .55rem;
+  background:
+    radial-gradient(circle at 35% 35%,#c9d0d8 0 .05rem,#7d8690 .1rem,#3a4048 .2rem,var(--line) .22rem,transparent .26rem) 50% .5rem/.6rem .6rem no-repeat,
+    radial-gradient(circle,#11151c 0 .28rem,transparent .3rem) 50% calc(100% - .55rem)/.9rem 1.1rem no-repeat,
+    linear-gradient(90deg,rgba(255,255,255,.16) 0 .18rem,transparent .18rem calc(100% - .3rem),rgba(0,0,0,.3) calc(100% - .3rem)),
+    linear-gradient(180deg,#5a626c,#3c434c 60%,#30363e);
+  box-shadow:inset 0 0 0 2px var(--line),.16rem .22rem 0 rgba(8,8,22,.5)}
+/* The staple: an iron loop through the strap's slot (it reads behind the crown of the shackle). */
+.dlock .hasp::after{content:"";position:absolute;left:50%;bottom:.2rem;width:1.05rem;height:.95rem;margin-left:-.525rem;border-radius:.5rem .5rem .2rem .2rem;
+  border:.2rem solid #6a737d;box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 1.5px var(--line)}
+/* Hinge knuckle at the top of the strap. */
+.dlock .hasp::before{content:"";position:absolute;left:-.2rem;right:-.2rem;top:-.35rem;height:.55rem;border-radius:.3rem;
+  background:linear-gradient(180deg,#9aa3ad,#5a626c 55%,#3a4048);box-shadow:inset 0 0 0 1.5px var(--line)}
+.dlock .shackle{z-index:0}
+
+/* Cast brass: four slotted screws, the key light, the cast tile; a bevel lit on its top-left edge. */
+.dlock .lbody{isolation:isolate;
+  background:var(--screw) .65rem .65rem/.6rem .6rem no-repeat,var(--screw) calc(100% - .65rem) .65rem/.6rem .6rem no-repeat,var(--screw) 1.1rem calc(100% - 1rem)/.6rem .6rem no-repeat,var(--screw) calc(100% - 1.1rem) calc(100% - 1rem)/.6rem .6rem no-repeat,
+    linear-gradient(var(--key-angle),rgba(255,244,205,.42),rgba(255,244,205,0) 34%,rgba(80,52,8,0) 64%,rgba(80,52,8,.34)),
+    var(--tx-brass) 0 0/8rem 8rem,var(--mustard);
+  box-shadow:inset 0 0 0 3px var(--line),
+    inset calc(3px + .16rem) calc(3px + .16rem) 0 0 rgba(255,240,190,.6),inset calc(-3px - .16rem) calc(-3px - .16rem) 0 0 rgba(107,76,20,.5),
+    .06rem .08rem 0 rgba(8,6,4,.62),.32rem .4rem .1rem rgba(8,8,22,.55)}
+/* Engraved scrollwork in the four corners, under everything in the body (z-index -1 inside the isolated body). */
+.lbody > .filigree{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
+.lbody > .filigree .fl{position:absolute;width:1.75rem;height:1.75rem;overflow:visible}
+.lbody > .filigree .tl{left:.28rem;top:.28rem}
+.lbody > .filigree .tr{right:.28rem;top:.28rem;transform:scaleX(-1)}
+.lbody > .filigree .bl{left:.62rem;bottom:.5rem;transform:scaleY(-1)}
+.lbody > .filigree .br{right:.62rem;bottom:.5rem;transform:scale(-1,-1)}
+/* The lock's name: a flat brass plate (the Brass Rule) with a raised rim. */
+.lbody .lname{padding:.26rem .8rem .22rem;border-radius:.3rem;background:var(--plate);
+  box-shadow:inset 0 0 0 2px var(--line),inset calc(2px + .1rem) calc(2px + .1rem) 0 0 rgba(255,240,190,.75),inset calc(-2px - .1rem) calc(-2px - .1rem) 0 0 rgba(107,76,20,.45),var(--contact)}
+/* "Pull the shackle to try" on its own flat plate, so no glyph sits on the cast tile. */
+.lbody .pull{padding:.18rem .62rem .16rem;border-radius:.25rem;background:var(--plate);box-shadow:inset 0 0 0 1.5px rgba(22,27,38,.55)}
+
+/* ---------- The tumblers: a recessed iron well, ivory drums, knurled brass thumb-tabs ---------- */
+.dlock .dials{background:linear-gradient(180deg,#0d1118,#1d2330 22%,#232a38 50%,#1d2330 78%,#0d1118);
+  box-shadow:0 0 0 2px var(--line),0 .1rem 0 2px rgba(255,240,190,.32),var(--recess)}
+.dlock .dials::before,.dlock .dials::after{z-index:1}
+/* Each drum shows through a slot: the neighbour above (.prev), the window (.dwin) and the neighbour below (.next).
+   The window keeps a flat cream band from 22% to 78% behind the current character (7:1 and more); the curve of the
+   drum is only in the shaded rims. The neighbours are set smaller and lighter, still at 4.5:1 on their shading. */
+.dial > .prev,.dial > .next{position:relative;z-index:1;display:grid;place-items:center;height:calc(var(--dw)*.4);pointer-events:none;
+  font:400 calc(var(--dw)*.3)/1 var(--f-r);font-style:normal;color:#262b38;overflow:hidden}
+.dial > .prev{margin-top:-.42rem;border-radius:.42rem .42rem 0 0;
+  background:linear-gradient(180deg,#b9ae8f,#d6ccb0 70%,#ddd4ba);
+  box-shadow:inset 2px 2px 0 var(--line),inset -2px 0 0 var(--line),inset 0 .3rem .25rem -.15rem rgba(0,0,0,.3)}
+.dial > .next{margin-bottom:-.42rem;border-radius:0 0 .42rem .42rem;
+  background:linear-gradient(0deg,#b9ae8f,#d6ccb0 70%,#ddd4ba);
+  box-shadow:inset 2px -2px 0 var(--line),inset -2px 0 0 var(--line),inset 0 -.3rem .25rem -.15rem rgba(0,0,0,.3)}
+.dial .dwin{border-radius:0;
+  background:linear-gradient(180deg,#d9cfb4 0,var(--cream) 22%,var(--cream) 78%,#d9cfb4 100%);
+  box-shadow:inset 2px 0 0 var(--line),inset -2px 0 0 var(--line),inset 0 1.5px 0 rgba(22,27,38,.55),inset 0 -1.5px 0 rgba(22,27,38,.55)}
+/* Knurled brass thumb-tabs behind the arrows (the arrows themselves are the nubs' ink). */
+.dial .nub{position:relative;color:var(--ink)}
+.dial .nub::before{content:"";position:absolute;left:50%;top:50%;width:2.05rem;height:1.45rem;margin:-.725rem 0 0 -1.025rem;border-radius:.4rem;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(80,52,8,.42) 0 1.5px,rgba(255,244,205,.35) 1.5px 3px) 0 0/100% .26rem no-repeat,
+    repeating-linear-gradient(90deg,rgba(80,52,8,.42) 0 1.5px,rgba(255,244,205,.35) 1.5px 3px) 0 100%/100% .26rem no-repeat,
+    linear-gradient(180deg,var(--mustard-hi),var(--mustard) 55%,#c99a3a);
+  box-shadow:inset 0 0 0 1.5px var(--line),.06rem .1rem 0 rgba(0,0,0,.45)}
+.dial .nub svg{position:relative;z-index:1}
+
+/* ---------- "Type the whole code instead": an archival luggage tag on a cord from the padlock ---------- */
+/* The cord runs in the tag's own top padding (1rem), from the lock body down to a brass eyelet; the tag itself is
+   drawn by ::before (its ink edge) and ::after (the manila card and the eyelet), both chamfered at the top corners. */
+.dlock .tag{margin-top:-.15rem;max-width:min(100%,16.5rem);padding:calc(1rem + 1.45rem) 1.2rem .7rem;border-radius:0;box-shadow:none;
+  background:repeating-linear-gradient(160deg,#d9c79c 0 .12rem,#8a7550 .12rem .24rem) 50% 0/.24rem 1.15rem no-repeat}
+.dlock .tag::before,.dlock .tag::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:0;box-shadow:none}
+.dlock .tag::before{inset:1rem 0 0;background:var(--line);
+  clip-path:polygon(1.05rem 0,calc(100% - 1.05rem) 0,100% 1.05rem,100% 100%,0 100%,0 1.05rem)}
+.dlock .tag::after{inset:calc(1rem + 2px) 2px 2px;
+  background:radial-gradient(circle at 50% .78rem,#2a1a14 0 .17rem,var(--line) .17rem .23rem,var(--mustard-hi) .23rem .3rem,var(--mustard) .3rem .4rem,var(--line) .4rem .46rem,transparent .48rem),
+    linear-gradient(var(--cream),var(--cream));
+  clip-path:polygon(calc(1.05rem - 1px) 0,calc(100% - 1.05rem + 1px) 0,100% calc(1.05rem - 1px),100% 100%,0 100%,0 calc(1.05rem - 1px))}
+/* The field: a crisp ink writing line with small end serifs, on the tag's flat card; 44px tall. */
+.dlock #answer{min-height:2.75rem;border-bottom:2px solid var(--line);
+  background:linear-gradient(var(--line),var(--line)) 0 100%/2px .45rem no-repeat,linear-gradient(var(--line),var(--line)) 100% 100%/2px .45rem no-repeat}
+
+/* ---------- Key locks: a turned-brass escutcheon (strongbox and clipboard rooms) ---------- */
+.klock:not(.klock-vault) .esc{
+  background:radial-gradient(circle,transparent 0 61%,rgba(80,52,8,.4) 61% 62.4%,transparent 62.4% 77%,rgba(255,244,205,.5) 77% 78.2%,transparent 78.2%),
+    repeating-radial-gradient(circle,rgba(255,244,205,.12) 0 1px,rgba(80,52,8,.1) 1px 2.6px),
+    linear-gradient(var(--key-angle),rgba(255,244,205,.42),rgba(255,244,205,0) 38%,rgba(80,52,8,0) 62%,rgba(80,52,8,.36)),
+    var(--tx-brass) 0 0/8rem 8rem,var(--mustard);
+  box-shadow:inset 0 0 0 3px var(--line),inset .2rem .2rem 0 0 rgba(255,240,190,.45),inset -.2rem -.2rem 0 0 rgba(107,76,20,.45),.06rem .08rem 0 rgba(8,6,4,.62),.32rem .38rem .1rem rgba(8,8,22,.55)}
+.klock:not(.klock-vault) .esc::after{background:radial-gradient(circle at 40% 36%,#2a3242,#141922 70%);box-shadow:0 0 0 2.5px var(--line),0 0 0 .3rem rgba(80,52,8,.35),inset .2rem .25rem .3rem rgba(0,0,0,.5)}
+
+/* ---------- The geared vault lock (ordering rooms) ---------- */
+/* VAULT_GEARS (flange, bolts, bay, gears) fills the escutcheon; the handwheel (#try, VAULT_WHEEL) lies on the same
+   140-unit grid over it, so the gears turn between its spokes. */
+.klock-vault .esc{width:10.2rem;height:10.2rem;background:none;box-shadow:none}
+.klock-vault .esc::before,.klock-vault .esc::after{display:none}
+.klock-vault .gears{position:absolute;inset:0;z-index:0;pointer-events:none}
+.klock-vault .gears svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(.06rem .08rem 0 rgba(8,6,4,.62)) drop-shadow(.26rem .34rem 0 rgba(8,8,22,.5))}
+.klock-vault .gears :is(.gear-a,.gear-b,.gear-c){transform-box:fill-box;transform-origin:center}
+.klock-vault .key{inset:0}
+.klock-vault .key svg{filter:drop-shadow(.1rem .16rem 0 rgba(8,8,22,.6))}
+
+/* ---------- The strongbox (quiz, cipher): forged slate iron in a cast-iron frame with domed rivets ---------- */
+.sbox{background:var(--key-sheen),var(--tx-slate) 0 0/24rem 12rem,#1d2638;background-blend-mode:normal,multiply,normal;
+  box-shadow:inset 0 0 0 3px var(--line),inset calc(3px + .12rem) calc(3px + .12rem) 0 0 rgba(220,228,236,.42),inset calc(-3px - .12rem) calc(-3px - .12rem) 0 0 rgba(0,0,0,.42),
+    inset 0 0 0 .62rem #3b4354,inset 0 0 0 calc(.62rem + 2px) var(--line),inset .62rem .62rem .55rem -.1rem rgba(0,0,0,.42),
+    .06rem .08rem 0 rgba(8,6,4,.62),.32rem .38rem .1rem rgba(8,8,22,.55)}
+.sbox > .rivets{inset:.14rem}
+.sbox > .rivets i{width:.52rem;height:.52rem;background:radial-gradient(circle at 34% 30%,#e3e8ed 0 .05rem,#8c96a1 .12rem,#4a515b .26rem);box-shadow:0 0 0 1.5px var(--line),.05rem .07rem 0 rgba(0,0,0,.5)}
+
+/* ---------- The clipboard (sorting rooms): the lock on a hardboard clipboard under a brass spring clip ---------- */
+.klock-clipboard{position:relative;padding:2.25rem 1.1rem 1rem;border-radius:.7rem;
+  background:var(--key-sheen),var(--tx-oak-v) 0 0/10rem 20rem,#7a4f2e;background-blend-mode:normal,multiply,normal;
+  box-shadow:inset 0 0 0 2px var(--line),var(--bevel-wood),var(--pop)}
+.klock-clipboard::before{content:"";position:absolute;left:50%;top:-.55rem;width:6.4rem;height:2.4rem;margin-left:-3.2rem;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 24'%3E%3Cpath d='M19 15V7.5C19 4.5 21.5 2 24.5 2h15C42.5 2 45 4.5 45 7.5V15' fill='none' stroke='%23161b26' stroke-width='4.6' stroke-linecap='round'/%3E%3Cpath d='M19 15V7.5C19 4.5 21.5 2 24.5 2h15C42.5 2 45 4.5 45 7.5V15' fill='none' stroke='%23e4b653' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M21 14.5V8c0-2 1.6-3.6 3.6-3.6' fill='none' stroke='%23fbe8b0' stroke-width='.9' stroke-linecap='round'/%3E%3Crect x='4' y='12' width='56' height='10' rx='3' fill='%23e4b653' stroke='%23161b26' stroke-width='1.8'/%3E%3Cpath d='M6.5 14.3h51' stroke='%23fbe8b0' stroke-width='1' stroke-linecap='round' stroke-opacity='.8'/%3E%3Cpath d='M6 20.3h52' stroke='%238a6118' stroke-width='1' stroke-opacity='.8'/%3E%3Ccircle cx='10' cy='17' r='1.9' fill='%23cf9f3e' stroke='%23161b26' stroke-width='.9'/%3E%3Cpath d='M8.9 18.1 11.1 15.9' stroke='%23161b26' stroke-width='.8'/%3E%3Ccircle cx='54' cy='17' r='1.9' fill='%23cf9f3e' stroke='%23161b26' stroke-width='.9'/%3E%3Cpath d='M52.9 18.1 55.1 15.9' stroke='%23161b26' stroke-width='.8'/%3E%3C/svg%3E") 50% 100%/100% auto no-repeat;
+  filter:drop-shadow(.1rem .14rem 0 rgba(8,8,22,.5))}
+
+/* ---------- The counter: a bevelled brass odometer; each number in a flat dark window ---------- */
+.counter{border-radius:.45rem;background:var(--plate);
+  box-shadow:inset 0 0 0 2px var(--line),inset calc(2px + .1rem) calc(2px + .1rem) 0 0 rgba(255,240,190,.75),inset calc(-2px - .1rem) calc(-2px - .1rem) 0 0 rgba(107,76,20,.45),var(--pop-s)}
+.counter span{border-radius:.22rem;background:var(--ink);
+  box-shadow:0 0 0 1.5px var(--line),0 0 0 3px var(--mustard-lo),inset 0 .22rem .14rem -.12rem rgba(255,255,255,.14),inset 0 -.22rem .14rem -.12rem rgba(0,0,0,.6)}
+
+/* ---------- High contrast: plain shapes and real borders only ---------- */
+[data-contrast=more] :is(.dlock .hasp,.lbody > .filigree,.dial > .prev,.dial > .next),[data-contrast=more] .dial .nub::before,[data-contrast=more] .dlock .tag::after,[data-contrast=more] .klock-clipboard::before{display:none}
+[data-contrast=more] .dlock .tag{margin-top:.55rem;padding:.55rem 1.2rem .6rem}
+[data-contrast=more] .dlock .dials{background:#000;box-shadow:none}
+[data-contrast=more] .dial .dwin{box-shadow:none}
+[data-contrast=more] .lbody .lname,[data-contrast=more] .lbody .pull{background:#f6dfa0;color:#000;box-shadow:none}
+[data-contrast=more] .lbody .lname{border:2px solid #000}
+[data-contrast=more] .klock-clipboard{background:#000;border:2px solid #f6dfa0;box-shadow:none}
+[data-contrast=more] .sbox > .rivets{display:none}
+[data-contrast=more] .counter span{box-shadow:none}
+/* The two dial pointers in pale brass, so they read on the black dial bed (dim red did not). */
+[data-contrast=more] .dials::before{border-left-color:#f6dfa0}
+[data-contrast=more] .dials::after{border-right-color:#f6dfa0}
+
+/* ---------- Forced colours: the system draws the controls; decoration goes ---------- */
+@media (forced-colors:active){
+  .dlock .hasp,.lbody > .filigree,.dial > .prev,.dial > .next,.dial .nub::before,.dlock .tag::after,.klock-clipboard::before,.sbox > .rivets{display:none}
+  .dlock .tag{margin-top:.55rem;padding:.55rem 1.2rem .6rem}
+  .klock-clipboard{border:1px solid CanvasText}
+}

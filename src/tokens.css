@@ -38,10 +38,37 @@
   --plum:#482742;
   --blueink:#223b6e;
 
-  /* Architectural geometry & lighting */
+  /* Architectural geometry: controls keep the crisp 2px ink line (the 3:1 non-text edge and the forced-colours
+     "still drawn" test depend on it); painted objects may use the softer --line-art at --stroke-art. */
   --stroke:2px;
-  --pop:.2rem .25rem 0 rgba(10,13,22,.55),0 6px 18px rgba(6,9,18,.3);
+  --line-art:rgba(22,14,8,.78);
+  --stroke-art:1.5px;
+
+  /* ---------- Light: one warm key light per room, high at the top left (135°), where the lantern hangs ----------
+     Every shadow falls down and to the right, and every bevel is lit on its top and left edges. */
+  --key-angle:135deg;
+  /* Objects standing in the room: a tight contact shadow where they touch, the key light's cast shadow, and a
+     soft ambient occlusion pool (replaces the flat cut-paper offset). */
+  --pop:.05rem .07rem 0 rgba(8,6,4,.62),.22rem .3rem .38rem -.06rem rgba(8,6,4,.42),.55rem .85rem 1.5rem -.45rem rgba(6,8,16,.5);
+  /* Pressable buttons keep the hard offset: they press down onto it (translate by the same amount). */
   --pop-s:.12rem .15rem 0 rgba(10,13,22,.5);
+  /* A contact shadow only (cards on a desk, books on a shelf, frames against a wall). */
+  --contact:.04rem .06rem 0 rgba(8,6,4,.55),.12rem .2rem .3rem -.04rem rgba(8,6,4,.35);
+  /* The key light grazing a surface: a warm lift at the top left, falling to shade at the bottom right.
+     A background layer; it never sits under text (paper and plates carry text on their own flat faces). */
+  --key-sheen:linear-gradient(var(--key-angle),rgba(255,232,190,.12),rgba(255,232,190,0) 38%,rgba(0,0,0,0) 62%,rgba(0,0,0,.16));
+
+  /* ---------- Materials (no images: gradients and inset shadows) ---------- */
+  /* Polished brass: a specular band high on the face and a falloff into the warm shadow. Only on brass that
+     carries no text (frames, hinges, knobs, bezels, keys). THE BRASS RULE: brass that carries text keeps a flat
+     var(--plate) face behind the glyphs and wears --brass-bevel (and the tile) only in its rim. */
+  --brass-face:linear-gradient(170deg,#f6dc93 0%,#e4b653 34%,#c79a3d 60%,#e9c46a 78%,#a87b26 100%);
+  /* A raised brass rim inside the 2px ink edge: lit top-left, shaded bottom-right. Add it after the element's own
+     `inset 0 0 0 2px var(--line)`, which stays the outermost edge. */
+  --brass-bevel:inset .14rem .14rem 0 0 rgba(255,240,190,.8),inset -.14rem -.14rem 0 0 rgba(107,76,20,.6),inset 0 0 0 .22rem rgba(138,100,32,.35);
+  /* A raised wooden panel (doors, cabinet fronts, wainscot) and a sunken one (panel fields, lock windows, bays). */
+  --bevel-wood:inset .12rem .12rem 0 rgba(255,235,200,.12),inset -.12rem -.12rem 0 rgba(0,0,0,.35);
+  --recess:inset .14rem .14rem .28rem rgba(0,0,0,.55),inset -.06rem -.06rem 0 rgba(255,240,210,.1);
   --ease-out:cubic-bezier(0.23,1,0.32,1);
 
   /* Shared typography & focus ring */
@@ -61,6 +88,13 @@
   --tx-wood:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014 .32' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .04 0 0 0 0 .02 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
   --tx-wall:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23f5efe2' stroke-opacity='.05' stroke-width='1'%3E%3Cpath d='M36 0 72 36 36 72 0 36Z'/%3E%3Ccircle cx='36' cy='36' r='1.8' fill='%23f5efe2' fill-opacity='.05' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
   --wallp:var(--tx-wall);
+  /* Baked surface tiles (src/textures/*.webp, made by scripts/bake-textures.js, gated by scripts/check-tiles.js),
+     inlined here by scripts/build.js as --tx-oak-h, --tx-oak-v, --tx-brass, --tx-leather, --tx-canvas, --tx-slate,
+     --tx-baize and --tx-brick. Every one but brass is a greyscale detail map (1.0 = the surface's own colour) used
+     with background-blend-mode:multiply over a colour token, so over a dark wall it can only darken: light text
+     there only gains contrast. Brass is a colour tile with a luminance floor that keeps dark ink at 4.5:1.
+     Never under text on a light surface, .listen, inputs, #answer, .dial faces, .seg button faces or #msg. */
+  /*__TEXTURES__*/
 }
 html[data-contrast=more]{
   --pgrain:none;
@@ -69,6 +103,13 @@ html[data-contrast=more]{
   --tx-wall:none;
   --wallp:none;
   --wire:none;
+  --key-sheen:none;
+  --brass-face:linear-gradient(#f6dfa0,#f6dfa0);
+  --brass-bevel:0 0 #0000;
+  --bevel-wood:0 0 #0000;
+  --recess:0 0 #0000;
+  --contact:0 0 #0000;
+  /*__TEXTURES_NONE__*/
 }
 @media (forced-colors:active){
   :root{
@@ -78,5 +119,12 @@ html[data-contrast=more]{
     --tx-wall:none;
     --wallp:none;
     --wire:none;
+    --key-sheen:none;
+    --brass-face:none;
+    --brass-bevel:0 0 #0000;
+    --bevel-wood:0 0 #0000;
+    --recess:0 0 #0000;
+    --contact:0 0 #0000;
+    /*__TEXTURES_NONE__*/
   }
 }

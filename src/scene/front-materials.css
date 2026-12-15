@@ -1,0 +1,63 @@
+/* =====================================================================================
+   Front page materials, Round 3. Inlined by scripts/build.js just before the html[data-contrast=more] block of
+   src/front.html, so High contrast still wins; forced colours resets every --tx-* tile to none (src/tokens.css).
+   Flat 2D only; nothing here animates. Text never sits on a tile: the doors carry their words on the brass
+   name plate (flat face) and the vellum sheet.
+   ===================================================================================== */
+
+/* The two archive doors: painted quartersawn oak (oxblood for students, botanical green for teachers), with the
+   stile shading and the top and bottom rails, lit from the top left. Replaces the old SVG-noise wood. */
+.door{background:
+    linear-gradient(90deg,rgba(0,0,0,.18) 0 .85rem,transparent .85rem calc(100% - .85rem),rgba(0,0,0,.14) calc(100% - .85rem)),
+    linear-gradient(180deg,rgba(255,255,255,.07) 0 .5rem,transparent .5rem calc(100% - .7rem),rgba(0,0,0,.18) calc(100% - .7rem)),
+    var(--key-sheen),
+    var(--tx-oak-v) 0 0/12rem 24rem,
+    var(--doorc,var(--oxblood));
+  background-blend-mode:normal,normal,normal,multiply}
+
+/* Brass escutcheon on the lock stile: no text, so the cast tile, lit as a rounded bar. */
+.door .knob{background:
+    radial-gradient(circle at 50% .38rem,var(--line) 0 .09rem,transparent .11rem),
+    radial-gradient(circle at 50% 2.52rem,var(--line) 0 .09rem,transparent .11rem),
+    linear-gradient(90deg,rgba(255,244,205,.45),rgba(255,244,205,0) 45%,rgba(80,52,8,.35)),
+    var(--tx-brass) 0 0/5rem 5rem,var(--mustard)}
+
+/* The door name plates and the brass buttons carry text: the Brass Rule keeps their faces flat and bevels the
+   rim inside the 2px ink border. */
+.door h2{box-shadow:var(--brass-bevel),var(--pop-s)}
+.btn{box-shadow:var(--brass-bevel),var(--pop-s)}
+/* "Play the sample": a warm vellum card button (the sheet's own cream, not web white), with a paper bevel. */
+#play-sample.btn{background:var(--cream);box-shadow:inset .1rem .1rem 0 0 rgba(255,255,255,.75),inset -.1rem -.1rem 0 0 rgba(150,120,70,.28),var(--pop-s)}
+
+/* The class-link field: a ledger entry line pressed into the vellum. Warm vellum face, the same 2px ink edge, a
+   soft recess along the top and a faint ruled baseline; typed text stays ink on #fffdf8. */
+#class-link{background:linear-gradient(rgba(184,136,41,.28),rgba(184,136,41,.28)) .8rem calc(100% - .42rem)/calc(100% - 1.6rem) 1px no-repeat,#fffdf8;
+  box-shadow:inset 0 .16rem .28rem -.08rem rgba(22,27,38,.26),inset 0 0 0 1px rgba(184,136,41,.22)}
+#class-link[aria-invalid=true]{background:#fdf4f2}
+
+/* The display switches at the foot: dark enamel with a fine antique-brass inlay inside the parchment edge. */
+.switch{box-shadow:inset 0 0 0 2px #10162b,inset 0 0 0 3px rgba(228,182,83,.6),.1rem .13rem 0 rgba(0,0,0,.55)}
+.switch[aria-checked=true]{box-shadow:inset 0 0 0 2px #17645d,inset 0 0 0 3px rgba(241,206,122,.75),.1rem .13rem 0 rgba(0,0,0,.55)}
+.switch:active{box-shadow:inset 0 0 0 2px #10162b,inset 0 0 0 3px rgba(228,182,83,.6)}
+
+/* The lantern's warm glow on the wallpaper behind it, kept in the left margin (it ends before the header's words,
+   so no text sits on it). */
+@media (min-width:78rem){
+  header::before{content:"";position:absolute;left:-4.75rem;top:.4rem;width:5.2rem;height:9rem;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(246,200,110,.2),rgba(228,182,83,.08) 55%,rgba(228,182,83,0))}
+}
+
+/* The picture frame around the schoolhouse: cast brass with no text, in the frame's own padding ring. */
+.hero-frame{background:linear-gradient(var(--key-angle),rgba(255,244,205,.4),rgba(255,244,205,0) 36%,rgba(80,52,8,0) 64%,rgba(80,52,8,.32)),var(--tx-brass) 0 0/8rem 8rem,var(--mustard)}
+@media (min-width:56rem){
+  .hero-frame{box-shadow:inset 0 0 0 1px var(--mustard-lo),var(--brass-bevel),var(--pop)}
+}
+
+/* High contrast and forced colours: no glow, no inlays, no recess. */
+html[data-contrast=more] header::before{display:none}
+html[data-contrast=more] #class-link,html[data-contrast=more] .switch,html[data-contrast=more] #play-sample.btn{box-shadow:none}
+html[data-contrast=more] #class-link{background:#ffffff}
+@media (forced-colors:active){
+  header::before{display:none}
+  #class-link,.switch,#play-sample.btn{box-shadow:none}
+}

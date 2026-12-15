@@ -1,0 +1,109 @@
+/* =====================================================================================
+   Game materials, Round 3: the global material and lighting foundation.
+   Inlined by scripts/build.js just before the [data-contrast=more] block of src/game.html, so every High
+   contrast rule still wins; forced colours hides #bg and resets every --tx-* tile to none (src/tokens.css).
+   Rules for this file:
+   - Flat 2D only. No perspective, rotateX/Y, translateZ or preserve-3d. Nothing here animates.
+   - Baked tiles are greyscale detail maps multiplied over a colour token (1.0 = the token itself), so on the dark
+     walls, doors and spines they can only darken: light text there only gains contrast. scripts/check-tiles.js
+     gates each tile over the tokens it serves here.
+   - The Brass Rule: brass that carries text (h2.bplate, .pname, .pushplate, .lbody) keeps its flat face; only
+     the rim gets the bevel. The tile goes only on brass without text (hinges, kick plates, frames, the nail).
+   - Nothing textured under text on a light surface, .listen, inputs, #answer, .dial faces, .seg buttons or #msg.
+   ===================================================================================== */
+
+/* ---------- The wall: oak wainscot in every room ----------
+   .wall is its own stacking context (it is transformed for parallax), so a multiply pseudo-element blends with
+   the wall's painted background only. The beadboard and its wainscot fill are the bottom 36% of .wall. */
+.wall::before,.wall::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
+.wall::before{top:auto;height:36%;
+  background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,0) 1.4rem),var(--tx-oak-v) 0 0/9rem 18rem}
+
+/* ---------- History hall: a brick wall with soot under the ceiling, and a slate chalkboard ----------
+   One multiply layer for the upper wall. Inside it, a white rectangle (multiply by 1 = unchanged) keeps the
+   brick off the chalkboard's frame (painted by --wsil at the same coordinates) and off the wainscot, and the
+   slate tile fills the board itself. Layers, top first: soot, slate on the board, white over the frame, white
+   over the wainscot, brick. */
+[data-type=ordering]{--wallp:none}   /* brick, not wallpaper */
+[data-type=ordering] .wall::after{
+  background:
+    linear-gradient(180deg,rgba(18,8,6,.3),rgba(18,8,6,0) 22%),
+    var(--tx-slate) 8% 30%/56% 42% no-repeat,
+    linear-gradient(#fff,#fff) 7.05% 28.6%/57.9% 45.2% no-repeat,
+    linear-gradient(#fff,#fff) 0 100%/100% 39.2% no-repeat,
+    var(--tx-brick) 0 0/24rem 12rem}
+
+/* The floorboards and the baseboard under the key light. */
+.floor{background:repeating-linear-gradient(90deg,transparent 0 9rem,var(--line) 9rem 9.15rem),var(--tx-oak-h) 0 0/24rem 12rem,linear-gradient(#2a1f33,#1c1526);
+  background-blend-mode:normal,multiply,normal}
+
+/* ---------- The exit door: painted quartersawn oak, brass hardware ---------- */
+.exit{background:var(--key-sheen),var(--tx-oak-v) 0 0/10rem 20rem,var(--wdoorf,#3a2a4c);background-blend-mode:normal,multiply,normal}
+.exit .slab{background:linear-gradient(90deg,rgba(0,0,0,.16) 0 .9rem,transparent .9rem),var(--key-sheen),var(--tx-oak-v) 0 0/10rem 20rem,var(--wdoor,#8f2a22);
+  background-blend-mode:normal,normal,multiply,normal}
+/* Knuckle hinges: cast brass, rounded (a cylinder lit from the left), with the knuckle line. */
+.exit b{background:linear-gradient(180deg,transparent 0 calc(50% - 1px),var(--line) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+  linear-gradient(90deg,rgba(255,244,205,.45),rgba(255,244,205,0) 45%,rgba(80,52,8,.35)),var(--tx-brass) 0 0/6rem 6rem,var(--mustard)}
+/* The kick plate: no text, so the full cast tile, a specular band and four slotted screws. */
+.exit .slab::after{background:var(--screw) .45rem 50%/.6rem .6rem no-repeat,var(--screw) calc(100% - .45rem) 50%/.6rem .6rem no-repeat,
+  linear-gradient(176deg,rgba(255,244,205,.42),rgba(255,244,205,0) 40%,rgba(80,52,8,0) 70%,rgba(80,52,8,.28)),var(--tx-brass) 0 0/8rem 8rem,var(--mustard)}
+
+/* ---------- Brass that carries text: the Brass Rule (flat face, bevelled rim) ---------- */
+h2.bplate{box-shadow:inset 0 0 0 2px var(--line),var(--brass-bevel),var(--pop)}
+.pname{box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 calc(2px + .14rem) var(--mustard),inset 0 0 0 calc(3px + .14rem) rgba(22,27,38,.45),var(--brass-bevel),var(--contact)}
+/* The push plate presses down onto a hard shadow of the same offset as its :active move, so it keeps one. */
+.pushplate{box-shadow:inset 0 0 0 2.5px var(--line),var(--brass-bevel),inset 0 -.3rem 0 rgba(150,90,0,.25),.22rem .26rem 0 rgba(10,13,22,.55)}
+
+/* ---------- Room 1: leather book spines ----------
+   Pebble-grain calf multiplied over each book's colour, and cylindrical shading that only darkens over the title
+   column (the cream titles are reading text and keep 7:1); the thin highlight sits in the spine's padding. */
+.vol{background:linear-gradient(var(--mustard),var(--mustard)) 0 .3rem/100% 1.5px no-repeat,linear-gradient(var(--mustard),var(--mustard)) 0 calc(100% - .32rem)/100% 1.5px no-repeat,
+    linear-gradient(90deg,rgba(0,0,0,.4) 0 .12rem,rgba(255,255,255,.08) .16rem .3rem,rgba(0,0,0,.08) .42rem,rgba(0,0,0,0) .8rem calc(100% - 1rem),rgba(0,0,0,.2) calc(100% - .5rem),rgba(0,0,0,.42)),
+    var(--tx-leather) 0 0/10rem 10rem,var(--c,#8e2b22);
+  background-blend-mode:normal,normal,normal,multiply,normal}
+
+/* ---------- Room 2: portraits on oil canvas, in cast-brass frames ----------
+   The frame's moulding becomes real brass (tile + key light) in the ring; the bead, lip lines and vellum mat
+   are layers inside it, at the same widths as before. The sitter's ground is canvas over its archival tint. */
+.gilt{background:
+    linear-gradient(var(--cream2),var(--cream2)) calc(4px + .5rem) calc(4px + .5rem)/calc(100% - 8px - 1rem) calc(100% - 8px - 1rem) no-repeat,
+    linear-gradient(rgba(22,27,38,.35),rgba(22,27,38,.35)) calc(3px + .5rem) calc(3px + .5rem)/calc(100% - 6px - 1rem) calc(100% - 6px - 1rem) no-repeat,
+    linear-gradient(var(--mustard-lo),var(--mustard-lo)) calc(2px + .5rem) calc(2px + .5rem)/calc(100% - 4px - 1rem) calc(100% - 4px - 1rem) no-repeat,
+    linear-gradient(var(--key-angle),rgba(255,244,205,.4),rgba(255,244,205,0) 36%,rgba(80,52,8,0) 64%,rgba(80,52,8,.32)),
+    var(--tx-brass) 0 0/8rem 8rem,var(--mustard);
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 calc(2px + .12rem) rgba(246,220,147,.55),var(--brass-bevel),var(--pop)}
+.gilt::after{background:radial-gradient(circle at 38% 34%,var(--mustard-hi) 0 .1rem,rgba(0,0,0,0) .14rem),var(--tx-brass) 0 0/4rem 4rem,var(--mustard)}
+.sitter{background:var(--tx-canvas) 0 0/4rem 4rem,var(--pc,#e7dcc4);background-blend-mode:multiply,normal}
+
+/* ---------- Room 4: green baize on the observation desk ---------- */
+.desk{background:var(--key-sheen),var(--tx-baize) 0 0/7rem 7rem,var(--grain),#1f6f68;background-blend-mode:normal,multiply,normal}
+
+/* ---------- Quiz & cipher: a forged cast-iron strongbox tray ----------
+   Deep brushed slate iron multiplied with the slate tile (only darkens: the parchment "Turned N places" gains),
+   a bevelled iron rim made from the border's four colours (lit top and left), slotted brass screws in the corners
+   and a deep recessed bay. The slips keep their own flat vellum faces. */
+#qf{background:var(--screw) .4rem .4rem/.6rem no-repeat,var(--screw) right .4rem top .4rem/.6rem no-repeat,
+    var(--screw) left .4rem bottom .4rem/.6rem no-repeat,var(--screw) right .4rem bottom .4rem/.6rem no-repeat,
+    var(--tx-slate) 0 0/24rem 12rem,#222c3e;
+  background-blend-mode:normal,normal,normal,normal,multiply;border-color:#46526a #2c3547 #121823 #1d2533;
+  box-shadow:0 0 0 2.5px var(--line),inset 0 0 0 2.5px var(--line),inset .35rem .45rem .9rem rgba(0,0,0,.6),var(--pop)}
+
+/* ---------- Cards look: a quartersawn oak card-catalogue drawer ----------
+   Oak over warm walnut in a bevelled frame, a recessed bay for the cards, and a cast-brass label holder over a
+   cup pull on the bottom rim (Room 1's bookcase in a drawer). The cards keep their crisp vellum faces. */
+.drawer{position:relative;background:var(--tx-oak-h) 0 0/24rem 12rem,#8a5a30;background-blend-mode:multiply;
+  border-color:#9a6436 #7a4a24 #4e2c12 #6a3e1c;
+  box-shadow:0 0 0 2.5px var(--line),inset 0 0 0 2.5px var(--line),inset .3rem .4rem .8rem rgba(20,10,2,.55),var(--pop)}
+.drawer::before,.drawer::after{content:"";position:absolute;left:50%;pointer-events:none}
+.drawer::before{bottom:-1.3rem;width:3.2rem;height:.9rem;margin-left:-1.6rem;border-radius:0 0 50% 50%/0 0 100% 100%;
+  background:var(--brass-face);box-shadow:inset 0 0 0 2px var(--line),inset 0 -.2rem 0 rgba(107,76,20,.45),var(--contact)}
+.drawer::after{bottom:-.72rem;width:3.8rem;height:1rem;margin-left:-1.9rem;border-radius:.14rem;
+  background:#efe4c8;border:.22rem solid var(--mustard);box-shadow:0 0 0 2px var(--line),inset 0 0 0 1.5px var(--line),var(--contact)}
+
+/* ---------- High contrast: no material layers at all ---------- */
+[data-contrast=more] .wall::before,[data-contrast=more] .wall::after,[data-contrast=more] .drawer::before,[data-contrast=more] .drawer::after{display:none}
+
+/* ---------- Forced colours: the system draws the trays; the pull and label holder go ---------- */
+@media (forced-colors:active){
+  .drawer::before,.drawer::after{display:none}
+}

@@ -198,7 +198,7 @@ svg{display:block}
 /* ---------- "More below": positioned in the open gutter on wide rooms, bottom-right on title/end, centered on tall ---------- */
 #more{position:absolute;left:auto;right:1.15rem;bottom:.5rem;z-index:34;transform:none;display:flex;align-items:center;gap:.35rem;padding:.26rem .76rem .22rem;border-radius:.38rem;pointer-events:none;
   font:700 .86rem/1.2 var(--f-d);letter-spacing:.01em;color:var(--ink);background:var(--mustard);box-shadow:inset 0 0 0 2px var(--line),var(--pop-s)}
-[data-screen=room][data-shape=wide]:not([data-type=reflection]) #more{right:22.8rem}
+[data-screen=room][data-shape=wide]:not([data-type=reflection]) #more{right:21.1rem}
 [data-shape=tall] #more{left:50%;right:auto;transform:translateX(-50%)}
 #more svg{width:.85rem;height:.85rem}
 /* ---------- Stage: compact above-the-fold layout ---------- */
@@ -841,14 +841,16 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 
 /* ---------- Ambient schoolhouse life (only when motion is on): the lantern sways, dust drifts, Crumb peeks ---------- */
 @media (prefers-reduced-motion: no-preference){
-  [data-motion=on] .glow{animation:flick 6.4s ease-in-out infinite alternate}
+  [data-motion=on] .glow{animation:flick 5.8s ease-in-out infinite alternate}
   [data-motion=on] .lantern{animation:sway 5.5s ease-in-out infinite alternate}
+  [data-motion=on] .sconce{animation:sconceglow 4.6s ease-in-out infinite alternate}
   [data-motion=on] .dust i{animation:mote var(--d,16s) linear var(--dl,0s) infinite}
   [data-motion=on] .wclock .pend{animation:tickpend 2.4s ease-in-out infinite alternate}
   [data-motion=on] .mousehole .peek{animation:peek 9s ease-in-out infinite}
   [data-motion=on][data-away] *{animation-play-state:paused!important}
 }
-@keyframes flick{0%{opacity:.92}35%{opacity:1}65%{opacity:.95}100%{opacity:1}}
+@keyframes flick{0%{opacity:.90}22%{opacity:.98}44%{opacity:.93}68%{opacity:1}85%{opacity:.95}100%{opacity:1}}
+@keyframes sconceglow{0%{filter:drop-shadow(0 0 .35rem rgba(246,210,120,.28))}50%{filter:drop-shadow(0 0 .55rem rgba(246,210,120,.44))}100%{filter:drop-shadow(0 0 .4rem rgba(246,210,120,.32))}}
 @keyframes sway{from{transform:translate(calc(var(--px)*7px),0) rotate(-3deg)}to{transform:translate(calc(var(--px)*7px),0) rotate(3deg)}}
 @keyframes mote{0%{opacity:0;transform:translate(0,0)}14%{opacity:.6}70%{opacity:.4}100%{opacity:0;transform:translate(var(--mx,3rem),var(--my,-9rem))}}
 @keyframes tickpend{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
@@ -940,6 +942,7 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 .mp-print{display:none}
 @media print{.mp-print:not(:empty){display:block;margin:1rem 0 0;font:400 11pt/1.45 var(--f-r)}.passport{box-shadow:none;background:#fff;transform:none}}
 @media (prefers-reduced-motion: no-preference){[data-motion=on] .quip .crumb.nod{transform-origin:50% 90%}}
+/*__SCENE_GAME__*/
 [data-contrast=more] .minute textarea{background:#fff;color:#000;border:2px solid #000}
 [data-contrast=more] :is(.passport,.minute,.debrief,.quip p){background:#fff;color:#000;border:2px solid #000;box-shadow:none;transform:none}
 [data-contrast=more] :is(.passport h3,.minute h3,.debrief h3,.quip .who,.passport .ring){color:#000}
@@ -1257,19 +1260,44 @@ Object.values(PREF).forEach(p => { renderPref(p);
   $(p.btn).onclick = () => { p.val = !prefOn(p); store.set(p.key, p.val ? "on" : "off"); renderPref(p); fit(); say(p.val ? p.on : p.off); }; });
 if (HC.addEventListener) HC.addEventListener("change", () => renderPref(PREF.contrast));
 
-/* ===================== Sound: small synthesised noises, nothing downloaded ===================== */
-/* The audio context is made on the first key press or tap (browsers require that). Every call is wrapped,
-   so a browser with no Web Audio, or one that refuses to start it, simply stays silent. */
+/* ===================== Sound: studio-crafted foley clips + silent fallback ===================== */
+/* Foley clips are pre-mastered offline (scripts/synth-foley.js -> src/foley-clips.json) and decoded in memory
+   on the first key press or tap (no network requests). Every call is wrapped so browsers without Web Audio, or
+   ones that refuse to start it, stay completely silent without errors. */
 const SND = (() => {
   const KEY = "escape-room-sound";
-  let on = store.get(KEY) !== "off", ctx = null, out = null, nbuf = null;
+  const FOLEY = /*__FOLEY__*/ null;
+  const MUSICAL = { chime: 1, escape: 1 };
+  const GAIN = { tick: .72, rustle: .82, clack: .78, thump: .85, key: .68, clunk: .88, turn: .86, gear: .88, wax: .86, creak: .88, chime: .76, thud: .82, press: .74, escape: .78 };
+  let on = store.get(KEY) !== "off", ctx = null, out = null, nbuf = null, primed = false;
+  const bufs = Object.create(null);
+  function b64ToBuf(b64){
+    const bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u.buffer;
+  }
+  function decodeOne(name, b64){
+    if (!ctx || !b64 || bufs[name]) return;
+    try {
+      const ab = b64ToBuf(b64);
+      const ok = b => { if (b) bufs[name] = b; };
+      const p = ctx.decodeAudioData(ab, ok, () => {});
+      if (p && typeof p.then === "function") p.then(ok, () => {});
+    } catch(e){}
+  }
+  function prime(){
+    if (primed || !ctx || !FOLEY) return;
+    primed = true;
+    for (const k of Object.keys(FOLEY)) decodeOne(k, FOLEY[k]);
+  }
   function boot(){
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try {
-      ctx = new AC(); out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination);
+      ctx = new AC(); out = ctx.createGain(); out.gain.value = .62; out.connect(ctx.destination);
       const n = Math.floor(ctx.sampleRate * .8); nbuf = ctx.createBuffer(1, n, ctx.sampleRate);
       const d = nbuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random()*2 - 1;
+      prime();
     } catch(e){ ctx = null; }
     return ctx;
   }
@@ -1294,12 +1322,30 @@ const SND = (() => {
     key(){ hiss({ d: .028, v: .3, f: 2700, q: 2.2 }); tone(230, { d: .03, v: .16, type: "triangle" }); },
     clunk(){ tone(190, { d: .12, v: .5, type: "triangle", to: 82 }); hiss({ d: .05, v: .34, f: 900, q: 1.2 }); tone(2380, { d: .3, v: .045 }); tone(3170, { d: .22, v: .025 }); },
     turn(){ hiss({ d: .03, v: .3, f: 1500, q: 2 }); tone(300, { d: .04, v: .16, type: "square", to: 160 }); hiss({ t: .12, d: .04, v: .36, f: 800, q: 1.4 }); tone(150, { t: .12, d: .07, v: .34, type: "triangle", to: 80 }); },
+    gear(){ hiss({ d: .02, v: .28, f: 2400, q: 2 }); hiss({ t: .08, d: .02, v: .28, f: 2800, q: 2 }); tone(140, { t: .16, d: .09, v: .42, type: "triangle", to: 72 }); },
+    wax(){ tone(95, { d: .14, v: .52, to: 48 }); hiss({ d: .05, v: .26, type: "lowpass", f: 420 }); },
     creak(){ hiss({ a: .08, d: .55, v: .16, f: 260, q: 14, to: 640 }); hiss({ t: .1, a: .1, d: .45, v: .08, f: 520, q: 18, to: 1250 }); tone(64, { a: .06, d: .5, v: .1, type: "sawtooth", to: 96 }); hiss({ t: .62, d: .09, v: .3, type: "lowpass", f: 300 }); },
     chime(){ tone(880, { d: 1.2, v: .15 }); tone(1318.5, { t: .13, d: 1.3, v: .11 }); tone(2640, { d: .35, v: .022 }); tone(3955, { t: .13, d: .3, v: .014 }); },
+    escape(){ tone(523.25, { d: .9, v: .14 }); tone(659.25, { t: .11, d: 1.0, v: .13 }); tone(783.99, { t: .22, d: 1.1, v: .12 }); tone(1046.5, { t: .34, d: 1.3, v: .14 }); },
     thud(){ tone(96, { d: .17, v: .5, to: 52 }); hiss({ d: .07, v: .26, type: "lowpass", f: 300 }); [.1, .16, .21].forEach((t, i) => hiss({ t, d: .018, v: .16 - i*.04, type: "highpass", f: 2600 })); },
     press(){ tone(150, { d: .09, v: .4, to: 70, type: "triangle" }); hiss({ d: .04, v: .2, type: "lowpass", f: 700 }); }
   };
-  function play(name){ if (!on) return; try { if (!boot() || ctx.state !== "running") return; FX[name] && FX[name](); } catch(e){} }
+  function play(name){
+    if (!on) return;
+    try {
+      if (!boot() || ctx.state !== "running") return;
+      const b = bufs[name];
+      if (b) {
+        const s = ctx.createBufferSource(), g = ctx.createGain();
+        s.buffer = b;
+        if (!MUSICAL[name]) s.playbackRate.value = .98 + Math.random() * .04;
+        g.gain.value = (GAIN[name] || .78) * (MUSICAL[name] ? 1 : .94 + Math.random() * .12);
+        s.connect(g); g.connect(out); s.start(ctx.currentTime);
+        return;
+      }
+      FX[name] && FX[name]();
+    } catch(e){}
+  }
   function render(){
     const a = $("#sound-toggle"), b = $("#sound-toggle-2");
     setSwitch(a, on); setSwitch(b, on); a.title = on ? "Sound is on" : "Sound is off";
@@ -1310,120 +1356,8 @@ const SND = (() => {
 SND.render();
 $("#sound-toggle").onclick = SND.toggle; $("#sound-toggle-2").onclick = SND.toggle;
 
-/* ===================== Small drawings ===================== */
-const svg = (vb, body, extra = "") => `<svg viewBox="${vb}" focusable="false" aria-hidden="true" ${extra}>${body}</svg>`;
-const line = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
-const ICON = {
-  up: svg("0 0 16 16", `<path d="M3 10.500 8 5l5 5.500" ${line}/>`), down: svg("0 0 16 16", `<path d="M3 5.500 8 11l5-5.500" ${line}/>`),
-  left: svg("0 0 16 16", `<path d="M10.500 3 5 8l5.500 5" ${line}/>`), right: svg("0 0 16 16", `<path d="M5.500 3 11 8l-5.500 5" ${line}/>`),
-  x: svg("0 0 16 16", `<path d="M3.500 3.500l9 9M12.500 3.500l-9 9" ${line}/>`),
-  tick: svg("0 0 16 16", `<path d="M3 8.500 6.500 12 13 4.500" ${line}/>`, 'class="tick"'),
-  door: svg("0 0 16 16", `<path d="M3.500 14.500V2h7v12.500M1.500 14.500h13M10.500 2l3 1.500v11M8.500 8.500v.5" ${line}/>`),
-  list: svg("0 0 16 16", `<path d="M2.500 4h1M6 4h7.500M2.500 8h1M6 8h7.500M2.500 12h1M6 12h7.500" ${line}/>`),
-  padlock: svg("0 0 20 23", `<path class="c" d="M6 10V7a4 4 0 0 1 8 0v3" ${line}/><path class="o" d="M6 10V6a4 4 0 0 1 8 0" ${line}/><rect x="3.500" y="10" width="13" height="10.500" rx="1.500" fill="currentColor"/><path d="M4.500 12.300h11" stroke="#1e130a" stroke-opacity=".35" stroke-width=".7"/><circle cx="10" cy="14.300" r="1.500" fill="#1e130a"/><path d="M9.400 15h1.200l.6 3.200H8.800z" fill="#1e130a"/>`)
-};
-const HUDKEY = svg("0 0 20 48", `<path class="kb" d="M10 0a2.300 2.300 0 0 1 2 3.400A8.200 8.200 0 0 1 11.700 19.800v.9h1.500v1.800h-1.500V37h5.800v2.400h-2V41h2v2.600h-1.600V45h-4.200v1.300a1.700 1.700 0 0 1-3.400 0V22.500H6.800v-1.800h1.500v-.9A8.200 8.200 0 0 1 8 3.400 2.300 2.300 0 0 1 10 0z"/><circle cx="10" cy="11.400" r="6.500" fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7"/><path d="M4.500 8.500a6 6 0 0 1 4-3" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.200" stroke-linecap="round"/><path d="M9.400 24v20.500" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".7" stroke-linecap="round"/><path d="M12.700 39.400h2.200M12.700 42.400h2.400" fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".6"/>`);
-const SHACKLE = svg("0 0 100 74", `<path d="M19 64V40a31 31 0 0 1 62 0v34" fill="none" stroke="#15142a" stroke-width="17"/><path d="M19 63V40a31 31 0 0 1 62 0v34" fill="none" stroke="#6f7881" stroke-width="12"/><path d="M23 62V40a27 27 0 0 1 54 0v34" fill="none" stroke="#4e565e" stroke-width="3"/><path d="M14.500 58V40a35.500 35.500 0 0 1 20-31.500" fill="none" stroke="#c7cdd2" stroke-opacity=".75" stroke-width="2.400" stroke-linecap="round"/><path d="M12.500 55h13M12.500 59h13" fill="none" stroke="#15142a" stroke-width="2"/>`);
-const BIGKEY = svg("0 0 64 64", `<rect x="5" y="27" width="54" height="10" rx="5" fill="#7b848c" stroke="#15142a" stroke-width="2"/><circle cx="8" cy="32" r="7.500" fill="#7b848c" stroke="#15142a" stroke-width="2"/><circle cx="56" cy="32" r="7.500" fill="#7b848c" stroke="#15142a" stroke-width="2"/><circle cx="32" cy="32" r="12.500" fill="#d63c2e" stroke="#15142a" stroke-width="2.200"/><circle cx="32" cy="32" r="8.500" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.600" stroke-dasharray="2 2.500"/><path d="M24 27.500a9.500 9.500 0 0 1 5.500-5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.600" stroke-linecap="round"/><circle cx="32" cy="32" r="4.800" fill="#f5b935" stroke="#15142a" stroke-width="1.600"/><path d="M8 28.500v7M56 28.500v7" stroke="#15142a" stroke-width="1.400" stroke-linecap="round"/>`);
-const FANLIGHT = svg("0 0 200 60", `<defs><linearGradient id="fanglass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3a57"/><stop offset=".5" stop-color="#5d5470"/><stop offset=".82" stop-color="#b9805e"/><stop offset="1" stop-color="#d9a45f"/></linearGradient></defs><rect width="200" height="60" fill="url(#fanglass)"/><path d="M100 62 34 -10M100 62 166 -10" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="18"/><g fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"><path d="M100 62L-44.9 23.2M100 62L-29.9 -13.0M100 62L-6.1 -44.1M100 62L25.0 -67.9M100 62L61.2 -82.9M100 62L100.0 -88.0M100 62L138.8 -82.9M100 62L175.0 -67.9M100 62L206.1 -44.1M100 62L229.9 -13.0M100 62L244.9 23.2" stroke="#161b26" stroke-width="4.4" vector-effect="non-scaling-stroke"/><path d="M40 62A60 46 0 0 1 160 62M70 62A30 24 0 0 1 130 62" stroke="#161b26" stroke-width="4.4" vector-effect="non-scaling-stroke"/><path d="M100 62L-44.9 23.2M100 62L-29.9 -13.0M100 62L-6.1 -44.1M100 62L25.0 -67.9M100 62L61.2 -82.9M100 62L100.0 -88.0M100 62L138.8 -82.9M100 62L175.0 -67.9M100 62L206.1 -44.1M100 62L229.9 -13.0M100 62L244.9 23.2" stroke="#efe2c0" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M40 62A60 46 0 0 1 160 62M70 62A30 24 0 0 1 130 62" stroke="#efe2c0" stroke-width="2" vector-effect="non-scaling-stroke"/></g><path d="M84 62A16 13 0 0 1 116 62Z" fill="#efe2c0" stroke="#161b26" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M91 62A9 7 0 0 1 109 62" fill="none" stroke="#b88829" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`, 'preserveAspectRatio="none"');
-/* The certificate's window: dawn over a college green (a Georgian hall with a cupola, like the front page's
-   schoolhouse), and a curtain held back by a tieback (drawn for the left; the right one is mirrored). */
-const DAWN = svg("0 0 300 400", `<defs><linearGradient id="dsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f2c4b"/><stop offset=".34" stop-color="#47426a"/><stop offset=".56" stop-color="#985a67"/><stop offset=".72" stop-color="#d58c5f"/><stop offset=".84" stop-color="#efbf78"/><stop offset="1" stop-color="#f6dc9e"/></linearGradient></defs>
-  <rect width="300" height="400" fill="url(#dsky)"/>
-  <g fill="#fff3d6" fill-opacity=".9"><circle cx="58" cy="44" r="1.2"/><circle cx="236" cy="30" r="1"/><circle cx="190" cy="70" r=".9"/><circle cx="96" cy="88" r=".8"/></g>
-  <path d="M22 196c18-8 46-8 66 0h-66zM176 168c22-9 58-9 84 0z" fill="#ffe7c2" fill-opacity=".22"/>
-  <circle cx="150" cy="300" r="40" fill="#fbe5ad"/><circle cx="150" cy="300" r="52" fill="#fbe5ad" fill-opacity=".18"/>
-  <path d="M0 318c40-14 80-16 120-8 40-10 110-12 180 4v86H0z" fill="#4a3d58" fill-opacity=".7"/>
-  <g fill="#1b2238">
-    <path d="M34 328h64v62H34zM202 328h64v62h-64z"/><path d="M30 330l36-18 36 18zM198 330l36-18 36 18z"/>
-    <path d="M44 306h8v18h-8zM248 306h8v18h-8z"/>
-    <path d="M96 304h108v86H96z"/><path d="M88 306l62-30 62 30z"/>
-    <path d="M136 262h28v16h-28zM140 246h20v16h-20z"/><path d="M138 246c2-14 22-14 24 0z"/><path d="M149 214h2v20h-2z"/><circle cx="150" cy="232" r="3"/>
-  </g>
-  <circle cx="150" cy="270" r="5" fill="#f2e6c8" stroke="#1b2238" stroke-width="1.4"/><path d="M150 267.5v2.5l1.8 1.2" stroke="#1b2238" stroke-width="1" fill="none" stroke-linecap="round"/>
-  <path d="M140 296h20v-8a10 10 0 0 0-20 0z" fill="#f1c46a"/><path d="M150 278v18M140 288h20" stroke="#1b2238" stroke-width="1.6"/>
-  <g fill="#f1c46a"><path d="M106 318h10v14h-10zM124 318h10v14h-10zM166 318h10v14h-10zM184 318h10v14h-10zM106 346h10v14h-10zM184 346h10v14h-10zM44 344h9v12h-9zM79 344h9v12h-9zM212 344h9v12h-9zM247 344h9v12h-9z"/></g>
-  <g fill="#1b2238" fill-opacity=".55"><path d="M124 346h10v14h-10zM166 346h10v14h-10zM61 344h9v12h-9zM229 344h9v12h-9z"/></g>
-  <path d="M140 390v-28a10 10 0 0 1 20 0v28z" fill="#0f1426"/>
-  <g fill="#17322c"><circle cx="10" cy="360" r="22"/><circle cx="26" cy="372" r="16"/><circle cx="290" cy="356" r="22"/><circle cx="274" cy="372" r="16"/></g>
-  <path d="M0 384c50-4 100-4 150 0s100 4 150 0v16H0z" fill="#1c3b33"/>`, 'preserveAspectRatio="xMidYMax slice"');
-const CURTAIN = svg("0 0 60 200", `<path d="M0 0h60c-3 44-16 88-35 118 12 30 22 58 27 82H0z" fill="#7e282b" stroke="#161b26" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-  <path d="M10 6c1 44-1 80-4 110M23 6c0 46-4 82-10 112M37 6c-2 46-9 84-18 113M50 6c-4 40-14 80-26 112M8 124c3 26 6 52 8 76M17 124c6 26 12 52 17 76" fill="none" stroke="#161b26" stroke-opacity=".38" stroke-width="1" vector-effect="non-scaling-stroke"/>
-  <path d="M3 8c1 40 0 76-2 106" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3" vector-effect="non-scaling-stroke"/>
-  <path d="M0 0h60v7H0z" fill="#5e1d20" stroke="#161b26" stroke-width="2" vector-effect="non-scaling-stroke"/>
-  <path d="M0 112c10 4 18 6 27 6v7c-9 0-17-2-27-6z" fill="#e4b653" stroke="#161b26" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
-  <path d="M27 118v7" stroke="#161b26" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`, 'preserveAspectRatio="none"');
-/* What the mirror shows (decoration): the room behind the player, drawn flat. */
-const MIRROR_SCENE = svg("0 0 300 400", `<defs><linearGradient id="mwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3060"/><stop offset="1" stop-color="#1c1f42"/></linearGradient>
-  <linearGradient id="mdusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4a78"/><stop offset=".55" stop-color="#9a6a86"/><stop offset="1" stop-color="#e2a66a"/></linearGradient>
-  <radialGradient id="mglow" cx="232" cy="146" r="95" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd98f" stop-opacity=".6"/><stop offset=".45" stop-color="#ffb764" stop-opacity=".18"/><stop offset="1" stop-color="#ffb764" stop-opacity="0"/></radialGradient>
-  <filter id="msoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
-  <rect width="300" height="400" fill="url(#mwall)"/><rect width="300" height="400" fill="url(#mglow)"/>
-  <path d="M0 282h300v118H0z" fill="#191b3b"/><path d="M0 282h300" stroke="#10122a" stroke-width="5"/><path d="M0 290h300" stroke="#3a3d70" stroke-width="1.5"/>
-  <path d="M30 292v108M78 292v108M126 292v108M174 292v108M222 292v108M270 292v108" stroke="#10122a" stroke-width="2" stroke-opacity=".7"/>
-  <path d="M36 236V112a49 49 0 0 1 98 0v124z" fill="url(#mdusk)" stroke="#10122a" stroke-width="6"/>
-  <g fill="none" stroke="#efe2c0" stroke-opacity=".75" stroke-width="2.6"><path d="M68.7 236V100M101.3 236V100M36 150h98M36 194h98"/><path d="M85 112 85 63M85 112 50 78M85 112 120 78"/><path d="M60 112a25 25 0 0 1 50 0"/></g>
-  <path d="M28 236h114v9H28z" fill="#5a3b26" stroke="#10122a" stroke-width="3"/>
-  <path d="M226 124h12v44h-12z" fill="#b88829" stroke="#10122a" stroke-width="3"/><path d="M238 134h16" stroke="#10122a" stroke-width="5" stroke-linecap="round"/><path d="M238 134h16" stroke="#b88829" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M246 140h16l-2 30h-12z" fill="#f6d884" stroke="#10122a" stroke-width="3" stroke-linejoin="round"/><path d="M243 136h22l-11-9z" fill="#6e2b2e" stroke="#10122a" stroke-width="2.6" stroke-linejoin="round"/>
-  <g filter="url(#msoft)" fill="#11132c" fill-opacity=".94"><ellipse cx="160" cy="250" rx="36" ry="43"/><path d="M146 286h28l4 22h-36z"/><path d="M62 400c4-62 44-92 98-94 54 2 94 32 98 94z"/></g>
-  <path d="M72 384c4-38 26-62 64-72M126 246c-2-20 10-36 28-40" fill="none" stroke="#ffd98f" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>
-  <ellipse cx="150" cy="200" rx="141" ry="191" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="7"/>
-  <path d="M40 330 230 20h34L74 330z" fill="#fff" fill-opacity=".06"/><path d="M96 352 270 70h12L108 352z" fill="#fff" fill-opacity=".05"/>`, 'preserveAspectRatio="xMidYMid slice"');
-/* A carriage sconce: a brass wall plate, a scrolled bracket and a glazed lamp hanging from it (drawn for the left of the door; the right one is mirrored). */
-const SCONCE = svg("0 0 32 56", `<path d="M2.5 2h5v24h-5z" fill="#e4b653" stroke="#161b26" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5" cy="6" r="1.1" fill="#161b26"/><circle cx="5" cy="22" r="1.1" fill="#161b26"/><path d="M7.5 7.5H24M7.5 20c6 0 10-6 14-12.5" fill="none" stroke="#161b26" stroke-width="3.4" stroke-linecap="round"/><path d="M7.5 7.5H24M7.5 20c6 0 10-6 14-12.5" fill="none" stroke="#e4b653" stroke-width="1.6" stroke-linecap="round"/><path d="M13 15.5a2.6 2.6 0 1 1 3-3" fill="none" stroke="#161b26" stroke-width="1.2"/><path d="M22 8v3.5" stroke="#161b26" stroke-width="1.4"/><circle cx="22" cy="13" r="1.6" fill="none" stroke="#161b26" stroke-width="1.2"/><path d="M15.5 20.5 22 14.5l6.5 6z" fill="#7e282b" stroke="#161b26" stroke-width="1.3" stroke-linejoin="round"/><rect x="15" y="20.4" width="14" height="2.4" rx=".8" fill="#e4b653" stroke="#161b26" stroke-width="1.2"/><path d="M16.4 22.8h11.2l-1.4 17H17.8z" fill="#f6d884" stroke="#161b26" stroke-width="1.4" stroke-linejoin="round"/><path d="M22 22.8v17" stroke="#161b26" stroke-width="1"/><path d="M22 27.5c1.8 2.4 2.5 3.8 2.5 5.2a2.5 2.5 0 0 1-5 0c0-1.4.7-2.8 2.5-5.2z" fill="#fff6dc" stroke="#b88829" stroke-width=".7"/><rect x="16.6" y="39.6" width="10.8" height="2.4" rx=".8" fill="#e4b653" stroke="#161b26" stroke-width="1.2"/><path d="M19 42h6l-3 4.5z" fill="#7e282b" stroke="#161b26" stroke-width="1.1" stroke-linejoin="round"/>`);
-function bust(seed, i = 0){
-  /* An engraved silhouette cameo. A sitter is anonymous by construction (the plate under the frame says who it is):
-     an ink silhouette with no facial features, and nothing that claims a likeness (no beards, buns or spectacles).
-     Portraits differ by which way the sitter faces, period academic dress, hair and the room drawn behind them in
-     fine sepia hatching, chosen from the portrait's place on the wall so that eight in a row are eight different pictures. */
-  const h = ER.hash(seed), u = "p" + i, pose = i % 4, dress = (i * 3 + 1) % 4, back = (i + (i >> 2) + 1) % 4, hair = (i + (h >> 3)) % 3;
-  const INK = "#262019", SEP = "#5e4c38", LT = "#ece0c8";
-  const defs = `<defs><pattern id="bh${u}" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(${back % 2 ? -40 : 40})"><path d="M0 0V2" stroke="${SEP}" stroke-width=".55" stroke-opacity=".5"/></pattern>`
-    + `<pattern id="fh${u}" width="1.7" height="1.7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><path d="M0 0V1.7" stroke="${LT}" stroke-width=".38" stroke-opacity=".55"/></pattern>`
-    + `<pattern id="tw${u}" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 0L2.4 2.4M2.4 0 0 2.4" stroke="${LT}" stroke-width=".3" stroke-opacity=".3"/></pattern>`;
-  const hatch = `fill="url(#bh${u})" stroke="${SEP}" stroke-opacity=".55" stroke-width=".6"`;
-  const backs = [
-    /* a looped drape */
-    `<path d="M0 0H46C40 10 25 16 0 17Z" ${hatch}/><path d="M7 0C9 6 7 11 2 16M18 0C19 7 15 13 8 16.6M31 0C30 8 25 13 16 16.8" fill="none" stroke="${SEP}" stroke-opacity=".5" stroke-width=".6"/><path d="M0 17C5 40 4 72 0 100Z" ${hatch}/><path d="M44 2.5c1 3 .5 6-1 8" fill="none" stroke="${SEP}" stroke-opacity=".6" stroke-width=".9"/>`,
-    /* a fluted column */
-    `<path d="M59 8h18v6H59zM62 14h12v78H62zM58.5 92h19v8h-19z" ${hatch}/><path d="M64.4 16v74M66.8 16v74M69.2 16v74M71.6 16v74" fill="none" stroke="${SEP}" stroke-opacity=".5" stroke-width=".5"/><circle cx="60.5" cy="11" r="1.4" fill="none" stroke="${SEP}" stroke-opacity=".6" stroke-width=".6"/><circle cx="75.5" cy="11" r="1.4" fill="none" stroke="${SEP}" stroke-opacity=".6" stroke-width=".6"/>`,
-    /* library shelves */
-    (() => { let b = `<path d="M0 0h23v100H0z" fill="url(#bh${u})" fill-opacity=".5"/>`;
-      [30, 60, 90].forEach((y, k) => { let x = 1;
-        while (x < 20) { const w = 2.2 + ((h >> (k * 3 + Math.round(x))) & 3) * .5, t = 10 + ((h >> (Math.round(x) + k)) & 7) * .6;
-          b += `<rect x="${x.toFixed(1)}" y="${(y - t).toFixed(1)}" width="${w.toFixed(1)}" height="${t.toFixed(1)}" ${hatch}/>`; x += w + .35; }
-        b += `<path d="M0 ${y}h24" stroke="${SEP}" stroke-opacity=".7" stroke-width="1.3"/>`; });
-      return b + `<path d="M23 0v100" stroke="${SEP}" stroke-opacity=".6" stroke-width=".8"/>`; })(),
-    /* a panelled niche */
-    `<path d="M18 100V44a23 23 0 0 1 46 0v56Z" ${hatch}/><path d="M22 100V45a19 19 0 0 1 38 0v55" fill="none" stroke="${SEP}" stroke-opacity=".5" stroke-width=".6"/><path d="M38.5 18.5h5l-.8 4h-3.4z" fill="none" stroke="${SEP}" stroke-opacity=".6" stroke-width=".6"/><path d="M2 76h14v20H2zM66 76h12v20H66z" fill="none" stroke="${SEP}" stroke-opacity=".45" stroke-width=".6"/>`
-  ][back];
-  /* The head: a profile facing left, or three-quarters; poses 1 and 3 are mirrored to face right. */
-  const profile = "M47 66C48 62 49 59 51 56C57 53 60 46 59.5 38C59 27 52 20 43 20C35 20 30 25 29 31C28.6 33.5 28.8 35 28.4 36.6C27.6 38.6 26 40.6 25.4 42.2C25 43.3 26.2 44 27.6 44.2C27.4 45.2 27.2 46 27.8 46.6C27.2 47.4 27.6 48.2 28.2 48.6C28.4 50 28.2 51.4 29.2 52.6C30.4 54.2 33 54.6 35.4 54.4C36.2 56.8 36.4 60 35.8 66Z";
-  const three = "M41 20C51 20 57 28 56.5 38C56 47 51 54 45 56.5L46.5 66H35.5L36 55.5C31 51.5 28 44.5 28.5 37C29 27 34 20 41 20Z";
-  const hairs = [
-    `<path d="M33 25C37 21.5 44 20.5 50 22.5" fill="none" stroke="${LT}" stroke-opacity=".32" stroke-width=".6"/><path d="M31.5 28.5C36 23.5 45 22.5 53 25" fill="none" stroke="${LT}" stroke-opacity=".22" stroke-width=".6"/>`,
-    `<path d="M29.5 30C31 21 40 16.5 49 18.8C42 19.5 36.5 22.5 33.5 29Z" fill="${INK}"/><path d="M36 22.3C40 20.3 45.5 19.8 51 21" fill="none" stroke="${LT}" stroke-opacity=".5" stroke-width=".6"/>`,
-    `<path d="M52 29C61.5 33 62.5 50 57.5 60.5C55.5 62.5 52.5 62.5 50.5 60.5C55.5 52 55.5 40 52 29Z" fill="${INK}"/><path d="M54.5 35C57.5 41 57.5 50 55 57" fill="none" stroke="${LT}" stroke-opacity=".3" stroke-width=".6"/>`
-  ][hair];
-  const flip = pose % 2 ? ` transform="matrix(-1 0 0 1 82 0)"` : "";
-  const head = `<g${flip}><path d="${pose < 2 ? profile : three}" fill="${INK}"/>${hairs}</g>`;
-  const bustPath = "M6 100C7 84 16 72 30 68L36 65.5H46L52 68C65 72 74 84 75 100Z";
-  const dresses = [
-    /* wing collar and cravat */
-    `<path d="M36 63h10l.5 4h-11z" fill="${LT}" fill-opacity=".9"/><path d="M36 66.5 33.4 70l5-1.4zM46 66.5 48.6 70l-5-1.4z" fill="${LT}"/><path d="M38.6 71C37 76 38 81 39.5 85h3C44 81 45 76 43.4 71Z" fill="${LT}" fill-opacity=".85"/><ellipse cx="41" cy="69.6" rx="2.6" ry="2" fill="${LT}"/><path d="M41 71.6V84" stroke="${INK}" stroke-opacity=".45" stroke-width=".5"/><path d="M33 71l6 17M49 71l-6 17" stroke="${LT}" stroke-opacity=".45" stroke-width=".9"/>`,
-    /* high-necked blouse with a cameo brooch */
-    `<path d="M35.5 57.5h11l.5 9.5h-12z" fill="${LT}" fill-opacity=".92"/><path d="M35.6 60.5h10.8M35.4 63.5h11.2" stroke="${INK}" stroke-opacity=".4" stroke-width=".5"/><path d="M37 67C36 71 38 74 37 77.5h8C44 74 46 71 45 67Z" fill="${LT}" fill-opacity=".75"/><path d="M37.3 71.5c1.2.8 2.4.8 3.7 0 1.3.8 2.5.8 3.7 0M37.4 74.5c1.2.8 2.4.8 3.6 0 1.3.8 2.5.8 3.7 0" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width=".45"/><ellipse cx="41" cy="70" rx="3.2" ry="3.9" fill="#c9a24a" stroke="${INK}" stroke-width=".9"/><ellipse cx="41" cy="70" rx="2" ry="2.6" fill="#ead9bd"/><path d="M16 81c4-6 10-9 15-10M66 81c-4-6-10-9-15-10" fill="none" stroke="${LT}" stroke-opacity=".35" stroke-width=".8"/>`,
-    /* academic gown and hood */
-    `<path d="M15 86c2 6 1 10 0 14M24 78c1.5 10 1 16 0 22M58 78c-1.5 10-1 16 0 22M67 86c-2 6-1 10 0 14" fill="none" stroke="${LT}" stroke-opacity=".3" stroke-width=".8"/><path d="M36 63.5h10v3.5H36z" fill="${LT}" fill-opacity=".9"/><path d="M39.6 67l-.5 7h1.8l.1-7zM42.4 67l.5 7h-1.8l-.1-7z" fill="${LT}"/><path d="M27 69c6 8 10 15 14 21 4-6 8-13 14-21l-4-1.2c-3 6-6 11-10 16-4-5-7-10-10-16z" fill="#b98a3e" fill-opacity=".9" stroke="${INK}" stroke-width=".6"/>`,
-    /* tweed jacket and bow tie */
-    `<path d="${bustPath}" fill="url(#tw${u})"/><path d="M36 64h10l-1 4.5-4-1.5-4 1.5z" fill="${LT}"/><path d="M37 68.2l4 1.4-4 1.8zM45 68.2l-4 1.4 4 1.8z" fill="#c9a24a" stroke="${INK}" stroke-width=".5"/><circle cx="41" cy="69.8" r="1" fill="#c9a24a" stroke="${INK}" stroke-width=".4"/><path d="M35 69l3 7-2 1 4 11M47 69l-3 7 2 1-4 11" fill="none" stroke="${LT}" stroke-opacity=".5" stroke-width=".8"/><path d="M59 80l4.2-1.6.6 2.6z" fill="${LT}" fill-opacity=".7"/>`
-  ][dress];
-  const clip = `<clipPath id="fc${u}"><path d="${bustPath}"/><g${flip}><path d="${pose < 2 ? profile : three}"/></g></clipPath></defs>`;
-  const light = `<g clip-path="url(#fc${u})"><ellipse cx="22" cy="62" rx="22" ry="46" fill="url(#fh${u})"/></g>`;
-  return svg("0 0 80 100", defs + clip + backs + `<path d="${bustPath}" fill="${INK}"/>` + head + dresses + light,
-    'preserveAspectRatio="xMidYMax slice"');
-}
+/* ===================== Small drawings (injected from src/art.js) ===================== */
+/*__ART__*/
 
 /* ===================== Text helpers ===================== */
 /* Icons are drawn in the game's own style, so a picture character at the start of a teacher's label or
@@ -1863,9 +1797,8 @@ function count(right){ const c = $("#counter"); if (!c) return; const d = c.firs
     transform: `translateY(${(-65*(1-p)).toFixed(1)}%) scale(${(.85 + .15*p).toFixed(3)})`,
     opacity: Math.min(1, .2 + t * 2.4)
   }), SPRING.brass), { duration: 290 }); }
-/* ---- Professor Crumb: the schoolhouse mouse. A flat drawing (aria-hidden) beside one line of text. His lines are
+/* ---- Professor Crumb: the schoolhouse mouse (CRUMB SVG comes from src/art.js). His lines are
    real text on a paper bubble, they go to the live region with the result, and they never carry the answer. ---- */
-const CRUMB = `<svg class="crumb" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M45 53c8 2 14-3 13-10-.5-3-3.5-4.5-6-3" fill="none" stroke="#161b26" stroke-width="4.2" stroke-linecap="round"/><path d="M45 53c8 2 14-3 13-10-.5-3-3.5-4.5-6-3" fill="none" stroke="#c9b4a8" stroke-width="2" stroke-linecap="round"/><ellipse cx="30" cy="50" rx="15" ry="11" fill="#a8a299" stroke="#161b26" stroke-width="1.8"/><ellipse cx="30" cy="53" rx="8" ry="6.5" fill="#e6dfd3"/><circle cx="15.5" cy="23" r="8.2" fill="#a8a299" stroke="#161b26" stroke-width="1.8"/><circle cx="15.5" cy="23" r="4.5" fill="#d4b4a8"/><circle cx="43.5" cy="23" r="8.2" fill="#a8a299" stroke="#161b26" stroke-width="1.8"/><circle cx="43.5" cy="23" r="4.5" fill="#d4b4a8"/><ellipse cx="29.5" cy="33" rx="14.2" ry="12.2" fill="#a8a299" stroke="#161b26" stroke-width="1.8"/><path d="M17 41.5c8 5 17 5 25 0l-.5 4c-8 4.5-16 4.5-24 0z" fill="#7e282b" stroke="#161b26" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 44l4.5 8.5-3.8 1.2-2.7-8.8z" fill="#7e282b" stroke="#161b26" stroke-width="1.4" stroke-linejoin="round"/><circle cx="23.5" cy="31.5" r="4.2" fill="#faf5ea" fill-opacity=".65" stroke="#161b26" stroke-width="1.4"/><circle cx="35.5" cy="31.5" r="4.2" fill="#faf5ea" fill-opacity=".65" stroke="#161b26" stroke-width="1.4"/><path d="M27.7 31c1.2-.8 2.2-.8 3.6 0" fill="none" stroke="#161b26" stroke-width="1.2"/><circle cx="24" cy="31.8" r="1.6" fill="#161b26"/><circle cx="36" cy="31.8" r="1.6" fill="#161b26"/><circle cx="24.5" cy="31.2" r=".45" fill="#fff"/><circle cx="36.5" cy="31.2" r=".45" fill="#fff"/><ellipse cx="29.5" cy="37.5" rx="2.3" ry="1.7" fill="#9c5e62" stroke="#161b26" stroke-width=".9"/><path d="M26.8 40.2c1.4 1.2 4 1.2 5.4 0" fill="none" stroke="#161b26" stroke-width="1.1" stroke-linecap="round"/><path d="M19.5 37 12 35.8M19.5 39.3 12 41M39.5 37l7.5-1.2M39.5 39.3 47 41" stroke="#161b26" stroke-width=".9" stroke-linecap="round"/><path d="M13 19.5 29.5 12.5 46 19.5 29.5 26z" fill="#22314d" stroke="#161b26" stroke-width="1.6" stroke-linejoin="round"/><path d="M21.5 23.2v3.8c0 1.8 4 3 8 3s8-1.2 8-3v-3.8l-8 2.8z" fill="#182338" stroke="#161b26" stroke-width="1.5" stroke-linejoin="round"/><path d="M29.5 19.3 44 22.5v6" fill="none" stroke="#e4b653" stroke-width="1.7" stroke-linecap="round"/><circle cx="44" cy="29.5" r="2.1" fill="#e4b653" stroke="#161b26" stroke-width="1"/></svg>`;
 const QUIPS = {
   bad: ["Not yet, and that's fine. Every wrong try is a rough draft.", "Squeak! Productive struggle. This is where learning sticks.", "Even the great teachers needed a second draft. Look again.",
     "Hmm. Re-read one clue slowly and find the word that makes it different.", "Mistakes help the brain file things in the right drawer. Try again.", "A tiny nudge: say the idea out loud in your own words."],
@@ -1919,7 +1852,7 @@ function pass(text, right){
     if (el === document.activeElement) el.setAttribute("aria-disabled", "true"); else el.disabled = true; });
   stage.querySelectorAll(".dial").forEach(d => { if (d !== document.activeElement) d.tabIndex = -1; d.setAttribute("aria-disabled", "true"); });
   const l = lockMove("");
-  SND.play(l && l.classList.contains("klock") ? "turn" : "clunk"); setTimeout(() => SND.play("chime"), 260);
+  SND.play(l && l.classList.contains("klock-vault") ? "gear" : l && l.classList.contains("klock") ? "turn" : "clunk"); setTimeout(() => SND.play("chime"), 260);
   if (l) {
     l.classList.add("unlocked");
     if (!calm() && l.animate) {
@@ -1931,6 +1864,12 @@ function pass(text, right){
           ...springCurve(SPRING.brass).map((p, i, arr) => ({ transform: `rotate(${(-52 + 104 * p).toFixed(2)}deg)`, offset: .2 + .8 * (i / (arr.length - 1)) }))
         ], { duration: 480, fill: "forwards" });
         if (escEl && escEl.animate) escEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)", offset: .38 }, { transform: "scale(1)" }], { duration: 340, delay: 90, easing: "ease-out" });
+        // Geared vault wheel train (2D SVG rotate + bolt retraction on solve)
+        l.querySelectorAll(".gear-a").forEach(g => g.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(180deg)" }], { duration: 640, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
+        l.querySelectorAll(".gear-b").forEach(g => g.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-240deg)" }], { duration: 640, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
+        l.querySelectorAll(".gear-c").forEach(g => g.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(180deg)" }], { duration: 640, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
+        l.querySelectorAll(".bolt-l").forEach(b => b.animate([{ transform: "translateX(0)" }, { transform: "translateX(11px)" }], { duration: 420, delay: 180, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
+        l.querySelectorAll(".bolt-r").forEach(b => b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-11px)" }], { duration: 420, delay: 180, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
       }
       const sh = l.querySelector(".shackle");
       if (sh) {
@@ -1977,8 +1916,8 @@ function onward(){
   }), SPRING.brass), { duration: 380 });
   b.focus();
 }
-const keyLock = (label, action, { form = "", total = 0, what = "right" } = {}) => `<div class="lock klock"><div class="esc"><span class="hole" aria-hidden="true"></span>
-    <button id="try" class="key" ${form ? `type="submit" form="${form}"` : 'type="button"'} title="${esc(action)} (the handle)">${BIGKEY}<span class="sr">${esc(action)}</span></button></div>
+const keyLock = (label, action, { form = "", total = 0, what = "right", variant = "" } = {}) => `<div class="lock klock${variant ? " klock-" + variant : ""}"><div class="esc">${variant === "vault" ? `<span class="gears" aria-hidden="true">${typeof VAULT_GEARS !== "undefined" ? VAULT_GEARS : ""}</span>` : ""}<span class="hole" aria-hidden="true"></span>
+    <button id="try" class="key" ${form ? `type="submit" form="${form}"` : 'type="button"'} title="${esc(action)} (the handle)">${variant === "vault" && typeof VAULT_WHEEL !== "undefined" ? VAULT_WHEEL : BIGKEY}<span class="sr">${esc(action)}</span></button></div>
   <span class="klabel paper" aria-hidden="true">${label ? `<small>${label}</small>` : ""}${esc(action)}</span>
   ${total ? `<span class="counter" id="counter" aria-hidden="true"><span>0</span><em>of</em><span>${total}</span><em>${what}</em></span>` : ""}</div>`;
 /* Under every lock: one plain sentence on how to work it, then the result of the last try (#msg; it is also
@@ -2000,8 +1939,9 @@ function dialLock(r, m){
   /* Reading and Tab order follow how the lock is worked: the dials, the box to type the code, then the shackle
      that tries it. The shackle is drawn above the body with CSS (order:-1). */
   return `<div class="lock dlock" style="--n:${n}">
-    <div class="lbody"><h3 class="lname" id="lname">${lockText(r.lockLabel) || "Lock"}</h3>
-      <div class="dials" role="group" aria-labelledby="lname" aria-describedby="how">${Array.from({ length: n }, (_, k) => `<div class="dial" data-k="${k}" role="spinbutton" tabindex="0" aria-label="Dial ${k+1} of ${n}" aria-valuemin="0" aria-valuemax="${sym.length-1}" aria-valuenow="0" aria-valuetext="blank"><span class="nub" data-d="1" aria-hidden="true">${ICON.up}</span><span class="dwin"><span class="strip" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="nub" data-d="-1" aria-hidden="true">${ICON.down}</span></div>`).join("")}</div>
+    <span class="hasp" aria-hidden="true"></span>
+    <div class="lbody"><span class="filigree" aria-hidden="true">${typeof PADLOCK_ART !== "undefined" ? PADLOCK_ART : ""}</span><h3 class="lname mat-brass-rim" id="lname">${lockText(r.lockLabel) || "Lock"}</h3>
+      <div class="dials" role="group" aria-labelledby="lname" aria-describedby="how">${Array.from({ length: n }, (_, k) => `<div class="dial" data-k="${k}" role="spinbutton" tabindex="0" aria-label="Dial ${k+1} of ${n}" aria-valuemin="0" aria-valuemax="${sym.length-1}" aria-valuenow="0" aria-valuetext="blank"><span class="nub" data-d="1" aria-hidden="true">${ICON.up}</span><i class="prev" aria-hidden="true"></i><span class="dwin"><span class="strip" aria-hidden="true"><i></i><i></i><i></i></span></span><i class="next" aria-hidden="true"></i><span class="nub" data-d="-1" aria-hidden="true">${ICON.down}</span></div>`).join("")}</div>
       <span class="pull" aria-hidden="true">Pull the shackle to try</span></div>
     <label class="tag paper"><span>Type the whole code instead</span><input id="answer" type="text" maxlength="${n}" ${m.numbers?'inputmode="numeric"':""} autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="how"></label>
     <button type="button" id="try" class="shackle" title="Pull the shackle to try the lock">${SHACKLE}<span class="sr">Pull the shackle</span></button></div>`;
@@ -2012,7 +1952,11 @@ function wireDials(m, onTry){
   const live = () => !inp.disabled;
   function paint(k, dir){
     const d = dials[k], c = d.querySelectorAll(".strip i");
-    c[0].textContent = face(pos[k]-1); c[1].textContent = face(pos[k]); c[2].textContent = face(pos[k]+1);
+    const pv = face(pos[k]-1), cv = face(pos[k]), nv = face(pos[k]+1);
+    c[0].textContent = pv; c[1].textContent = cv; c[2].textContent = nv;
+    const prevEl = d.querySelector(".prev"), nextEl = d.querySelector(".next");
+    if (prevEl) prevEl.textContent = pv;
+    if (nextEl) nextEl.textContent = nv;
     d.setAttribute("aria-valuenow", pos[k]); d.setAttribute("aria-valuetext", !sym[pos[k]] ? "blank" : abc ? `${sym[pos[k]]}, ${pos[k]} of 26` : sym[pos[k]]);   // "E, 5 of 26" on a letter dial; just "9" on a number dial
     const s = d.querySelector(".strip"), w = d.querySelector(".dwin");
     if (dir && !calm() && s.animate) {
@@ -2220,8 +2164,8 @@ function intro(){
     <div class="ledger"><label for="pname">Sign the guest ledger <span class="opt">(your name, for the certificate)</span></label>
       <div class="row"><span aria-hidden="true">Name</span><input id="pname" name="name" type="text" value="${esc(SCORM.name())}" autocomplete="name" maxlength="80"></div>
       <p class="old" aria-hidden="true">~~ ~~~~ ~~~~~~ &nbsp; ~~~ ~~~~~~~ ~~ &nbsp; ~~~~~ ~~~</p></div>
-    <div class="rules paper"><span class="pin" aria-hidden="true"></span><button type="button" class="rb" ${ex(rulesHtml, { label: "House rules" })}>House rules</button><span>${rules[0]} ${rules[1]}</span>${listen("rules", "the house rules", () => { const t = document.createElement("template"); t.innerHTML = rulesHtml; return [t.content]; })}</div>
-    ${svg("0 0 40 60", `<ellipse cx="16" cy="58.600" rx="12.500" ry="1.300" fill="#000" opacity=".35"/><path d="M32 1c5 6 4 14-1 22-3.500 5.500-8 10.500-12.500 15.500l-3 2.500C16 27 21 12 32 1z" fill="#d9cdb2" stroke="#6b5a40" stroke-width=".7" stroke-linejoin="round"/><path d="M31.500 2.500C25 15 19.500 28 15.500 44" fill="none" stroke="#6b5a40" stroke-width=".7" stroke-linecap="round"/><path d="M28 10.500l4.800-1.200M25.500 16l6.800-2.200M23 22l7-3M20.800 28l6-3.600M19 33.500l4-3M26.500 8l-1.800 2.800M23.600 13.500l-2 3.300M21 19.500l-1.700 3.500" fill="none" stroke="#6b5a40" stroke-width=".45" stroke-linecap="round" opacity=".75"/><path d="M8 44h16v3l2 3v8H6v-8l2-3z" fill="#1b2430" stroke="#0b0f14"/><path d="M8 44h16v2.500H8z" fill="#3d4a58"/><path d="M11.500 51.500h11v4.400h-11z" fill="#d9cdb2" opacity=".88"/><path d="M13.500 53.700h7" stroke="#3a2f20" stroke-width=".6" stroke-linecap="round"/><path d="M8.300 51v5" stroke="#8fa3b5" stroke-width="1.200" stroke-linecap="round" opacity=".7"/>`, 'class="ink"')}
+    <div class="rules paper"><span class="pin" aria-hidden="true"></span><span class="wax" aria-hidden="true"></span><button type="button" class="rb" ${ex(rulesHtml, { label: "House rules" })}>House rules</button><span>${rules[0]} ${rules[1]}</span>${listen("rules", "the house rules", () => { const t = document.createElement("template"); t.innerHTML = rulesHtml; return [t.content]; })}</div>
+    ${typeof DESK_PROPS !== "undefined" ? DESK_PROPS : svg("0 0 40 60", `<ellipse cx="16" cy="58.600" rx="12.500" ry="1.300" fill="#000" opacity=".35"/><path d="M32 1c5 6 4 14-1 22-3.500 5.500-8 10.500-12.500 15.500l-3 2.500C16 27 21 12 32 1z" fill="#d9cdb2" stroke="#6b5a40" stroke-width=".7" stroke-linejoin="round"/><path d="M31.500 2.500C25 15 19.500 28 15.500 44" fill="none" stroke="#6b5a40" stroke-width=".7" stroke-linecap="round"/><path d="M28 10.500l4.800-1.200M25.500 16l6.800-2.200M23 22l7-3M20.800 28l6-3.600M19 33.500l4-3M26.500 8l-1.800 2.800M23.600 13.500l-2 3.300M21 19.500l-1.700 3.500" fill="none" stroke="#6b5a40" stroke-width=".45" stroke-linecap="round" opacity=".75"/><path d="M8 44h16v3l2 3v8H6v-8l2-3z" fill="#1b2430" stroke="#0b0f14"/><path d="M8 44h16v2.500H8z" fill="#3d4a58"/><path d="M11.500 51.500h11v4.400h-11z" fill="#d9cdb2" opacity=".88"/><path d="M13.500 53.700h7" stroke="#3a2f20" stroke-width=".6" stroke-linecap="round"/><path d="M8.300 51v5" stroke="#8fa3b5" stroke-width="1.200" stroke-linecap="round" opacity=".7"/>`, 'class="ink"')}
   </div></div>
   <button type="button" id="begin" class="pushplate">Begin<small>push to enter</small></button>`;
   const begin = () => { S.player = ($("#pname").value||"").trim() || "Student"; startTimer(); SND.play("press"); go(1); };
@@ -2247,22 +2191,21 @@ function unknown(r, n){ stage.innerHTML = roomHead(r,n) + `<div class="obj"><p c
    room.look chooses how the objects are drawn: "cards" (a catalogue drawer, the default), "books" or
    "portraits". It changes the picture only. The term and its code are real text in every look, so screen
    readers get "Code L: Essentialism". Every object and clue opens large in the examine view. */
-const BOOK_COLORS = ["#8e2b22", "#145a54", "#2b4a8f", "#6e430f", "#5c2f72", "#1d5a31"];   // each keeps cream titles at 7:1
-const PAINT = ["#e7dcc4", "#dcd8c8", "#e5d5c7", "#d6dccd"];   // muted archival grounds behind the engraved sitters
+/* BOOK_COLORS and PAINT come from src/art.js. */
 const objCard = (c, code) => `<span class="big" aria-hidden="true">${esc(code)}</span><h2>${fmt(c.term)}</h2>${c.detail ? `<p class="sub">${fmt(c.detail)}</p>` : ""}<p class="sub">Code ${esc(code)}</p>`;
 const LOOK = {
   cards: (m) => `<div class="drawer"><ul class="grid" role="list">${m.display.map((c,i)=>`<li><button type="button" class="mcard paper" ${ex(objCard(c, m.code[c.k]), { label: plain(c.term), code: m.code[c.k] })}><span class="badge"><span class="sr">Code </span>${esc(m.code[c.k])}<span class="sr">: </span></span>
       <strong>${fmt(c.term)}</strong>${c.detail?`<span class="small"> ${fmt(c.detail)}</span>`:""}</button></li>`).join("")}</ul></div>`,
   /* Books stand on the shelf with their spines out. The title runs down the spine as on a real book; the code letter on
      its paper label stays upright, and pressing a book shows its card with the title set normally. */
-  books: (m) => `<ul class="shelf" role="list">${m.display.map((c,i)=>{
+  books: (m) => `<div class="case"><span class="cornice" aria-hidden="true">${typeof CASE_PROP !== "undefined" ? CASE_PROP : ""}</span><span class="case-side l" aria-hidden="true"></span><span class="case-side r" aria-hidden="true"></span><ul class="shelf" role="list">${m.display.map((c,i)=>{
       const t = plain(c.term), h = ER.hash(t);
-      return `<li><button type="button" class="vol" style="--c:${BOOK_COLORS[i % BOOK_COLORS.length]};--h:${(10.2 + (h % 4) * .45).toFixed(2)}rem" ${ex(objCard(c, m.code[c.k]), { label: t, code: m.code[c.k] })}>
+      return `<li><span class="board" aria-hidden="true"></span><button type="button" class="vol" style="--c:${BOOK_COLORS[i % BOOK_COLORS.length]};--h:${(10.2 + (h % 4) * .45).toFixed(2)}rem" ${ex(objCard(c, m.code[c.k]), { label: t, code: m.code[c.k] })}>
       <span class="band" aria-hidden="true"></span>
       <span class="letter"><span class="sr">Code </span><b>${esc(m.code[c.k])}</b><span class="sr">: </span></span>
       <span class="title">${fmt(c.term)}${c.detail?` <small>${fmt(c.detail)}</small>`:""}</span>
-      <span class="band" aria-hidden="true"></span></button></li>`; }).join("")}</ul>`,
-  portraits: (m) => `<ul class="gallery" role="list" style="--cols:${m.display.length <= 8 ? Math.max(4, m.display.length) : Math.ceil(m.display.length/2)};--colst:${m.display.length <= 3 ? 3 : 4}">${m.display.map((c,i)=>`<li class="portrait"><button type="button" ${ex(objCard(c, m.code[c.k]), { label: plain(c.term), code: m.code[c.k] })}>
+      <span class="band" aria-hidden="true"></span></button></li>`; }).join("")}</ul><span class="plinth" aria-hidden="true"></span></div>`,
+  portraits: (m) => `<span class="rail" aria-hidden="true"></span><ul class="gallery" role="list" style="--cols:${m.display.length <= 8 ? Math.max(4, m.display.length) : Math.ceil(m.display.length/2)};--colst:${m.display.length <= 3 ? 3 : 4}">${m.display.map((c,i)=>`<li class="portrait"><button type="button" ${ex(objCard(c, m.code[c.k]), { label: plain(c.term), code: m.code[c.k] })}>
       <span class="gilt" aria-hidden="true"><span class="sitter" style="--pc:${PAINT[ER.hash(plain(c.term)) % PAINT.length]}">${bust(plain(c.term), i)}<i>${esc(ER.initials(c.term))}</i></span></span>
       <span class="pname"><span class="nm">${c.icon?`<span class="ico" aria-hidden="true">${esc(c.icon)}</span>`:""}<strong>${fmt(c.term)}</strong></span>${c.detail?` <span class="yrs">${fmt(c.detail)}</span>`:""}
       <span class="plate"><span class="sr"> Code </span>${m.numbers?`<small aria-hidden="true">No.</small>`:""}<b>${esc(m.code[c.k])}</b></span></span></button></li>`).join("")}</ul>`
@@ -2294,7 +2237,7 @@ function quiz(r, n){
         : `<span class="typer"><input type="text" name="q${i}" aria-label="Answer to question ${i+1}" autocomplete="off" spellcheck="false"></span>`
     }${listen("q-" + (i+1), "question " + (i+1), b => { const f = b.closest("fieldset"), ch = [...f.querySelectorAll(".lt")];
       return [`Question ${i+1}.`, f.querySelector("legend"), ...(ch.length ? ["Choices:", ...ch] : ["Type your answer."])]; })}</fieldset>`).join("")}</form></div>`
-    + mech(`<div class="sbox"><span class="rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${keyLock(lockText(r.lockLabel) || "Strongbox", "Check answers", { form: "qf", total: qs.length })}</div>`, r);
+    + mech(`<div class="sbox"><span class="rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${keyLock(lockText(r.lockLabel) || "Strongbox", "Check answers", { form: "qf", total: qs.length, variant: "strongbox" })}</div>`, r);
   wireInputs($("#qf"));
   $("#qf").onsubmit = e => {
     e.preventDefault();
@@ -2346,7 +2289,7 @@ function cipher(r, n){
       <p class="dec"><b>Reads now:</b> <span class="dt">${esc(coded[i])}</span></p>
       <span class="typer"><input type="text" name="c${i}" aria-label="Answer to message ${i+1}" autocomplete="off" spellcheck="false"></span>${
       listen("m-" + (i+1), "message " + (i+1), b => [`Message ${i+1} reads now:`, b.closest("fieldset").querySelector(".dt")])}</fieldset>`).join("")}</form></div>`
-    + mech(`<div class="sbox"><span class="rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${keyLock(lockText(r.lockLabel) || "Strongbox", "Check answers", { form: "qf", total: ms.length })}</div>`, r);
+    + mech(`<div class="sbox"><span class="rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${keyLock(lockText(r.lockLabel) || "Strongbox", "Check answers", { form: "qf", total: ms.length, variant: "strongbox" })}</div>`, r);
   const wheel = $("#wheel"), inner = wheel.querySelector(".inner"), dts = [...stage.querySelectorAll(".dt")];
   const firstWords = t => { const w = String(t).split(/\s+/).filter(Boolean); return w.slice(0, 8).join(" ") + (w.length > 8 ? "…" : ""); };
   const paint = (anim = false) => {
@@ -2403,9 +2346,9 @@ function cipher(r, n){
 function ordering(r, n){
   const items = r.items || [];
   let order = ER.scramble(items.length, (r.title||"") + items.map(i=>i.text).join("|"));
-  stage.innerHTML = roomHead(r,n) + `<div class="obj"><div class="board"><ol id="order" role="list">${order.map((idx,i)=>`<li class="paper" data-idx="${idx}"><span class="grip" title="Drag to move" aria-hidden="true"><span class="pos"></span></span><span class="sr pn"></span><span class="t" id="ot${idx}">${fmt(items[idx].text)}</span>
+  stage.innerHTML = roomHead(r,n) + `<div class="obj"><span class="ledge" aria-hidden="true">${typeof CHALK_TRAY !== "undefined" ? CHALK_TRAY : ""}</span><div class="board"><ol id="order" role="list">${order.map((idx,i)=>`<li class="paper" data-idx="${idx}"><span class="grip" title="Drag to move" aria-hidden="true"><span class="pos"></span></span><span class="sr pn"></span><span class="t" id="ot${idx}">${fmt(items[idx].text)}</span>
       <button type="button" class="stud" aria-label="Move up" data-d="-1">${ICON.up}</button><button type="button" class="stud" aria-label="Move down" data-d="1">${ICON.down}</button></li>`).join("")}</ol></div></div>`
-    + mech(keyLock(lockText(r.lockLabel) || "Order lock", "Check order", { total: items.length, what: "in place" }), r);
+    + mech(keyLock(lockText(r.lockLabel) || "Order lock", "Check order", { total: items.length, what: "in place", variant: "vault" }), r);
   roomState = () => ({ order });
   const ol = $("#order"); wireInputs(ol);
   /* Each stud's name says which card it moves and where that card is now: "Move up: Rousseau publishes Émile (now 3rd of 7)". */
@@ -2476,11 +2419,11 @@ const INKS = ["#7d170e", "#1f3460", "#1f4a2a", "#4a1f55"];      // stamp inks, e
 function sorting(r, n){
   const items = r.items || [], cats = r.categories || [];
   const pick = new Array(items.length).fill(null); let sel = -1;
-  stage.innerHTML = roomHead(r,n) + `<div class="obj"><div class="desk"><ul class="slips" role="list">${items.map((it,i)=>`<li class="ev paper" data-i="${i}">
+  stage.innerHTML = roomHead(r,n) + `<div class="obj"><span class="obs-win" aria-hidden="true">${typeof OBS_WINDOW !== "undefined" ? OBS_WINDOW : ""}</span><div class="desk"><span class="blotter" aria-hidden="true"></span><span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span><ul class="slips" role="list">${items.map((it,i)=>`<li class="ev paper" data-i="${i}">
      <div class="grab"><button type="button" class="pick" aria-pressed="false" title="Pick up this slip, then press a stamp">Slip ${i+1}<span class="held"> · picked up</span></button><span class="txt">${fmt(it.text)}</span></div>
      <span class="seg" role="group" aria-label="Stamp slip ${i+1} as">${cats.map((c,j)=>`<button type="button" data-i="${i}" data-v="${j}" aria-pressed="false" style="--sc:${INKS[j % INKS.length]};--sr:${[-4,3,-2,5][j % 4]}deg">${esc(c)}</button>`).join("")}</span></li>`).join("")}</ul></div></div>`
-    + mech(`<div class="stamps" role="group" aria-label="Rubber stamps: they stamp the slip you picked up">${cats.map((c,j)=>`<button type="button" class="stamp" data-v="${j}" style="--sc:${INKS[j % INKS.length]}"><span class="knob" aria-hidden="true"></span><span class="neck" aria-hidden="true"></span><span class="base">${esc(c)}<span class="sr"> stamp</span></span><span class="rub" aria-hidden="true"></span></button>`).join("")}</div>`
-      + keyLock(lockText(r.lockLabel) || "Sorting lock", "Submit", { total: items.length, what: "right" }), r);
+    + mech(`<div class="stamps" role="group" aria-label="Rubber stamps: they stamp the slip you picked up">${cats.map((c,j)=>`<button type="button" class="stamp" data-v="${j}" style="--sc:${INKS[j % INKS.length]}"><span class="knob" aria-hidden="true"></span><span class="neck" aria-hidden="true"></span><span class="base">${esc(c)}<span class="sr"> stamp</span></span><span class="rub" aria-hidden="true"></span></button>`).join("")}</div><span class="tins" aria-hidden="true">${typeof INK_TINS !== "undefined" ? INK_TINS : ""}</span>`
+      + keyLock(lockText(r.lockLabel) || "Sorting lock", "Submit", { total: items.length, what: "right", variant: "clipboard" }), r);
   roomState = () => ({ picks: pick });
   const slips = [...stage.querySelectorAll(".ev")]; wireInputs(stage.querySelector(".slips"));
   const select = i => { sel = i; slips.forEach((s, k) => { s.classList.toggle("sel", k === i); s.querySelector(".pick").setAttribute("aria-pressed", k === i); }); };
@@ -2535,7 +2478,7 @@ function reflection(r, n){
   /* The mirror is decoration (it fogs between questions and clears when you finish); the question itself
      is the visible legend of its group of options. Nothing moves on by itself: the plate under the options goes
      to the next question, and on the last one it finishes. */
-  stage.innerHTML = roomHead(r,n) + `<div class="obj"><div class="mirrorwrap" aria-hidden="true"><div class="cheval"><i class="post l"></i><i class="post r"></i><i class="foot"></i><div class="mirror lock"><div class="glass">${MIRROR_SCENE}<span class="fog"></span><span class="fog2"></span></div></div></div></div></div>
+  stage.innerHTML = roomHead(r,n) + `<div class="obj"><div class="mirrorwrap" aria-hidden="true"><div class="cheval"><i class="post l"></i><i class="post r"></i><i class="foot"></i><div class="mirror lock"><span class="crest" aria-hidden="true"></span><span class="frame" aria-hidden="true"></span><div class="glass">${MIRROR_SCENE}<span class="fog"></span><span class="fog2"></span></div></div></div></div></div>
     <form id="mf" novalidate>${qs.map((q,qi)=>`<fieldset class="qcard" data-q="${qi}"${qi ? " hidden" : ""}><legend><span class="qno">Question ${qi+1} of ${qs.length}<span class="sr">: </span></span> ${fmt(q.prompt)}</legend>${(q.options||[]).map(o=>
      `<label class="lever paper"><input type="radio" name="q${qi}" value="${esc(o.profile)}"><span class="lev" aria-hidden="true"></span><span class="lt">${fmt(o.text)}</span></label>`).join("")}${listen("q-" + (qi+1), "question " + (qi+1),
        b => { const f = b.closest("fieldset"), ch = [...f.querySelectorAll(".lt")]; return [f.querySelector("legend"), ...(ch.length ? ["Choices:", ...ch] : [])]; }, "dark")}</fieldset>`).join("")}
@@ -2611,7 +2554,7 @@ function passportStamps(){
   else out.push(["Smart help-seeker", "Used a hint when stuck. Knowing when to ask is a study skill."]);
   return out;
 }
-const STAMP_RING = `<svg class="ring" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="17.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-dasharray="3 2.200"/><path d="m20 9.500 3 6.500 7 .8-5.200 4.800 1.500 7-6.300-3.700-6.300 3.700 1.500-7L10 16.800l7-.8Z" fill="currentColor"/></svg>`;
+/* STAMP_RING comes from src/art.js. */
 function finish(){
   if (!S.end) S.end = Date.now();
   clearInterval(tick); drawClock();
@@ -2632,7 +2575,7 @@ function finish(){
   <div class="head"><h2 class="bplate" tabindex="-1">You Escaped!</h2></div>
   <div class="obj"><div class="endrow">
     <div class="certcol">
-    <div class="cert" role="group" aria-label="Certificate">
+    <div class="cert" role="group" aria-label="Certificate"><span class="guilloche" aria-hidden="true"></span>
       <p class="kicker">This certifies that</p>
       <p class="name">${esc(S.player)}</p>
       <p class="line">${fmt(f.certificateLine || "escaped the room")}</p>
@@ -2662,6 +2605,7 @@ function finish(){
     const t = "Play again? Your certificate and exit password will be lost. Press again to start over";
     $("#again").textContent = t; say(t + "."); };
   $("#again").onblur = () => { if (!againArmed) return; againArmed = false; $("#again").textContent = "Play again"; };
+  SND.play("escape");
   celebrate();
 }
 /* The wax seal is pressed into the paper, and one short burst of brass foil, parchment ribbons and wax flecks
@@ -2679,7 +2623,7 @@ function celebrate(){
   ], { duration: 460, delay: 460, fill: "backwards", easing: "ease-in" });
   party = setTimeout(() => {
     const seal = stage.querySelector(".seal"); if (!seal || calm()) return;
-    SND.play("thump");
+    SND.play("wax");
     if (cert && cert.animate) cert.animate([{ transform: "scale(1)" }, { transform: "scale(1.008,.994)", offset: .45 }, { transform: "scale(1)" }], { duration: 220, easing: "ease-out" });
     const r = seal.getBoundingClientRect(), sr = scene.getBoundingClientRect();
     confetti(r.left + r.width/2 - sr.left, Math.max(60, Math.min(r.top + r.height/2 - sr.top, sr.height * .8)));
@@ -2748,10 +2692,23 @@ if (PREVIEW) window.addEventListener("message", e => {
    picks the layout from how many text-widths fit: wide (objects left, the door and its lock right) or tall
    (one column: phones held upright, narrow frames, and any window once the text is enlarged). The room is a
    normal scrolling page inside #view, so nothing is cut off when it doesn't fit. */
+function tagBookRows(){
+  const items = [...stage.querySelectorAll(".shelf > li")]; if (!items.length) return;
+  let row = -1, lastTop = -1e9;
+  items.forEach((li, idx) => {
+    const top = Math.round(li.offsetTop);
+    if (Math.abs(top - lastTop) > 12) { row++; lastTop = top; li.dataset.rowStart = "1"; if (idx > 0) items[idx - 1].dataset.rowEnd = "1"; }
+    else { delete li.dataset.rowStart; }
+    delete li.dataset.rowEnd;
+    li.dataset.row = String(row);
+  });
+  items[items.length - 1].dataset.rowEnd = "1";
+}
 function fit(){
   const em = parseFloat(getComputedStyle(root).fontSize) || 16, w = window.innerWidth / em, h = window.innerHeight / em;
   const tall = w < 60 || w / h < .82;
   root.dataset.shape = tall ? "tall" : "wide";
+  tagBookRows();
   cue();
 }
 /* A small "more below" mark shows whenever the room continues past the bottom of the window. It steps aside
@@ -2761,7 +2718,7 @@ function cue(){
   if (more.hidden) return;
   const c = more.getBoundingClientRect(), msg = $("#msg"), a = document.activeElement;
   const hits = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top; };
-  if ((msg && msg.textContent.trim() && hits(msg)) || (a && a !== stage && view.contains(a) && hits(a)) || hits($("#how")) || hits($("#onward")) || hits(stage.querySelector(".rules")) || [...stage.querySelectorAll(".listen")].some(hits)) more.hidden = true;
+  if ((msg && msg.textContent.trim() && hits(msg)) || (a && a !== stage && view.contains(a) && hits(a)) || hits($("#how")) || hits($("#onward")) || hits(stage.querySelector(".rules")) || [...stage.querySelectorAll(".listen, .pname, .note, .vol, .desk .corners i, .hint, #hint-note, .debrief")].some(hits)) more.hidden = true;
 }
 view.addEventListener("scroll", cue, { passive: true });
 /* Focus is never left out of sight: if the browser didn't scroll a focused control into the window, do it here. */
