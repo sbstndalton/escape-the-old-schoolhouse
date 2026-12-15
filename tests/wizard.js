@@ -1,7 +1,7 @@
 // Tests for the guided steps (the wizard) in the teacher editor. Run with `npm test`, or `node tests/wizard.js`.
 // The wizard edits the same content and browser storage as Advanced mode; these tests walk it the way a teacher would.
 const playwright = require("playwright");
-const engine = playwright[process.env.BROWSER || "chromium"];
+const engine = playwright[["chromium", "firefox", "webkit"].includes(process.env.BROWSER) ? process.env.BROWSER : "chromium"];
 const assert = require("assert/strict");
 const fs = require("fs");
 const os = require("os");

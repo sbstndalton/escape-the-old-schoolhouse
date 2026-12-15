@@ -72,7 +72,7 @@ function matchingTabs(room){
     { id: "items", label: "Cards & clues", help: "Each card is a term or person. Give it a clue to make it part of the answer. A card with no clue is a decoy. Students see cards in A–Z order and clues in the order you list them.",
       body: <ListEditor list={room.cards} noun="Card" blank={blankCard} item={c => <>
         <div className="row"><Field label="Name on card" obj={c} k="term" item={c} /><Field label="Small detail" obj={c} k="detail" placeholder="e.g. dates" item={c} />
-          <Field label="Icon" obj={c} k="icon" narrow help="Optional. One emoji or symbol shown on the card and in a portrait frame." /><Field label="Fixed code" obj={c} k="code" narrow help="Optional. Overrides the automatic letter or number for this card." item={c} /></div>
+          <Field label="Icon" obj={c} k="icon" narrow placeholder="e.g. ★" help="Optional. One emoji or symbol shown on the card and in a portrait frame." /><Field label="Fixed code" obj={c} k="code" narrow placeholder="e.g. L" help="Optional. Overrides the automatic letter or number for this card." item={c} /></div>
         <Field label="Clue" obj={c} k="clue" type="textarea" rows={2} item={c} placeholder="e.g. The thinker who… (blank: a decoy card)" />
       </>} /> },
     { id: "lock", label: "Lock", help: "The lock combination (in the answer key envelope) is worked out from the cards: the codes of the clue cards, in clue order.",

@@ -1,7 +1,7 @@
 // Tests for the teacher editor's WebMCP bridge (ui-sdk agent tools + escape-room drafting tools).
 // Run with `node tests/webmcp.js` or `npm test`.
 const playwright = require("playwright");
-const engine = playwright[process.env.BROWSER || "chromium"];
+const engine = playwright[["chromium", "firefox", "webkit"].includes(process.env.BROWSER) ? process.env.BROWSER : "chromium"];
 const assert = require("assert/strict");
 const { start } = require("../scripts/serve.js");
 

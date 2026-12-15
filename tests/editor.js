@@ -1,6 +1,6 @@
 // Automated tests for the teacher editor (editor.html). Run with `npm test`.
 const playwright = require("playwright");
-const engine = playwright[process.env.BROWSER || "chromium"];   // BROWSER=webkit npm test also runs the editor in WebKit
+const engine = playwright[["chromium", "firefox", "webkit"].includes(process.env.BROWSER) ? process.env.BROWSER : "chromium"];   // BROWSER=webkit npm test also runs the editor in WebKit
 const assert = require("assert/strict");
 const fs = require("fs");
 const os = require("os");

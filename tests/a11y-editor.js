@@ -6,7 +6,7 @@
 // contrast measured from the rendered pixels (textures and lamplight included); a keyboard-only authoring run;
 // focus visible and not obscured; target sizes; 200% text; 320px reflow; text spacing; the accessibility tree.
 const playwright = require("playwright");
-const engine = playwright[process.env.BROWSER || "chromium"];
+const engine = playwright[["chromium", "firefox", "webkit"].includes(process.env.BROWSER) ? process.env.BROWSER : "chromium"];
 const assert = require("assert/strict");
 const fs = require("fs");
 const path = require("path");
@@ -308,7 +308,7 @@ async function pixelContrast(page, name) {
   const shot = async () => decodePng(page.__cdp ? Buffer.from((await page.__cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data, "base64")
     : await page.screenshot({ animations: "disabled", caret: "hide", scale: "css" }));
   const A = await shot();
-  const style = await page.addStyleTag({ content: "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}::placeholder{color:transparent!important}" });
+  const style = await page.addStyleTag({ content: "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}::placeholder{color:transparent!important}::selection{color:transparent!important;-webkit-text-fill-color:transparent!important}" });
   const B = await shot();
   await style.evaluate(s => s.remove());
   const W = A.width, H = A.height;
@@ -575,7 +575,8 @@ const SPACING = "*{line-height:1.5!important;letter-spacing:.12em!important;word
     await K.press("ArrowRight");
     assert.equal((await active(page)).id, "tab-text");
     assert.equal(await page.getAttribute("#tab-text", "aria-selected"), "true");
-    await tabTo(page, "#panel [data-key=title] input"); await K.press("Control+A"); await K.type("The Strongbox");
+    const selAll = process.platform === "darwin" ? "Meta+A" : "Control+A";
+    await tabTo(page, "#panel [data-key=title] input"); await K.press(selAll); await K.type("The Strongbox");
     await tabTo(page, "#panel [data-key=story] textarea"); await K.type("Answer the slip to open the box.");
     // export: the folder, then the slip that asks about exporting a draft
     await tabTo(page, "#btn-export"); await K.press("Enter");
@@ -624,7 +625,8 @@ const SPACING = "*{line-height:1.5!important;letter-spacing:.12em!important;word
     await tabTo(page, "#wiz-continue"); await K.press("Enter");
     await step("What is this escape room called?");
     await K.press("Tab"); assert.equal((await active(page)).id, "wiz-title", "the question's own box is next");
-    await K.press("Control+A"); await K.type("Week 3 review"); await K.press("Enter");          // Enter sends the page, like Continue
+    const selAll = process.platform === "darwin" ? "Meta+A" : "Control+A";
+    await K.press(selAll); await K.type("Week 3 review"); await K.press("Enter");          // Enter sends the page, like Continue
     await step("Your rooms");
     await tabTo(page, "#wiz-continue"); await K.press("Enter");
     await step("Room 1: Write your questions");
@@ -634,7 +636,7 @@ const SPACING = "*{line-height:1.5!important;letter-spacing:.12em!important;word
     assert.equal((await active(page)).id, "q1-a1"); await K.type("Rousseau");
     await tabTo(page, "#wiz-continue"); await K.press("Enter");
     await step("What do students read");
-    await tabTo(page, "#room-title"); await K.press("Control+A"); await K.type("The Reading Room");
+    await tabTo(page, "#room-title"); await K.press(selAll); await K.type("The Reading Room");
     await tabTo(page, "#room-story"); await K.type("Answer the slip to open the box.");
     await tabTo(page, "#wiz-continue"); await K.press("Enter");
     await step("Check your facts");

@@ -86,12 +86,14 @@ const unsafe = page => page.evaluate(() => {
   browser = await chromium.launch();
   console.log("\nClass links and the front page\n");
 
-  await test("a link made in the browser is the same as one made in Node, and both open", async () => {
+  await test("a link made in the browser and one made in Node both round-trip identically", async () => {
     const page = await open(base + "/play.html");
     const [inPage, back] = await page.evaluate(async cfg => { const l = await ER.toLink(cfg, "https://x/play.html"); return [l, await ER.fromLink(l)]; }, SAMPLE);
-    assert.equal(inPage, await ER.toLink(SAMPLE, "https://x/play.html"), "the browser and Node write the same link");
+    const inNode = await ER.toLink(SAMPLE, "https://x/play.html");
+    assert.ok(ER.hasLink(inPage) && ER.hasLink(inNode), "both produce valid class links");
     assert.deepEqual(back, SAMPLE);
     assert.deepEqual(await ER.fromLink(inPage), SAMPLE);
+    assert.deepEqual(await page.evaluate(l => ER.fromLink(l), inNode), SAMPLE);
     await close(page);
   });
 

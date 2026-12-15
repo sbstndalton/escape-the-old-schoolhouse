@@ -27,80 +27,80 @@
    teal for teachers) with enamel name signs, and cream paper sheets with an ink outline.
    ===================================================================================== */
 :root{
-  --night:#121a30; --ink:#1d1b2c; --ink2:#433f58; --parch:#fff4dc; --paper:#fff6e2; --red:#9c2219; --line:#15142a;
-  --mustard:#f5b935; --mustard-hi:#ffd66b; --teal:#17645d;
+  --night:#151b28; --ink:#161b26; --ink2:#3b4254; --parch:#f5efe2; --paper:#faf5ea; --red:#7e282b; --line:#161b26;
+  --mustard:#e4b653; --mustard-hi:#f1ce7a; --teal:#1c4d46;
   --f-r:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --f-d:"Fraunces Soft","Atkinson Hyperlegible",Georgia,serif;
-  --fi:#ffe27a; --fo:#121a30;
+  --fi:#f6d884; --fo:#121722;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
-  --plate:#f5b935;
-  --pop:.25rem .3rem 0 var(--line);
-  --pgrain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  --wallp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='%23ffffff' fill-opacity='.05'%3E%3Cpath d='M24 14l2.600 5.400 5.900.8-4.300 4.100 1 5.900L24 27.400l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z'/%3E%3Ccircle cx='72' cy='24' r='2.200'/%3E%3Ccircle cx='24' cy='72' r='2.200'/%3E%3Cpath d='M66 66h12v2H66zM71 61h2v12h-2z'/%3E%3C/g%3E%3C/svg%3E");
+  --plate:#e4b653;
+  --pop:0 4px 14px rgba(8,12,22,.28),.14rem .16rem 0 rgba(16,20,32,.48);
+  --pgrain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --wallp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23f5efe2' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M36 0 72 36 36 72 0 36Z'/%3E%3Ccircle cx='36' cy='36' r='2' fill='%23f5efe2' fill-opacity='.055' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html{background:var(--night)}
 body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--parch);-webkit-font-smoothing:antialiased;
-  background:radial-gradient(ellipse 56rem 42rem at 16% 6%,rgba(255,200,110,.13),transparent 70%),
-    var(--wallp) 0 0/6rem 6rem,
-    linear-gradient(180deg,#1d3552 0%,#172b45 60%,#13233a 100%)}
+  background:radial-gradient(ellipse 56rem 42rem at 16% 6%,rgba(228,182,83,.1),transparent 70%),
+    var(--wallp) 0 0/4.5rem 4.5rem,
+    linear-gradient(180deg,#1d293e 0%,#182336 60%,#131b2b 100%)}
 a{color:inherit}
 h1,h2,h3{text-wrap:balance}
 p,li{text-wrap:pretty}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--mustard);color:var(--ink);font-weight:700;border:2px solid var(--line);border-radius:.5rem;text-decoration:none}
+.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--mustard);color:var(--ink);font-weight:700;border:2px solid var(--line);border-radius:.4rem;text-decoration:none}
 .skip:focus{top:1rem}
-.wrap{max-width:72rem;margin:0 auto;padding:2.2rem clamp(1rem,4vw,3rem) 2.75rem}
+.wrap{max-width:72rem;margin:0 auto;padding:1.25rem clamp(1rem,4vw,3rem) 2.25rem}
 
-/* ---------- header: a painted lantern, an enamel name sign, a big friendly title ---------- */
-header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1.4rem;align-items:center;margin-bottom:2.1rem}
-.lamp{grid-row:1 / span 2;width:3.4rem;height:auto;align-self:start;transform-origin:50% 0;filter:drop-shadow(0 0 .9rem rgba(255,200,90,.45))}
-.placard{margin:0;justify-self:start;padding:.36rem 1rem .32rem;font:700 1.05rem/1.25 var(--f-d);letter-spacing:.01em;color:var(--parch);background:var(--red);
-  border:2.5px solid var(--line);border-radius:.6rem;box-shadow:var(--pop);transform:rotate(-1.5deg)}
-h1{margin:.55rem 0 0;font:800 clamp(1.9rem,1.25rem + 2.2vw,2.85rem)/1.1 var(--f-d);letter-spacing:-.005em;color:var(--parch);max-width:30ch}
+/* ---------- header: a brass library lamp, an archival placard, a composed editorial title ---------- */
+header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.12rem 1.35rem;align-items:center;margin-bottom:1.35rem}
+.lamp{grid-row:1 / span 2;width:3.1rem;height:auto;align-self:start;transform-origin:50% 0;filter:drop-shadow(0 0 .85rem rgba(228,182,83,.35))}
+.placard{margin:0;justify-self:start;padding:.3rem .9rem .26rem;font:700 .95rem/1.25 var(--f-d);letter-spacing:.03em;color:var(--parch);background:var(--red);
+  border:2px solid var(--line);border-radius:.35rem;box-shadow:var(--pop)}
+h1{margin:.38rem 0 0;font:700 clamp(1.85rem,1.2rem + 2.1vw,2.68rem)/1.08 var(--f-d);letter-spacing:-.01em;color:var(--parch);max-width:30ch}
 h1 em{font-style:normal;color:var(--mustard-hi)}
-.tagline{grid-column:2;margin:.6rem 0 0;font:italic 400 1.15rem/1.4 var(--f-r);color:var(--parch)}
+.tagline{grid-column:2;margin:.4rem 0 0;font:italic 400 1.08rem/1.4 var(--f-r);color:var(--mustard-hi)}
 .hero{display:none}
 @media (min-width:64rem){
-  header{grid-template-columns:auto minmax(0,1fr) minmax(0,22rem)}
-  .hero{display:block;grid-column:3;grid-row:1 / span 5;width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 3px var(--line),.45rem .5rem 0 rgba(0,0,0,.5);margin-left:1.2rem;transform:rotate(1.2deg)}
+  header{grid-template-columns:auto minmax(0,1fr) minmax(0,23.5rem)}
+  .hero{display:block;grid-column:3;grid-row:1 / span 5;width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 2px var(--line),0 10px 26px rgba(6,9,18,.48);margin-left:.85rem}
 }
 html[data-contrast=more] .hero{display:none}
 @media (forced-colors:active){.hero{forced-color-adjust:none}}
-.intro{grid-column:2;margin:.55rem 0 0;max-width:44em;font-size:1.1rem;color:var(--parch)}
+.intro{grid-column:2;margin:.42rem 0 0;max-width:44em;font-size:1.06rem;color:var(--parch)}
 
-/* ---------- the two painted doors ---------- */
-.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:2rem 2.4rem;align-items:stretch}
-.door{position:relative;display:flex;flex-direction:column;padding:1.15rem 1.15rem 1.35rem;border:3px solid var(--line);border-radius:.9rem .9rem .3rem .3rem;
-  background:linear-gradient(90deg,rgba(0,0,0,.14) 0 1rem,transparent 1rem),var(--doorc,#a8322a);
-  box-shadow:inset 0 0 0 .5rem rgba(255,255,255,.08),.45rem .5rem 0 rgba(0,0,0,.45)}
-#teacher{--doorc:#17645d}
-.door .knob{position:absolute;right:.35rem;top:48%;width:1rem;height:1rem;border-radius:50%;background:var(--mustard);box-shadow:inset 0 0 0 2px var(--line),.1rem .12rem 0 var(--line)}
-.door h2{margin:.3rem auto 1rem;width:fit-content;max-width:100%;padding:.42rem 1.3rem .38rem;font:700 1.6rem/1.2 var(--f-d);letter-spacing:.005em;text-align:center;color:var(--ink);
-  background:var(--mustard);border:2.5px solid var(--line);border-radius:.6rem;box-shadow:var(--pop);transform:rotate(-1deg)}
-.sheet{position:relative;flex:1;margin:0 .45rem;padding:1.35rem 1.45rem 1.45rem;color:var(--ink);background:var(--pgrain),var(--paper);border:2.5px solid var(--line);border-radius:.3rem;box-shadow:var(--pop)}
-.sheet p{margin:0 0 1rem}
-.sheet .lead{font-size:1.12rem;color:var(--ink)}
-.sheet h3{margin:1.65rem 0 .5rem;font:700 1.25rem/1.3 var(--f-d);padding-top:1.25rem;border-top:2px dashed rgba(21,20,42,.35);color:var(--ink)}
-.small{font-size:.98rem;color:var(--ink2)}
-label.big{display:block;font-weight:700;font-size:1.08rem;margin:1.1rem 0 .22rem;color:var(--ink)}
-.fhint{margin:0 0 .5rem!important;font-size:.98rem;color:var(--ink2)}
-input[type=text]{display:block;width:100%;min-height:3rem;margin:0 0 .85rem;padding:.55rem .8rem;font:400 1.05rem/1.4 var(--f-r);color:var(--ink);background:#fffdf6;
-  border:2.5px solid var(--line);border-radius:.45rem;transition:border-color .15s var(--ease-out)}
-input[type=text][aria-invalid=true]{border-color:var(--red);border-width:3px;background:#fff6f4}
-.err{margin:0 0 .65rem!important;padding:.55rem .8rem;font-weight:700;color:var(--red);background:#fff5f3;border:2px solid var(--red);border-radius:.45rem}
+/* ---------- the two panelled archive doors ---------- */
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1.65rem 2.2rem;align-items:stretch}
+.door{position:relative;display:flex;flex-direction:column;padding:.95rem 1.2rem 1.15rem;border:2px solid var(--line);border-radius:.65rem .65rem .25rem .25rem;
+  background:linear-gradient(90deg,rgba(0,0,0,.16) 0 .85rem,transparent .85rem),linear-gradient(180deg,rgba(255,255,255,.06) 0 .4rem,transparent .4rem),var(--doorc,#742629);
+  box-shadow:inset 0 0 0 .42rem rgba(255,255,255,.06),inset 0 0 0 calc(.42rem + 1.5px) rgba(18,22,34,.42),0 10px 26px rgba(6,9,18,.42)}
+#teacher{--doorc:#1c4d46}
+.door .knob{position:absolute;right:.45rem;top:48%;width:.95rem;height:.95rem;border-radius:50%;background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.55) 0 .14rem,transparent .18rem),var(--mustard);box-shadow:inset 0 0 0 1.5px var(--line),.08rem .1rem 0 var(--line)}
+.door h2{margin:.15rem auto .75rem;width:fit-content;max-width:100%;padding:.34rem 1.25rem .3rem;font:700 1.48rem/1.2 var(--f-d);letter-spacing:.005em;text-align:center;color:var(--ink);
+  background:var(--mustard);border:2px solid var(--line);border-radius:.38rem;box-shadow:var(--pop)}
+.sheet{position:relative;flex:1;margin:0 .35rem;padding:1.1rem 1.3rem 1.2rem;color:var(--ink);background:var(--pgrain),var(--paper);border:2px solid var(--line);border-radius:.25rem;box-shadow:var(--pop)}
+.sheet p{margin:0 0 .8rem}
+.sheet .lead{font-size:1.08rem;color:var(--ink)}
+.sheet h3{margin:1.2rem 0 .4rem;font:700 1.2rem/1.3 var(--f-d);padding-top:.95rem;border-top:1.5px dashed rgba(22,27,38,.32);color:var(--ink)}
+.small{font-size:.96rem;color:var(--ink2)}
+label.big{display:block;font-weight:700;font-size:1.05rem;margin:.82rem 0 .18rem;color:var(--ink)}
+.fhint{margin:0 0 .4rem!important;font-size:.95rem;color:var(--ink2)}
+input[type=text]{display:block;width:100%;min-height:2.85rem;margin:0 0 .7rem;padding:.48rem .8rem;font:400 1.05rem/1.4 var(--f-r);color:var(--ink);background:#fffdf8;
+  border:2px solid var(--line);border-radius:.35rem;transition:border-color .15s var(--ease-out)}
+input[type=text][aria-invalid=true]{border-color:var(--red);border-width:2.5px;background:#fdf4f2}
+.err{margin:0 0 .65rem!important;padding:.55rem .8rem;font-weight:700;color:var(--red);background:#fdf4f2;border:2px solid var(--red);border-radius:.35rem}
 
-/* painted enamel primary button & a cream secondary, both pressing down onto their shadow */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:3rem;padding:.7rem 1.4rem .62rem;font:700 1.08rem/1.2 var(--f-r);text-decoration:none;cursor:pointer;
-  color:var(--ink);background:var(--mustard);border:2.5px solid var(--line);border-radius:.6rem;
-  box-shadow:.2rem .24rem 0 var(--line);
+/* refined antique-brass primary button & archival vellum secondary */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:2.9rem;padding:.62rem 1.35rem .58rem;font:700 1.05rem/1.2 var(--f-r);text-decoration:none;cursor:pointer;
+  color:var(--ink);background:var(--mustard);border:2px solid var(--line);border-radius:.42rem;
+  box-shadow:.14rem .16rem 0 var(--line);
   transition:background .15s var(--ease-out),transform .15s var(--ease-out),box-shadow .15s var(--ease-out)}
-.btn:active{transform:translate(.2rem,.24rem);box-shadow:none}
-#play-sample.btn{color:var(--ink);background:#fffdf6;border:2.5px solid var(--line);box-shadow:.2rem .24rem 0 var(--line)}
-.btn svg{width:1.35rem;height:1.35rem;flex:none}
+.btn:active{transform:translate(.14rem,.16rem);box-shadow:none}
+#play-sample.btn{color:var(--ink);background:#fffdf8;border:2px solid var(--line);box-shadow:.14rem .16rem 0 var(--line)}
+.btn svg{width:1.3rem;height:1.3rem;flex:none}
 .btn.wide{width:100%}
-.or{margin:1.6rem 0 .6rem!important;padding-top:1.25rem;border-top:2px dashed rgba(21,20,42,.35);font-weight:700;color:var(--ink)}
+.or{margin:1.1rem 0 .5rem!important;padding-top:.95rem;border-top:1.5px dashed rgba(22,27,38,.32);font-weight:700;color:var(--ink)}
 .alts{display:flex;flex-wrap:wrap;gap:.2rem 1.7rem;margin-top:.85rem}
 .alt{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:700;color:var(--ink);text-decoration-thickness:2px;text-decoration-color:var(--red);text-underline-offset:.22em}
 
@@ -165,6 +165,7 @@ html[data-contrast=more] .door h2,html[data-contrast=more] .placard{border-color
 html[data-contrast=more] .how li{border-top:2px solid #000000}
 html[data-contrast=more] .how li:first-child{border-top:0}
 html[data-contrast=more] .how svg{stroke:#000000}
+html[data-contrast=more] .how svg .hf{fill:#ffffff!important}
 html[data-contrast=more] .switch{background:#000000;color:#ffffff;border-color:#ffffff}
 html[data-contrast=more] .switch[aria-checked=true]{background:#ffffff;color:#000000}
 html[data-contrast=more] .lamp{visibility:hidden;animation:none!important}
@@ -205,30 +206,67 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
 <a class="skip" href="#doors">Skip to the two doors</a>
 <div class="wrap">
 <header>
-  <svg class="lamp" viewBox="0 0 34 92" aria-hidden="true" focusable="false"><g fill="none" stroke="#15142a" stroke-width="1.600" stroke-linecap="round"><ellipse cx="17" cy="2.500" rx="1.700" ry="2.700"/><path d="M17 4.800v4"/><ellipse cx="17" cy="11.100" rx="1.700" ry="2.700"/><path d="M17 13.400v4"/><ellipse cx="17" cy="19.700" rx="1.700" ry="2.700"/><path d="M17 22v4"/><ellipse cx="17" cy="28.300" rx="1.700" ry="2.700"/><circle cx="17" cy="33.400" r="2.300"/></g><path d="M14.800 36h4.400l.8 2.600h-6z" fill="#d63c2e" stroke="#15142a" stroke-width="1"/><path d="M5 45.200l5.300-6.600h13.400l5.300 6.600z" fill="#d63c2e" stroke="#15142a" stroke-width="1.500" stroke-linejoin="round"/><path d="M9.500 42.300h6" stroke="#fff" stroke-opacity=".5" stroke-width="1.100" stroke-linecap="round"/><rect x="4.500" y="44.600" width="25" height="3" rx="1.200" fill="#f5b935" stroke="#15142a" stroke-width="1.300"/><path d="M7.500 47.600h19L24.900 74H9.100z" fill="#ffd66b" stroke="#15142a" stroke-width="1.600" stroke-linejoin="round"/><path d="M17 52.500c2.800 3.800 3.900 6 3.900 8.200a3.900 3.900 0 0 1-7.800 0c0-2.200 1.100-4.400 3.900-8.200z" fill="#fff6e2" stroke="#d68a12" stroke-width=".9"/><path d="M17 57.500c1.200 1.600 1.700 2.600 1.700 3.500a1.700 1.700 0 0 1-3.400 0c0-.9.500-1.900 1.700-3.500z" fill="#f29b2b"/><path d="M14.500 74v-4.500h5V74z" fill="#15142a"/><path d="M11.700 47.600l.6 26.400M22.300 47.600l-.6 26.400" stroke="#15142a" stroke-width="1.300"/><path d="M9.600 50c-.2 5 .2 11 .8 18" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.200" stroke-linecap="round"/><rect x="6" y="73.600" width="22" height="3" rx="1.200" fill="#f5b935" stroke="#15142a" stroke-width="1.300"/><path d="M8.500 76.600h17L22 81.600H12z" fill="#d63c2e" stroke="#15142a" stroke-width="1.300" stroke-linejoin="round"/><path d="M15.300 81.600h3.400v2.200h-3.400z" fill="#15142a"/><circle cx="17" cy="86.800" r="2.800" fill="none" stroke="#15142a" stroke-width="1.800"/></svg>
+  <svg class="lamp" viewBox="0 0 34 92" aria-hidden="true" focusable="false"><g fill="none" stroke="#161b26" stroke-width="1.5" stroke-linecap="round"><ellipse cx="17" cy="2.5" rx="1.7" ry="2.7"/><path d="M17 4.8v4"/><ellipse cx="17" cy="11.1" rx="1.7" ry="2.7"/><path d="M17 13.4v4"/><ellipse cx="17" cy="19.7" rx="1.7" ry="2.7"/><path d="M17 22v4"/><ellipse cx="17" cy="28.3" rx="1.7" ry="2.7"/><circle cx="17" cy="33.4" r="2.3"/></g><path d="M14.8 36h4.4l.8 2.6h-6z" fill="#7e282b" stroke="#161b26" stroke-width="1"/><path d="M5 45.2l5.3-6.6h13.4l5.3 6.6z" fill="#7e282b" stroke="#161b26" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 42.3h6" stroke="#fff" stroke-opacity=".42" stroke-width="1.1" stroke-linecap="round"/><rect x="4.5" y="44.6" width="25" height="3" rx="1.2" fill="#e4b653" stroke="#161b26" stroke-width="1.3"/><path d="M7.5 47.6h19L24.9 74H9.1z" fill="#f1ce7a" stroke="#161b26" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 52.5c2.8 3.8 3.9 6 3.9 8.2a3.9 3.9 0 0 1-7.8 0c0-2.2 1.1-4.4 3.9-8.2z" fill="#faf5ea" stroke="#b88829" stroke-width=".9"/><path d="M17 57.5c1.2 1.6 1.7 2.6 1.7 3.5a1.7 1.7 0 0 1-3.4 0c0-.9.5-1.9 1.7-3.5z" fill="#d99438"/><path d="M14.5 74v-4.5h5V74z" fill="#161b26"/><path d="M11.7 47.6l.6 26.4M22.3 47.6l-.6 26.4" stroke="#161b26" stroke-width="1.2"/><path d="M9.6 50c-.2 5 .2 11 .8 18" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.1" stroke-linecap="round"/><rect x="6" y="73.6" width="22" height="3" rx="1.2" fill="#e4b653" stroke="#161b26" stroke-width="1.3"/><path d="M8.5 76.6h17L22 81.6H12z" fill="#7e282b" stroke="#161b26" stroke-width="1.3" stroke-linejoin="round"/><path d="M15.3 81.6h3.4v2.2h-3.4z" fill="#161b26"/><circle cx="17" cy="86.8" r="2.8" fill="none" stroke="#161b26" stroke-width="1.6"/></svg>
   <p class="placard">Escape the Old Schoolhouse</p>
   <h1>Escape rooms for your class, in the browser</h1>
   <p class="intro">Students solve short puzzles about a chapter to “escape”. Teachers make their own and share them with one link.</p>
   <p class="tagline">Lock the door. Learn the stuff. Escape before the bell.</p>
-  <svg class="hero" viewBox="0 0 400 280" aria-hidden="true" focusable="false">
-    <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25305e"/><stop offset=".55" stop-color="#7b4a80"/><stop offset="1" stop-color="#f2915f"/></linearGradient></defs>
-    <rect width="400" height="280" rx="14" fill="url(#hsky)"/>
-    <g fill="#fff4cf"><circle cx="40" cy="36" r="1.6"/><circle cx="92" cy="22" r="1.2"/><circle cx="160" cy="46" r="1.5"/><circle cx="318" cy="30" r="1.5"/><circle cx="362" cy="64" r="1.2"/><circle cx="266" cy="18" r="1.1"/><circle cx="24" cy="86" r="1.1"/></g>
-    <circle cx="334" cy="52" r="20" fill="#fff0c2"/><circle cx="344" cy="46" r="18" fill="#6f4a85"/>
-    <path d="M0 214c50-26 96-30 150-10 60 22 130 10 250-18v94H0Z" fill="#2f6b5a"/>
-    <path d="M0 236c70-12 120-6 180 4s140 4 220-12v52H0Z" fill="#294a43"/>
-    <rect x="186" y="42" width="40" height="46" fill="#d63c2e" stroke="#15142a" stroke-width="3"/><path d="M178 44 206 18l28 26Z" fill="#24408a" stroke="#15142a" stroke-width="3" stroke-linejoin="round"/>
-    <circle cx="206" cy="66" r="9" fill="#fff6e2" stroke="#15142a" stroke-width="2.500"/><path d="M206 57v-4M206 75v3" stroke="#6d2a22" stroke-width="2"/>
-    <rect x="112" y="108" width="188" height="108" fill="#d63c2e" stroke="#15142a" stroke-width="3"/><path d="M102 110 206 58 310 110Z" fill="#24408a" stroke="#15142a" stroke-width="3" stroke-linejoin="round"/><rect x="102" y="106" width="208" height="8" fill="#f5b935" stroke="#15142a" stroke-width="2.500"/>
-    <path d="M187.500 88h37v18h-37Z" fill="#d63c2e"/>
-    <g fill="#ffd66b" stroke="#15142a" stroke-width="2.500"><rect x="128" y="132" width="34" height="34" rx="2"/><rect x="250" y="132" width="34" height="34" rx="2"/><rect x="128" y="176" width="26" height="26" rx="2" opacity=".0"/></g>
-    <g stroke="#15142a" stroke-width="3"><path d="M145 132v34M128 149h34M267 132v34M250 149h34"/></g>
-    <path d="M186 216v-44a20 20 0 0 1 40 0v44Z" fill="#f5b935" stroke="#15142a" stroke-width="3"/><path d="M206 152v64" stroke="#15142a" stroke-width="2"/><circle cx="216" cy="192" r="2.200" fill="#8f3325"/>
-    <g><circle cx="138" cy="139" r="8" fill="#b9b0c8"/><circle cx="131" cy="133" r="4" fill="#b9b0c8"/><circle cx="147" cy="133" r="4" fill="#b9b0c8"/><circle cx="131" cy="133" r="2" fill="#f3a7b5"/><circle cx="147" cy="133" r="2" fill="#f3a7b5"/><circle cx="135" cy="139" r="1.200" fill="#2a1d14"/><circle cx="142" cy="139" r="1.200" fill="#2a1d14"/><path d="M128 129 139 124 150 129 139 133Z" fill="#24408a" stroke="#15142a" stroke-width="1"/></g>
-    <path d="M112 112Q160 138 206 112T310 112" fill="none" stroke="#fff4cf" stroke-width="1.400" opacity=".7"/>
-    <g><path d="M126 118 134 138 142 121Z" fill="#f2c14e"/><path d="M158 126 166 144 174 129Z" fill="#3fb0a6"/><path d="M190 120 198 134 206 120Z" fill="#fff4cf"/><path d="M222 120 230 134 238 120Z" fill="#f2c14e"/><path d="M254 129 262 144 270 126Z" fill="#3fb0a6"/><path d="M276 120 284 134 292 118Z" fill="#fff4cf"/></g>
-    <g fill="#f6ecd4"><path d="M20 238h360v6H20z"/><path d="M28 226h8l-4-8zM52 226h8l-4-8zM76 226h8l-4-8zM100 226h8l-4-8zM316 226h8l-4-8zM340 226h8l-4-8zM364 226h8l-4-8z"/><path d="M28 226h8v14h-8zM52 226h8v14h-8zM76 226h8v14h-8zM100 226h8v14h-8zM316 226h8v14h-8zM340 226h8v14h-8zM364 226h8v14h-8z"/></g>
-    <path d="M338 216c8-14 20-14 28-2" fill="none" stroke="#f2c14e" stroke-width="2.400" stroke-linecap="round" opacity="0"/>
+  <svg class="hero" viewBox="0 0 420 280" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="ahclip"><rect width="420" height="280" rx="10"/></clipPath>
+      <linearGradient id="ahsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e273d"/><stop offset=".42" stop-color="#484360"/><stop offset=".72" stop-color="#9b6a64"/><stop offset="1" stop-color="#d89e74"/></linearGradient>
+      <linearGradient id="ahwin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dc94"/><stop offset="1" stop-color="#dfaa46"/></linearGradient>
+    </defs>
+    <g clip-path="url(#ahclip)">
+      <rect width="420" height="280" fill="url(#ahsky)"/>
+      <path d="M0 74q72-10 140 0t140-6 140 4v14H0Z" fill="#323552" opacity=".45"/>
+      <path d="M0 112q88-10 172 2t154-8 94 6v18H0Z" fill="#775563" opacity=".38"/>
+      <path d="M0 206h38v-30h22v12h22v18h256v-20h24v-12h24v32h34v22H0Z" fill="#3a3b4e" opacity=".55"/>
+      <rect x="0" y="218" width="420" height="62" fill="#334c42"/>
+      <path d="M0 226h420v4H0Z" fill="#273b33"/>
+      <path d="M180 232h60l26 48H154Z" fill="#cbc1ab" stroke="#161b26" stroke-width="1.3"/>
+      <path d="M168 254h84M160 268h100" stroke="#9e947e" stroke-width="1"/>
+      <g stroke="#161b26" stroke-width="1.3" stroke-linejoin="round">
+        <path d="M46 218c-8-14-10-34-4-50 4-10 10-10 14 0 6 16 4 36-4 50Z" fill="#355144"/><path d="M49 182v44" fill="none" stroke-width="1.8"/>
+        <path d="M368 218c-8-14-10-34-4-50 4-10 10-10 14 0 6 16 4 36-4 50Z" fill="#355144"/><path d="M371 182v44" fill="none" stroke-width="1.8"/>
+      </g>
+      <g stroke="#161b26" stroke-width="1.45" stroke-linejoin="round">
+        <rect x="64" y="212" width="292" height="14" fill="#dbd1bc"/>
+        <rect x="68" y="128" width="284" height="84" fill="#8c3631"/>
+        <g stroke="#69231f" stroke-width=".75" opacity=".62"><path d="M70 140h280M70 152h280M70 164h280M70 176h280M70 188h280M70 200h280"/></g>
+        <rect x="108" y="88" width="14" height="24" fill="#7c2f2b"/><rect x="106" y="85" width="18" height="4" fill="#dbd1bc"/>
+        <rect x="298" y="88" width="14" height="24" fill="#7c2f2b"/><rect x="296" y="85" width="18" height="4" fill="#dbd1bc"/>
+        <path d="M62 128l18-26h260l18 26Z" fill="#303f54"/><path d="M74 114h272" stroke="#1f2938" stroke-width="1"/>
+        <rect x="62" y="124" width="296" height="6" fill="#ebe3d1"/>
+        <rect x="194" y="72" width="32" height="18" fill="#dbd1bc"/><rect x="197" y="54" width="26" height="20" fill="#ebe3d1"/>
+        <path d="M202 73V62a8 7 0 0 1 16 0v11Z" fill="#202838"/><path d="M206 71c0-5 2-8.5 4-8.5s4 3.5 4 8.5Z" fill="#e4b653" stroke-width="1.1"/>
+        <path d="M194 54c4-11 10-16 16-16s12 5 16 16Z" fill="#303f54"/><path d="M210 38V23M204 28h12" fill="none" stroke="#161b26" stroke-width="1.4" stroke-linecap="round"/><circle cx="210" cy="23" r="1.8" fill="#e4b653"/>
+        <path d="M168 124 210 92l42 32v102h-84Z" fill="#953b36"/>
+        <g stroke="#69231f" stroke-width=".75" opacity=".52"><path d="M170 138h80M170 150h80M170 162h80M170 174h80M170 186h80M170 198h80"/></g>
+        <path d="M164 126 210 88l46 38-3 4-43-34-43 34Z" fill="#f2ebdc"/>
+        <circle cx="210" cy="112" r="6.5" fill="url(#ahwin)" stroke-width="1.35"/><path d="M210 105.5v13M203.5 112h13" stroke-width="1"/>
+        <g fill="#ebe3d1" stroke-width="1"><rect x="168" y="130" width="5" height="90"/><rect x="247" y="130" width="5" height="90"/></g>
+        <path d="M201 160v-18a9 9 0 0 1 18 0v18Z" fill="url(#ahwin)"/><rect x="188" y="142" width="11" height="18" fill="url(#ahwin)"/><rect x="221" y="142" width="11" height="18" fill="url(#ahwin)"/>
+        <g stroke-width="1"><path d="M210 133v27M201 146h18M201 153h18M193.5 142v18M188 151h11M226.5 142v18M221 151h11"/></g>
+        <rect x="186" y="160" width="48" height="3.5" fill="#ebe3d1"/>
+        <g><path d="M84 202v-48a10 10 0 0 1 20 0v48Z" fill="url(#ahwin)"/><path d="M94 144v58M84 162h20M84 176h20M84 190h20" stroke-width="1"/><rect x="82" y="202" width="24" height="3.5" fill="#ebe3d1"/><path d="M114 202v-48a10 10 0 0 1 20 0v48Z" fill="url(#ahwin)"/><path d="M124 144v58M114 162h20M114 176h20M114 190h20" stroke-width="1"/><rect x="112" y="202" width="24" height="3.5" fill="#ebe3d1"/><path d="M144 202v-48a10 10 0 0 1 20 0v48Z" fill="url(#ahwin)"/><path d="M154 144v58M144 162h20M144 176h20M144 190h20" stroke-width="1"/><rect x="142" y="202" width="24" height="3.5" fill="#ebe3d1"/></g>
+        <g><path d="M256 202v-48a10 10 0 0 1 20 0v48Z" fill="url(#ahwin)"/><path d="M266 144v58M256 162h20M256 176h20M256 190h20" stroke-width="1"/><rect x="254" y="202" width="24" height="3.5" fill="#ebe3d1"/><path d="M286 202v-48a10 10 0 0 1 20 0v48Z" fill="url(#ahwin)"/><path d="M296 144v58M286 162h20M286 176h20M286 190h20" stroke-width="1"/><rect x="284" y="202" width="24" height="3.5" fill="#ebe3d1"/><path d="M316 202v-48a10 10 0 0 1 20 0v48Z" fill="#374861"/><path d="M326 144v58M316 162h20M316 176h20M316 190h20" stroke-width="1"/><rect x="314" y="202" width="24" height="3.5" fill="#ebe3d1"/></g>
+        <rect x="188" y="170" width="44" height="52" fill="#ebe3d1"/><rect x="184" y="166" width="52" height="5" fill="#f2ebdc"/>
+        <path d="M196 222v-32a14 14 0 0 1 28 0v32Z" fill="#6f2225"/><path d="M198 190a12 12 0 0 1 24 0Z" fill="url(#ahwin)" stroke-width="1.1"/>
+        <path d="M210 190l-8-8M210 190l8-8M210 178v44M204 198v16M216 198v16" stroke-width="1"/>
+        <circle cx="207" cy="208" r="1.3" fill="#e4b653" stroke-width=".8"/><circle cx="213" cy="208" r="1.3" fill="#e4b653" stroke-width=".8"/>
+        <rect x="183" y="220" width="54" height="4.5" fill="#f2ebdc"/><rect x="179" y="224.5" width="62" height="4.5" fill="#e0d7c4"/><rect x="175" y="229" width="70" height="4.5" fill="#cfc5b0"/>
+        <path d="M150 226c0-8 10-12 20-11 6 1 10 5 10 11Z" fill="#29483e"/><path d="M240 226c0-8 10-12 20-11 6 1 10 5 10 11Z" fill="#29483e"/><path d="M62 226c0-6 8-9 18-8 7 1 12 3 12 8Z" fill="#29483e"/><path d="M328 226c0-6 8-9 18-8 7 1 12 3 12 8Z" fill="#29483e"/>
+      </g>
+      <g stroke="#161b26" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M14 280c2-58 2-122 0-174l-14-36 10 16 18-40-10 42 26-26-20 38c0 54 1 118 4 180Z" fill="#4a3b33"/>
+        <path d="M-10 66c8-22 30-34 54-24 14-14 38-10 46 8 10 10 6 28-10 34-10 12-30 14-46 6-14 8-34 4-44-10Z" fill="#325042"/>
+        <path d="M-4 64c14-10 34-10 50 0 10-6 22-2 26 8" fill="none" stroke="#22382e" stroke-width="1.2"/>
+        <path d="M406 280c-2-58-2-122 0-174l14-36-10 16-18-40 10 42-26-26 20 38c0 54-1 118-4 180Z" fill="#4a3b33"/>
+        <path d="M430 66c-8-22-30-34-54-24-14-14-38-10-46 8-10 10-6 28 10 34 10 12 30 14 46 6 14 8 34 4 44-10Z" fill="#325042"/>
+        <path d="M424 64c-14-10-34-10-50 0-10-6-22-2-26 8" fill="none" stroke="#22382e" stroke-width="1.2"/>
+      </g>
+    </g>
   </svg>
   </header>
 <main id="doors" tabindex="-1">
@@ -262,9 +300,9 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
         </div>
         <h3 id="how-h">How it works</h3>
         <ol class="how" aria-labelledby="how-h">
-          <li><svg viewBox="0 0 88 70" aria-hidden="true" focusable="false"><path d="M64 32.500V18L54 8H14v56h29M54 8v10h10M64 51.500V64h-5"/><path d="M20 24h1.500M27 24h20M20 32h1.500M27 32h27M20 40h1.500M27 40h23M20 48h1.500M27 48h16M20 56h1.500M27 56h10"/><path d="M46 63l3.500-13.500L72 27l6.500 6.500L56 56zM49.500 49.500 56 56M68 31l6.500 6.500M72 27l2.800-2.800a2.500 2.500 0 0 1 3.500 0l3 3a2.500 2.500 0 0 1 0 3.500l-2.800 2.800M46 63l3.800-1.400-2.700-2.700M53 53l19-19"/></svg><div><b>You make it</b><span>Type your questions, step by step. It is saved in your browser as you go.</span></div></li>
-          <li><svg viewBox="0 0 88 70" aria-hidden="true" focusable="false"><g transform="translate(0 -11)"><path d="M36 42a10 10 0 0 1 0-14l8-8a10 10 0 0 1 14 14l-4 4M52 28a10 10 0 0 1 0 14l-8 8a10 10 0 0 1-14-14l4-4"/></g><path d="M24 12l-4-3M21 22h-5M64 12l4-3M67 22h5"/><rect x="8" y="46" width="72" height="16" rx="8"/><path d="M17 54h.2M24 54h36M67 54h6M70.500 51.500l2.500 2.500-2.500 2.500"/></svg><div><b>You share a class link</b><span>Paste it into Moodle, Canvas, Google Classroom or an email.</span></div></li>
-          <li><svg viewBox="0 0 88 70" aria-hidden="true" focusable="false"><path d="M10 10h68v52H10zM10 22h68M10 34h68M10 46h68M34 10v52M56 10v52M15 16h13M41 16h8M63 16h8M15 28h14M15 40h11M15 52h13"/><path d="M40 28.500l3 3 6-7M40 40.500l3 3 6-7M40 52.500l3 3 6-7M62 28.500l3 3 6-7M62 40.500l3 3 6-7M64 53h6" stroke-width="2.200"/></svg><div><b>Students type the exit password into your quiz</b><span>The password is on their certificate. Your course records the grade.</span></div></li>
+          <li><svg viewBox="0 0 88 70" aria-hidden="true" focusable="false"><path class="hf" d="M14 8h40l10 10v46H14Z" fill="#fffdf8"/><path class="hf" d="M54 8v10h10Z" fill="#e4b653"/><path d="M64 32.5V18L54 8H14v56h29M54 8v10h10M64 51.5V64h-5"/><path d="M20 24h1.5M27 24h20M20 32h1.5M27 32h27M20 40h1.5M27 40h23M20 48h1.5M27 48h16M20 56h1.5M27 56h10"/><path class="hf" d="M46 63l3.5-13.5L72 27l6.5 6.5L56 56Z" fill="#f1ce7a"/><path class="hf" d="M72 27l2.8-2.8a2.5 2.5 0 0 1 3.5 0l3 3a2.5 2.5 0 0 1 0 3.5L78.5 33.5Z" fill="#7e282b"/><path d="M46 63l3.5-13.5L72 27l6.5 6.5L56 56zM49.5 49.5 56 56M68 31l6.5 6.5M72 27l2.8-2.8a2.5 2.5 0 0 1 3.5 0l3 3a2.5 2.5 0 0 1 0 3.5l-2.8 2.8M46 63l3.8-1.4-2.7-2.7M53 53l19-19"/></svg><div><b>You make it</b><span>Type your questions, step by step. It is saved in your browser as you go.</span></div></li>
+          <li><svg viewBox="0 0 88 70" aria-hidden="true" focusable="false"><rect class="hf" x="8" y="46" width="72" height="16" rx="8" fill="#f4e6c2"/><g transform="translate(0 -11)"><path d="M36 42a10 10 0 0 1 0-14l8-8a10 10 0 0 1 14 14l-4 4M52 28a10 10 0 0 1 0 14l-8 8a10 10 0 0 1-14-14l4-4" stroke-width="2.2"/></g><path d="M24 12l-4-3M21 22h-5M64 12l4-3M67 22h5"/><rect x="8" y="46" width="72" height="16" rx="8"/><path d="M17 54h.2M24 54h36M67 54h6M70.5 51.5l2.5 2.5-2.5 2.5"/></svg><div><b>You share a class link</b><span>Paste it into Moodle, Canvas, Google Classroom or an email.</span></div></li>
+          <li><svg viewBox="0 0 88 70" aria-hidden="true" focusable="false"><rect class="hf" x="10" y="10" width="68" height="52" fill="#fffdf8"/><rect class="hf" x="10" y="10" width="68" height="12" fill="#e5efe9"/><path d="M10 10h68v52H10zM10 22h68M10 34h68M10 46h68M34 10v52M56 10v52M15 16h13M41 16h8M63 16h8M15 28h14M15 40h11M15 52h13"/><path d="M40 28.5l3 3 6-7M40 40.5l3 3 6-7M40 52.5l3 3 6-7M62 28.5l3 3 6-7M62 40.5l3 3 6-7M64 53h6" stroke="#1c4d46" stroke-width="2.2"/></svg><div><b>Students type the exit password into your quiz</b><span>The password is on their certificate. Your course records the grade.</span></div></li>
         </ol>
       </div>
     </section>

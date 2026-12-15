@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d3552">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Accessibility statement: Escape the Old Schoolhouse</title>
 <script>
@@ -17,40 +18,64 @@
 </script>
 <style>
 /*__FONTS__*/
-/* A page for reading: deep ink on archival paper, one column, the reader's own text size. Generated from ACCESSIBILITY.md. */
+/* A page for reading: cream schoolhouse sheet on the dusk-blue wall, one column, the reader's own text size. Generated from ACCESSIBILITY.md. */
+:root{
+  --bg:#1c283d; --paper:#faf5ea; --ink:#161b26; --ink2:#3b4254; --line:#161b26; --mustard:#e4b653; --accent:#1c4d46; --red:#7e282b;
+  --f-r:"Atkinson Hyperlegible",Verdana,"Segoe UI",Arial,sans-serif;
+  --f-d:"Fraunces Soft","Atkinson Hyperlegible",Georgia,serif;
+  --fi:#f6d884; --fo:#121722;
+}
 *{box-sizing:border-box}
-html{background:#f5f4f0;color:#14191f}
-body{margin:0;font:400 1.0625rem/1.6 "Atkinson Hyperlegible",Verdana,"Segoe UI",Arial,sans-serif}
-.skip{position:absolute;left:1rem;top:-10rem;padding:.7rem 1rem;background:#14191f;color:#fff;border-radius:4px;text-decoration:none;font-weight:700}
+html{background:var(--bg);color:var(--ink)}
+body{margin:0;min-height:100vh;font:400 1.0625rem/1.6 var(--f-r);-webkit-font-smoothing:antialiased;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23f5efe2' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M36 0 72 36 36 72 0 36Z'/%3E%3Ccircle cx='36' cy='36' r='2' fill='%23f5efe2' fill-opacity='.055' stroke='none'/%3E%3C/g%3E%3C/svg%3E") 0 0/4.5rem 4.5rem,var(--bg)}
+.skip{position:absolute;left:1rem;top:-10rem;z-index:5;padding:.7rem 1rem;background:var(--mustard);color:var(--ink);border:2px solid var(--line);border-radius:.4rem;text-decoration:none;font-weight:700}
 .skip:focus{top:1rem}
-.top{background:#ffffff;color:#14191f;border-bottom:1px solid #d4d0c7;padding:.75rem clamp(1rem,4vw,3rem)}
-.top a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:2.75rem;text-underline-offset:.22em}
-main{overflow-wrap:anywhere;max-width:48rem;margin:1.75rem auto 4rem;padding:1.75rem clamp(1.2rem,4vw,2.4rem) 2.5rem;background:#ffffff;border:1px solid #d4d0c7;border-radius:4px}
+.top{display:flex;flex-wrap:wrap;gap:.6rem 2rem;align-items:center;max-width:52rem;margin:0 auto;padding:1.1rem clamp(1rem,4vw,2rem) .5rem}
+.top a{color:#f5efe2;font-weight:700;display:inline-flex;align-items:center;min-height:2.75rem;text-decoration-color:var(--mustard);text-underline-offset:.22em}
+main{overflow-wrap:anywhere;max-width:52rem;margin:.5rem auto 4rem;padding:clamp(1.4rem,4vw,2.6rem) clamp(1.2rem,4vw,2.8rem) 2.6rem;
+  background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:.35rem;box-shadow:0 12px 28px rgba(6,9,18,.42)}
 main:focus{outline:none}
-h1,h2,h3,h4{line-height:1.25;margin:2.1rem 0 .6rem;color:#14191f;text-wrap:balance}
-h1{font-size:2.05rem;margin-top:.2rem;letter-spacing:-.015em} h2{font-size:1.5rem;padding-bottom:.3rem;border-bottom:2px solid #14191f} h3{font-size:1.25rem} h4{font-size:1.1rem}
+.kicker{margin:0 0 .35rem;font:700 .86rem/1.3 var(--f-r);letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
+h1,h2,h3,h4{line-height:1.22;margin:2rem 0 .6rem;color:var(--ink);text-wrap:balance;font-family:var(--f-d)}
+h1{font-size:clamp(1.8rem,1.25rem + 1.6vw,2.45rem);font-weight:800;margin-top:0;letter-spacing:-.005em}
+h2{font-size:1.5rem;font-weight:700;padding-bottom:.38rem;border-bottom:2px dashed var(--line)}
+h3{font-size:1.22rem;font-weight:700} h4{font-size:1.08rem;font-family:var(--f-r);font-weight:700}
 p,li{max-width:44em;text-wrap:pretty} li{margin:.35rem 0}
-a{color:#1e4d40;font-weight:700;text-underline-offset:.18em}
-code{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-size:.94em;background:#efece5;padding:.05em .28em;border-radius:3px}
-hr{border:0;border-top:1px solid #d4d0c7;margin:2.2rem 0}
-.tbl{overflow-x:auto;margin:1rem 0 1.4rem;border:1px solid #d4d0c7;border-radius:4px}
+a{color:#0f4a44;font-weight:700;text-underline-offset:.18em}
+code{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-size:.93em;background:#f3e7c8;border:1px solid #d4c5a0;padding:.04em .3em;border-radius:3px}
+hr{border:0;border-top:2px dashed rgba(21,20,42,.35);margin:2.1rem 0}
+.tbl{overflow-x:auto;margin:1rem 0 1.4rem;border:2px solid var(--line);border-radius:.35rem;background:#fffdf6}
 table{border-collapse:collapse;width:100%;font-size:.98rem;line-height:1.45}
-th,td{text-align:left;vertical-align:top;padding:.5rem .7rem;border-bottom:1px solid #e2ddd3}
-thead th{background:#f5f4f0;border-bottom:2px solid #14191f}
+th,td{text-align:left;vertical-align:top;padding:.52rem .72rem;border-bottom:1px solid #d8ccb1}
+thead th{background:#f5e9cb;border-bottom:2px solid var(--line);color:var(--ink)}
 tbody th{font-weight:700}
-:focus-visible{outline:3px solid #14191f;outline-offset:3px;box-shadow:0 0 0 6px #f6d57a}
-html[data-readable=on]{font-size:112.5%} html[data-readable=on] body{line-height:1.75;word-spacing:.06em}
-html[data-contrast=more]{background:#fff;color:#000} html[data-contrast=more] .top{background:#000;color:#fff;border-bottom:2px solid #000}
-html[data-contrast=more] main{background:#fff;border:3px solid #000;border-radius:4px;box-shadow:none}
-html[data-contrast=more] a{color:#000} html[data-contrast=more] .top a{color:#fff} html[data-contrast=more] code,html[data-contrast=more] thead th{background:#fff;border:1px solid #000}
-html[data-contrast=more] th,html[data-contrast=more] td{border-bottom-color:#000} html[data-contrast=more] .tbl{border-color:#000}
-@media (forced-colors: active){ :focus-visible{outline-color:Highlight} .top{background:Canvas;color:CanvasText} .top a{color:LinkText} }
+:focus-visible{outline:3px solid var(--fo)!important;outline-offset:3px!important;box-shadow:0 0 0 3px var(--fi),0 0 0 8px var(--fo)!important}
+html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r)} html[data-readable=on] body{line-height:1.75;word-spacing:.06em;letter-spacing:.01em}
+html[data-contrast=more],html[data-contrast=more] body{background:#ffffff;color:#000000}
+html[data-contrast=more] .top a{color:#000000}
+html[data-contrast=more] main{background:#ffffff;color:#000000;border:3px solid #000000;border-radius:4px;box-shadow:none}
+html[data-contrast=more] .kicker,html[data-contrast=more] h1,html[data-contrast=more] h2,html[data-contrast=more] h3,html[data-contrast=more] h4{color:#000000}
+html[data-contrast=more] h2{border-bottom:2px solid #000000}
+html[data-contrast=more] a{color:#000000}
+html[data-contrast=more] code,html[data-contrast=more] thead th{background:#ffffff;border:1px solid #000000;color:#000000}
+html[data-contrast=more] th,html[data-contrast=more] td{border-bottom-color:#000000}
+html[data-contrast=more] .tbl{border:2px solid #000000;background:#ffffff}
+html[data-contrast=more] .skip{background:#000000;color:#ffffff;border-color:#000000}
+html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shadow:0 0 0 3px #ffffff,0 0 0 8px #000000!important}
+@media (forced-colors: active){
+  body,main,.tbl{background:Canvas;color:CanvasText}
+  main,.tbl{border:2px solid CanvasText}
+  .top a{color:LinkText}
+  :focus-visible{outline-color:Highlight!important}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#statement">Skip to the statement</a>
-<div class="top" role="banner"><a href="index.html" id="home">Back to the front page</a></div>
+<div class="top" role="banner"><a href="index.html" id="home">Back to the front page</a><a href="guide.html">Quick-start guide</a></div>
 <main id="statement" tabindex="-1">
+<p class="kicker">Escape the Old Schoolhouse</p>
 <!--__STATEMENT__-->
 </main>
 </body>

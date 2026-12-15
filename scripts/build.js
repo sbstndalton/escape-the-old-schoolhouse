@@ -110,7 +110,7 @@ function markdown(md){
   return out.join("\n");
 }
 const statement = read("src/statement.html")
-  .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible"]))
+  .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
   .replace("<!--__STATEMENT__-->", () => markdown(read("ACCESSIBILITY.md")));
 
 // Fixed date so rebuilding unchanged content produces an identical zip.
