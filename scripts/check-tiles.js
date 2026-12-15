@@ -12,11 +12,11 @@
 //
 //   node scripts/check-tiles.js           check, print the table, exit 0 or 1
 //   node scripts/check-tiles.js --json    the same as JSON
-// Needs ffmpeg (WebP decode). Deterministic: no clocks, no randomness.
+// Needs ffmpeg or Playwright Chromium (WebP decode). Deterministic: no clocks, no randomness.
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const { execFileSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 
 const root = path.resolve(__dirname, "..");
 const DIR = path.join(root, "src/textures");
@@ -52,11 +52,52 @@ const relLum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b
 const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
 
+function hasFfmpeg() {
+  if (process.env.CHECK_TILES_NO_FFMPEG) return false;
+  return spawnSync("ffprobe", ["-version"]).status === 0 && spawnSync("ffmpeg", ["-version"]).status === 0;
+}
+
 function decode(file, colour) {
   const probe = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", file]).toString().trim().split(",");
   const w = +probe[0], h = +probe[1];
   const raw = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "rawvideo", "-pix_fmt", colour ? "rgb24" : "gray", "-"], { maxBuffer: 1 << 28 });
   return { w, h, c: colour ? 3 : 1, data: raw };
+}
+
+async function decodeWithPlaywright(items) {
+  const { chromium } = require("playwright");
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const out = {};
+    for (const { id, file, colour } of items) {
+      const b64 = fs.readFileSync(file).toString("base64");
+      const res = await page.evaluate(async ({ src, colour }) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const w = img.naturalWidth, h = img.naturalHeight;
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const rgba = ctx.getImageData(0, 0, w, h).data;
+        const n = w * h;
+        const buf = new Uint8Array(colour ? n * 3 : n);
+        if (colour) {
+          for (let i = 0; i < n; i++) { buf[i * 3] = rgba[i * 4]; buf[i * 3 + 1] = rgba[i * 4 + 1]; buf[i * 3 + 2] = rgba[i * 4 + 2]; }
+        } else {
+          // Match BT.601 luma used by ffmpeg -pix_fmt gray
+          for (let i = 0; i < n; i++) buf[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2]);
+        }
+        return { w, h, c: colour ? 3 : 1, b64: btoa(Array.from(buf, b => String.fromCharCode(b)).join("")) };
+      }, { src: `data:image/webp;base64,${b64}`, colour });
+      out[id] = { w: res.w, h: res.h, c: res.c, data: Buffer.from(res.b64, "base64") };
+    }
+    return out;
+  } finally {
+    await browser.close();
+  }
 }
 // Seam score: the mean step across the wrap-around edge, divided by the largest mean step across any line
 // inside the tile (for every column boundary, and every row boundary). A pattern whose mortar line or weave gap
@@ -74,14 +115,20 @@ function seam(img) {
   return { x: score(edgeX, cols), y: score(edgeY, rows) };
 }
 
-function check() {
+async function check() {
   const rows = [], fails = [], warns = [];
   let total = 0;
+  const present = [];
   for (const [id, t] of Object.entries(TILES)) {
     const file = path.join(DIR, `${id}.webp`);
     if (!fs.existsSync(file)) { fails.push(`${id}: src/textures/${id}.webp is missing`); continue; }
+    present.push({ id, t, file, colour: !!t.colour });
+  }
+  const useFfmpeg = hasFfmpeg();
+  const decoded = useFfmpeg ? null : await decodeWithPlaywright(present);
+  for (const { id, t, file, colour } of present) {
     const bytes = fs.statSync(file).size; total += bytes;
-    const img = decode(file, !!t.colour);
+    const img = useFfmpeg ? decode(file, colour) : decoded[id];
     const row = { id, size: `${img.w}x${img.h}`, bytes, budget: t.budget };
     if (img.w !== t.w || img.h !== t.h) fails.push(`${id}: ${img.w}x${img.h}, should be ${t.w}x${t.h}`);
     if (bytes > t.budget) fails.push(`${id}: ${bytes} bytes, over its ${t.budget}-byte budget`);
@@ -131,8 +178,8 @@ function check() {
   return { rows, total, fails, warns };
 }
 
-function main() {
-  const r = check();
+async function main() {
+  const r = await check();
   if (process.argv.includes("--json")) { console.log(JSON.stringify(r, null, 2)); process.exit(r.fails.length ? 1 : 0); }
   console.log("tile       size      bytes   budget   L min / mean / max     seam x/y   worst contrast");
   for (const row of r.rows) {
@@ -145,5 +192,5 @@ function main() {
   console.log("Tile gate passed.");
 }
 
-if (require.main === module) main();
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
 module.exports = { check, seam, decode, TILES };
