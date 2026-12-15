@@ -724,7 +724,7 @@ async function makeQuizRoom(page) {
     await page.click("#btn-review"); await page.keyboard.press("Escape");
     await page.click("#btn-preview"); await page.frameLocator(".preview iframe").locator("#begin").waitFor();
     assert.deepEqual(outside, []);
-    assert.equal(await page.evaluate(async () => { await document.fonts.ready; return ["IM Fell English", "IM Fell English SC", "Special Elite"].every(f => document.fonts.check(`16px "${f}"`, "Abc")); }), true);
+    assert.equal(await page.evaluate(async () => { await document.fonts.ready; return ["Atkinson Hyperlegible", "Fraunces Soft"].every(f => document.fonts.check(`16px "${f}"`, "Abc")); }), true);
     await page.close();
   });
 

@@ -114,49 +114,49 @@ axe cannot work out contrast where text sits on a gradient or a texture, which i
 
 | Text | Before, 1440×900 | After, 1440×900 | After, 390×844 | High contrast |
 |---|---|---|---|---|
-| Story note | 5.1 | 14.8 | 14.8 | 21 |
-| Clue text | 3.5 | 14.8 | 14.8 | 21 |
-| Clue number | 3.0 | 6.4 | 6.4 | 21 |
+| Story note | 5.1 | 15.5 | 15.5 | 21 |
+| Clue text | 3.5 | 15.5 | 15.6 | 21 |
+| Clue number | 3.0 | 8.7 | 8.7 | 21 |
 | Book titles on the spines | 8.0 | 7.8 | 7.8 | 19.8 |
-| Code letters on the books | 6.4 | 15.7 | 15.7 | 16 |
-| Portrait name plate | 5.7 | 15.7 | 15.7 | 21 |
-| Portrait dates | 4.6 | 9.3 | 9.3 | 21 |
-| Portrait code | 3.8 | 15.7 | 15.7 | 21 |
-| Room title plate (painted sign) | 4.4 | 15.7 | 15.7 | 21 |
-| Section label on the wall | 4.4 | 14 | 10 | 21 |
-| Lock name on the padlock | 4.2 | 9.5 | 9.5 | 16 |
-| "Pull the shackle to try" | 2.6 | 9.5 | 9.5 | 16 |
-| Dial characters | 7.8 | 15.7 | 15.7 | 21 |
-| Typed code | 4.1 | 14.8 | 14.9 | 21 |
-| How-to line under the lock | (new) | 9.3 | 9.3 | 21 |
-| Code box label ("Type the whole code instead") | (new) | 14.8 | 14.8 | 21 |
+| Code letters on the books | 6.4 | 15.8 | 15.8 | 16 |
+| Portrait name plate | 5.7 | 9.1 | 9.1 | 21 |
+| Portrait dates | 4.6 | 9.1 | 9.1 | 21 |
+| Portrait code | 3.8 | 9.1 | 9.1 | 21 |
+| Room title plate (painted sign) | 4.4 | 15.8 | 15.4 | 21 |
+| Section label on the wall | 4.4 | 13.9 | 10.1 | 21 |
+| Lock name on the padlock | 4.2 | 9.1 | 9.1 | 16 |
+| "Pull the shackle to try" | 2.6 | 9.1 | 9.1 | 16 |
+| Dial characters | 7.8 | 15.8 | 15.8 | 21 |
+| Typed code | 4.1 | 15.6 | 15.6 | 21 |
+| How-to line under the lock | (new) | 8.3 | 8.3 | 21 |
+| Code box label ("Type the whole code instead") | (new) | 15.6 | 15.6 | 21 |
 | Result message | 7.7 | 14.8 | 14.8 | 21 |
 | Hint paper | (changed) | 14 | 14 | 21 |
-| Quiz question | 5.9 | 14.8 | 14.8 | 21 |
+| Quiz question | 5.9 | 15.6 | 15.6 | 21 |
 | Quiz choice | 5.1 | 14.7 | 14.8 | 21 |
-| Question number | 2.8 | 6.9 | 6.9 | 11.1 |
-| Counter words | 4.9 | 9.5 | 9.5 | 16 |
-| Timeline card | 4.9 | 14.8 | 14.8 | 21 |
-| Stamped date | 3.6 | 7 | 7 | 11.1 |
-| Slip text | (changed) | 14.8 | 14.8 | 21 |
-| Empty stamp box | 2.7 | 15.6 | 15.6 | 21 |
+| Question number | 2.8 | 8.9 | 8.9 | 11.1 |
+| Counter words | 4.9 | 9.1 | 9.1 | 16 |
+| Timeline card | 4.9 | 15.5 | 15.5 | 21 |
+| Stamped date | 3.6 | 9.3 | 9.3 | 11.1 |
+| Slip text | (changed) | 15.5 | 15.5 | 21 |
+| Empty stamp box | 2.7 | 16.1 | 16.1 | 21 |
 | Stamped box (the weakest text) | 2.6 | 10.1 | 10.1 | 16 |
-| Mirror question | (changed) | 9.1 | 12.6 | 21 |
-| Mirror option | 5.5 | 14.8 | 14.8 | 21 |
+| Mirror question | (changed) | 8.9 | 11.4 | 21 |
+| Mirror option | 5.5 | 15.5 | 15.5 | 21 |
 | Key ring: locked key's number | 4.1 | 8.7 | 8.7 | 10.8 |
-| Key ring: current key's number | 2.1 | 17.8 | 17.8 | 19.1 |
-| Certificate line | 5.8 | 14.8 | 14.8 | 21 |
-| Certificate small labels | 2.7 | 8.8 | 8.8 | 21 |
-| Exit password | 5.3 | 9.5 | 9.5 | 16 |
-| Print button | 2.9 | 9.5 | 9.5 | 16 |
-| Examine sheet text | 6.9 | 14.8 | 14.8 | 21 |
-| Notebook rows | (changed) | 14.8 | 14.8 | 21 |
+| Key ring: current key's number | 2.1 | 17.6 | 17.6 | 19.1 |
+| Certificate line | 5.8 | 15.6 | 15.5 | 21 |
+| Certificate small labels | 2.7 | 9.1 | 9.1 | 21 |
+| Exit password | 5.3 | 9.1 | 9.1 | 16 |
+| Print button | 2.9 | 9.1 | 9.1 | 16 |
+| Examine sheet text | 6.9 | 15.6 | 15.6 | 21 |
+| Notebook rows | (changed) | 15.6 | 15.5 | 21 |
 | Draft note | 4.5 | 13.9 | 13.9 | 21 |
-| Clock | 5.8 | 12.3 | 9.5 | 21 |
-| Listen button on a paper (Read aloud) | (new) | 7.1 | 6.3 | 21 |
-| Listen button on a question slip | (new) | 7.1 | 7.1 | 21 |
-| Listen button while reading ("Stop") | (new) | 7.4 | 7.4 | 21 |
-| Listen button on the wall (under the lock) | (new) | 16.4 | 16.4 | 21 |
+| Clock | 5.8 | 13.1 | 11 | 21 |
+| Listen button on a paper (Read aloud) | (new) | 9.3 | 8.3 | 21 |
+| Listen button on a question slip | (new) | 9.3 | 9.3 | 21 |
+| Listen button while reading ("Stop") | (new) | 9.7 | 9.7 | 21 |
+| Listen button on the wall (under the lock) | (new) | 15.6 | 15.6 | 21 |
 
 The "After" columns were measured again after the December 2026 repaint (flat storybook colours, the Fraunces display face): 94 text styles at 1440×900 and 390×844, none under AA, the lowest 6.1:1 (a short label), and every reading text 7.3:1 or more (the lowest are the book titles on the coloured spines, 7.8:1). The full table is printed by `node tests/a11y-game.js --report report.json`.
 
@@ -191,7 +191,7 @@ The darkest pixel is very strict here: a line box often touches a pin, a ruled l
 
 ### How it is built
 
-- **Structure.** One `h1` (the game's title), an `h2` for each screen, `h3` for parts of a room; `header` and `main` landmarks; a skip link. Lists are real lists. Decoration (door, lantern, frames, pins, the mirror) is hidden from assistive technology.
+- **Structure.** One `h1` (the game's title), an `h2` for each screen, `h3` for parts of a room; `header` and `main` landmarks; a skip link. Lists are real lists. Decoration (door, lantern, sconces, fanlight, chains, bookends, iron brackets, frames, pins, the cheval mirror stand and reflection, curtains, rod and sill) is hidden from assistive technology (`aria-hidden`) and hidden in High contrast and forced colours. Portraits are anonymous silhouettes by construction.
 - **Order.** Reading order, Tab order and the order of use match: story, objects, clues, lock, result, hints.
 - **Papers.** Stories, clues, hints and results are ordinary text on the page. A short heading button opens each one large in a dialog (labelled, modal, the room behind it inert, Esc closes, focus returns).
 - **Locks.** Each dial is a `spinbutton` named "Dial 2 of 5" with a value such as "E, 5 of 26". A labelled text box beside the lock takes the whole code. A few plain sentences under every lock say how to work it, naming the real button ("Check order", not "turn the handle"); a matching room's also say to take the clues in order.

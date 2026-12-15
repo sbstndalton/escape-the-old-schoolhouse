@@ -19,20 +19,17 @@
 </script>
 <style>
 /*__FONTS__*/
+/*__TOKENS__*/
 /* =====================================================================================
    The teachers' quick-start guide: one cream sheet on the dusk-blue schoolhouse wall on screen, one page in print.
    Printed: black on white, no chrome, one page on US Letter and on A4.
    ===================================================================================== */
 :root{
-  --bg:#1c283d; --ink:#161b26; --ink2:#3b4254; --accent:#1c4d46; --accent-hi:#123833; --rule:#c8beaa; --line:#161b26; --paper:#faf5ea; --mustard:#e4b653;
-  --f-r:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --f-d:"Fraunces Soft","Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --fi:#f6d884; --fo:#121722;
-  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --bg:#1c283d; --accent:var(--botanical); --accent-hi:#123833; --rule:#c8beaa;
 }
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--ink);-webkit-font-smoothing:antialiased;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23f5efe2' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M36 0 72 36 36 72 0 36Z'/%3E%3Ccircle cx='36' cy='36' r='2' fill='%23f5efe2' fill-opacity='.055' stroke='none'/%3E%3C/g%3E%3C/svg%3E") 0 0/4.5rem 4.5rem,var(--bg)}
+body{margin:0;min-height:100vh;font:400 1.0625rem/1.55 var(--f-r);overflow-wrap:break-word;color:var(--ink);-webkit-font-smoothing:antialiased;background:var(--wallp) 0 0/4.5rem 4.5rem,var(--bg)}
 h1,h2,h3{text-wrap:balance}
 p,dd{text-wrap:pretty}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

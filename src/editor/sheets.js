@@ -26,8 +26,8 @@ export function answerSheetHtml(){
     : `<p>Nothing flagged in what is written.</p>`) + `<h3>By hand</h3><ul class="notes">${A11Y_BY_HAND.map(x => `<li>${E(x)}</li>`).join("")}</ul></section>`;
   const fonts = document.getElementById("fonts")?.textContent || "";
   const hc = contrastOn(), big = readableOn();
-  const READ = big ? `"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue","DejaVu Sans",Arial,sans-serif` : `Georgia,"Iowan Old Style","Palatino Linotype","Book Antiqua","DejaVu Serif","Times New Roman",serif`;
-  const HEAD = big ? READ : `"IM Fell English",Georgia,serif`, CAPS = big ? READ : `"IM Fell English SC",Georgia,serif`;
+  const READ = `"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue","DejaVu Sans",Arial,sans-serif`;
+  const HEAD = big ? READ : `"Fraunces Soft",Georgia,serif`, CAPS = READ;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Answer sheet: ${E(S.cfg.meta.title)}</title><style>${fonts}</style><style>
     html{color-scheme:light}
     body{font-family:${READ};max-width:44rem;margin:2rem auto 3rem;padding:0 1.5rem;color:${hc ? "#000" : "#1b140d"};background:${hc ? "#fff" : "#f4ecd8"};line-height:${big ? 1.7 : 1.6};font-size:${big ? "1.15rem" : "1.02rem"}${big ? ";letter-spacing:.02em;word-spacing:.06em" : ""}}

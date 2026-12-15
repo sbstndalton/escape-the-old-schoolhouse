@@ -18,8 +18,11 @@ const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
 const jsLiteral = v => JSON.stringify(v).replace(/</g, "\\u003c").split(LS).join("\\u2028").split(PS).join("\\u2029");
 
 const shared = read("src/shared.js");
+const tokens = read("src/tokens.css");
 const gameSrc = read("src/game.html");
-const gameTemplate = gameSrc.replace("/*__SHARED__*/", () => shared);
+const gameTemplate = gameSrc
+  .replace("/*__TOKENS__*/", () => tokens)
+  .replace("/*__SHARED__*/", () => shared);
 const content = JSON.parse(read("content/foundations-of-education.json"));
 
 const errors = ER.validate(content);
@@ -40,21 +43,25 @@ function editorBundle(){
   let js = once(once(out, '"__GAME_TEMPLATE__"', jsLiteral(gameTemplate)), '"__DEFAULT_CONFIG__"', jsLiteral(content));
   return js.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 }
-const EDITOR_NOTE = "/* The editor bundles React and React DOM (MIT License, Copyright (c) Meta Platforms, Inc. and affiliates; their notices are at the end of this script) and ui-sdk (@ui-sdk/react and @ui-sdk/core, Copyright 2026 Vercel, Inc., Apache License 2.0). */\n";
-const editor = read("src/editor/index.html")
-  .replace("/*__EDITOR_CSS__*/", () => read("src/editor/editor.css"))
-  .replace("/*__EDITOR_JS__*/", () => EDITOR_NOTE + editorBundle());
-
-// The front page and the statement use the game's own embedded fonts (the reading face and the display face).
+// The front page, editor, guide and statement share the game's own embedded fonts (reading + display).
 const fontFaces = families => gameSrc.split("\n").filter(l => l.startsWith("@font-face") && families.some(f => l.includes(`font-family:"${f}"`))).join("\n");
 const FONT_NOTE = "/* Embedded fonts (no internet needed). Atkinson Hyperlegible: Copyright 2020 Braille Institute of America, Inc., SIL Open Font License 1.1."
   + " Fraunces (as \"Fraunces Soft\", a Latin subset fixed at its soft setting): Copyright 2020 The Fraunces Project Authors, SIL Open Font License 1.1 (its digits are left out on purpose). */\n";
+const EDITOR_NOTE = "/* The editor bundles React and React DOM (MIT License, Copyright (c) Meta Platforms, Inc. and affiliates; their notices are at the end of this script) and ui-sdk (@ui-sdk/react and @ui-sdk/core, Copyright 2026 Vercel, Inc., Apache License 2.0). */\n";
+const editor = read("src/editor/index.html")
+  .replace("/*__TOKENS__*/", () => tokens)
+  .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
+  .replace("/*__EDITOR_CSS__*/", () => read("src/editor/editor.css"))
+  .replace("/*__EDITOR_JS__*/", () => EDITOR_NOTE + editorBundle());
+
 const front = read("src/front.html")
+  .replace("/*__TOKENS__*/", () => tokens)
   .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
   .replace("/*__SHARED__*/", () => shared);
 
 // The quick-start guide carries the site's address as text and as a QR code, so a printed copy leads back.
 const guide = read("src/guide.html")
+  .replace("/*__TOKENS__*/", () => tokens)
   .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
   .replace("<!--__SITE__-->", () => ER.esc(ER.SITE))
   .replace("<!--__QR__-->", () => ER.qrSvg(ER.SITE, { label: "QR code of the site's address, " + ER.SITE }));
@@ -110,6 +117,7 @@ function markdown(md){
   return out.join("\n");
 }
 const statement = read("src/statement.html")
+  .replace("/*__TOKENS__*/", () => tokens)
   .replace("/*__FONTS__*/", () => FONT_NOTE + fontFaces(["Atkinson Hyperlegible", "Fraunces Soft"]))
   .replace("<!--__STATEMENT__-->", () => markdown(read("ACCESSIBILITY.md")));
 

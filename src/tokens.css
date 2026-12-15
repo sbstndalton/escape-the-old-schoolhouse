@@ -1,0 +1,82 @@
+/* =====================================================================================
+   Shared Collegiate Archival Design Tokens (injected into all pages by scripts/build.js)
+   Single source of truth for palette, strokes, shadows, hanging wire, and SVG textures.
+   Flat 2D only (no CSS 3D), zero external requests, WCAG AAA/AA verified contrast.
+   ===================================================================================== */
+:root{
+  /* Core archival palette (6-colour editorial board) */
+  --night:#151b28;
+  --ink:#161b26;
+  --ink-soft:#3b4254;
+  --ink2:#3b4254;
+  --line:#161b26;
+
+  --parch:#f5efe2;
+  --parch2:rgba(245,239,226,.88);
+  --cream:#faf5ea;
+  --cream2:#efe7d4;
+  --paper:#faf5ea;
+
+  --mustard:#e4b653;
+  --mustard-hi:#f1ce7a;
+  --mustard-lo:#b88829;
+  --plate:#e4b653;
+  --brassy:#e4b653;
+
+  --oxblood:#7e282b;
+  --apple:#962f33;
+  --apple-lo:#7e282b;
+  --red:#7e282b;
+  --redink:#802226;
+
+  --botanical:#1c4d46;
+  --chalk:#1c4d46;
+  --teal:#236b61;
+  --teal-lo:#1c4d46;
+  --tealink:#144d46;
+  --sky:#283852;
+  --plum:#482742;
+  --blueink:#223b6e;
+
+  /* Architectural geometry & lighting */
+  --stroke:2px;
+  --pop:.2rem .25rem 0 rgba(10,13,22,.55),0 6px 18px rgba(6,9,18,.3);
+  --pop-s:.12rem .15rem 0 rgba(10,13,22,.5);
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+
+  /* Shared typography & focus ring */
+  --f-r:"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --f-d:"Fraunces Soft","Atkinson Hyperlegible",Georgia,serif;
+  --f-ty:"Special Elite","Courier New",Courier,monospace;
+  --f-t:var(--f-r);
+  --fi:#f6d884;
+  --fo:#121722;
+
+  /* Upright "^" picture-hanging wire SVG (replaces gradient diagonals; lands at 16% & 84% of frame top) */
+  --wire:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M16 20 50 1.5 84 20' fill='none' stroke='%23cdbf9c' stroke-width='1.5' vector-effect='non-scaling-stroke' stroke-linecap='round'/%3E%3C/svg%3E");
+
+  /* Resolution-independent SVG procedural textures (<=3% brightness variation under reading text) */
+  --pgrain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .24 0 0 0 0 .14 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --tx-paper:var(--pgrain);
+  --tx-wood:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014 .32' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .04 0 0 0 0 .02 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  --tx-wall:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23f5efe2' stroke-opacity='.05' stroke-width='1'%3E%3Cpath d='M36 0 72 36 36 72 0 36Z'/%3E%3Ccircle cx='36' cy='36' r='1.8' fill='%23f5efe2' fill-opacity='.05' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --wallp:var(--tx-wall);
+}
+html[data-contrast=more]{
+  --pgrain:none;
+  --tx-paper:none;
+  --tx-wood:none;
+  --tx-wall:none;
+  --wallp:none;
+  --wire:none;
+}
+@media (forced-colors:active){
+  :root{
+    --pgrain:none;
+    --tx-paper:none;
+    --tx-wood:none;
+    --tx-wall:none;
+    --wallp:none;
+    --wire:none;
+  }
+}
