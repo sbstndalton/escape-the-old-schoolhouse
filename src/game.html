@@ -750,6 +750,27 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 .page::-webkit-scrollbar-thumb,.sheet::-webkit-scrollbar-thumb{background:rgba(154,111,31,.65);border-radius:99px;border:2px solid transparent;background-clip:content-box}
 .page::-webkit-scrollbar-thumb:hover,.sheet::-webkit-scrollbar-thumb:hover{background:rgba(126,86,18,.88);background-clip:content-box}
 .sheet{scrollbar-width:thin;scrollbar-color:rgba(154,111,31,.72) transparent}
+/* Wide desktop: open the Notebook as a real two-page composition-book spread so settings + How to play fit with zero scrolling */
+@media (min-width:58em){
+  html:not([data-readable=on]) .book{width:min(56rem,95vw);padding-top:.85rem}
+  html:not([data-readable=on]) .page{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);grid-template-rows:auto auto 1fr;column-gap:2.5rem;align-content:start;padding:1rem 1.35rem 1rem 1.55rem;
+    background:linear-gradient(90deg,transparent calc(52.5% - 1.1rem),rgba(22,27,38,.09) calc(52.5% - .25rem),rgba(22,27,38,.22) 52.5%,rgba(22,27,38,.07) calc(52.5% + .35rem),transparent calc(52.5% + 1.1rem)),
+      linear-gradient(90deg,transparent 1.05rem,rgba(214,60,46,.52) 1.05rem 1.15rem,transparent 1.15rem),
+      repeating-linear-gradient(180deg,transparent 0 1.85rem,rgba(36,64,138,.16) 1.85rem 1.93rem),var(--pgrain),var(--cream)}
+  html:not([data-readable=on]) .page h2{grid-column:1;grid-row:1;font-size:1.5rem;margin-bottom:.15rem}
+  html:not([data-readable=on]) .page .stat{grid-column:1;grid-row:2;font-size:.92rem;margin-bottom:.42rem}
+  html:not([data-readable=on]) .page > ul:not(.tips){grid-column:1;grid-row:3}
+  html:not([data-readable=on]) .page .howh{grid-column:2;grid-row:1;margin:.2rem 0 .25rem;align-self:end}
+  html:not([data-readable=on]) .page ul.tips{grid-column:2;grid-row:2 / 4;font-size:.92rem;line-height:1.42}
+  html:not([data-readable=on]) .page ul.tips li{margin-bottom:.32rem}
+  html:not([data-readable=on]) .page li button{min-height:2.75rem;padding:.34rem .35rem;font-size:.98rem}
+  html:not([data-readable=on]) .page li:has(#restart){margin-top:.32rem;padding-top:.22rem}
+  html:not([data-readable=on]) .page .why{margin:0 0 .38rem 2.05rem;font-size:.86rem;line-height:1.35}
+  html:not([data-readable=on])[data-contrast=more] .page{background:#fffdf6}
+  html:not([data-readable=on])[data-contrast=more] .page .howh{border-bottom:2px solid #000;padding-bottom:.25rem}
+  html:not([data-readable=on])[data-contrast=more] .page li button{margin:.16rem 0;padding:.3rem .42rem}
+  html:not([data-readable=on])[data-contrast=more] .page ul.tips{border-left:2px solid #000;padding-left:1.65rem}
+}
 .page::after{content:"";position:absolute;top:0;right:1.4rem;width:1rem;height:2.3rem;pointer-events:none;
   background:var(--apple);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
 .page h2{margin:0 0 .32rem;font:800 1.7rem/1.15 var(--f-d);letter-spacing:.005em;color:var(--redink)}

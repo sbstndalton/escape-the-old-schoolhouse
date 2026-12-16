@@ -252,24 +252,48 @@
   [data-fit=wide][data-screen=room] #stage{padding-top:.55rem;gap:.6rem clamp(2rem,3.2vw,3.4rem)}
 }
 
-/* Extra-compact laptop screens (720p / 768p: max-height <= 49em) — keep book titles unclipped */
-@media (max-height:49em){
-  [data-fit=wide] #hud{min-height:3.55rem;padding-top:.16rem}
-  [data-fit=wide] #doors{min-height:3.5rem;padding-top:.85rem}
-  [data-fit=wide][data-screen=room] .head > .story{padding:.34rem .78rem .32rem;font-size:.9rem;line-height:1.34}
-  [data-fit=wide] .obj{gap:.24rem}
+/* Compact laptop / medium-height desktop screens (720p, 768p, 820p: max-height <= 53em) — zero vertical scroll */
+@media (max-height:53em){
+  [data-fit=wide] #hud{min-height:3.25rem;padding-top:.12rem;padding-bottom:0}
+  [data-fit=wide] #doors{min-height:3.25rem;padding:.68rem .3rem .1rem 1.4rem}
+  [data-fit=wide] #sound-toggle,[data-fit=wide] #fs-toggle{margin-top:.25rem}
+  [data-fit=wide] #watch svg{width:2.55rem}
+  [data-fit=wide] .wl,[data-fit=wide] #timer{font-size:.82rem;line-height:1.1}
+  [data-fit=wide] #draft{margin-top:.22rem;padding:.24rem .55rem .22rem;font-size:.84rem;line-height:1.3}
+  [data-screen=room][data-fit=wide] #stage{gap:.22rem clamp(1.3rem,2.4vw,2.6rem);padding-top:.04rem;padding-bottom:.32rem}
+  [data-fit=wide] .head{gap:.26rem .9rem}
+  [data-fit=wide] h2.bplate{padding:.2rem .9rem .18rem;font-size:1.14rem}
+  [data-fit=wide][data-screen=room] .head > .story{padding:.28rem .72rem .26rem;font-size:.86rem;line-height:1.3}
+  [data-fit=wide] .story .go{margin-top:.08rem;font-size:.84rem}
+  [data-fit=wide] .obj{gap:.2rem}
+  [data-fit=wide] .subhint{font-size:.85rem;line-height:1.25}
+  [data-fit=wide] .cap{font-size:.86rem}
   [data-fit=wide] .obj > .obs-win{display:none}
   [data-fit=wide][data-type=sorting]{--wsil:none}
-  [data-fit=wide] .vol{min-width:clamp(2.85rem,4.1vw,3.6rem);min-height:6.2rem}
-  [data-fit=wide] .vol .title{max-height:none;font-size:.88rem}
-  [data-fit=wide] .clues{grid-template-columns:repeat(auto-fit,minmax(min(9.5rem,100%),1fr));gap:.38rem .44rem}
-  [data-fit=wide] .icard{min-height:3.2rem;padding:.34rem .48rem}
-  [data-fit=wide] .icard .p{font-size:.86rem;line-height:1.3}
-  [data-fit=wide] .gallery{grid-template-columns:repeat(auto-fit,minmax(min(6rem,100%),1fr));max-width:none;gap:.45rem .38rem;padding-top:.45rem}
-  [data-fit=wide] .rail{max-width:none;margin-bottom:-.55rem}
-  [data-fit=wide] .gilt{aspect-ratio:5/6;padding:calc(.28rem + 3px)}
-  [data-fit=wide] .pname{padding:.18rem .56rem .16rem}
+  [data-fit=wide] .case > .cornice{height:.62rem}
+  [data-fit=wide] .case > .plinth{height:.46rem}
+  [data-fit=wide] .case > .shelf{padding:.14rem .24rem 0}
+  [data-fit=wide] .shelf > li{padding:.16rem .04rem .56rem}
+  [data-fit=wide] .vol{min-width:clamp(2.85rem,4.1vw,3.6rem);min-height:5.5rem;padding:.2rem .16rem .22rem;gap:.12rem}
+  [data-fit=wide] .vol .band{flex:0 0 .28rem}
+  [data-fit=wide] .vol .letter{min-width:1.42rem;padding:.03rem .12rem}
+  [data-fit=wide] .vol .letter b{font-size:.92rem}
+  [data-fit=wide] .vol .title{max-height:8.7rem;font-size:.84rem;line-height:1.12}
+  [data-fit=wide] .clues{grid-template-columns:repeat(auto-fit,minmax(min(9.5rem,100%),1fr));gap:.32rem .4rem;padding:.06rem .08rem 0}
+  [data-fit=wide] .icard{min-height:2.9rem;padding:.26rem .46rem .34rem}
+  [data-fit=wide] .icard .no{font-size:.85rem;margin-bottom:.06rem}
+  [data-fit=wide] .icard .p{font-size:.83rem;line-height:1.26}
+  [data-fit=wide] .icard .listen{margin-top:.22rem}
+  [data-fit=wide] .gallery{grid-template-columns:repeat(auto-fit,minmax(min(6rem,100%),1fr));max-width:none;gap:.38rem .36rem;padding:.38rem .1rem .04rem}
+  [data-fit=wide] .rail{max-width:none;height:.44rem;margin-bottom:-.48rem}
+  [data-fit=wide] .portrait > button{gap:.22rem}
+  [data-fit=wide] .gilt{aspect-ratio:6/7;padding:calc(.24rem + 2.5px)}
+  [data-fit=wide] .sitter i{bottom:calc(-.68rem - 1px);padding:.03rem .22rem;font-size:.8rem}
+  [data-fit=wide] .pname{padding:.16rem .48rem .14rem}
   [data-fit=wide] .pname .ico{display:none}
+  [data-fit=wide] .pname strong{font-size:.83rem;line-height:1.12}
+  [data-fit=wide] .pname .yrs{font-size:.8rem;line-height:1.08}
+  [data-fit=wide] .plate{font-size:.82rem;padding-top:calc(.08rem + 1px)}
   [data-fit=wide][data-screen=title] #stage{gap:.38rem clamp(1.4rem,2.6vw,2.6rem);padding-top:.08rem;padding-bottom:.4rem}
   [data-fit=wide] .placard{font-size:clamp(1.38rem,2.7vh,1.75rem);padding:.42rem 1.15rem .38rem}
   [data-fit=wide] .deskrow{padding-bottom:1.15rem;gap:.6rem}
@@ -278,19 +302,54 @@
   [data-fit=wide] .rules{padding:.52rem .72rem;font-size:.88rem;line-height:1.34}
   [data-fit=wide] .ledger{padding:.54rem .8rem .58rem 1.75rem}
   [data-fit=wide] .dlock .hasp{display:none}
-  [data-fit=wide] .shackle{margin-bottom:-1.05rem}
-  [data-fit=wide] .lbody{padding:.44rem .66rem .5rem;gap:.18rem}
-  [data-fit=wide] .dlock .tag{padding:calc(.85rem + 1.38rem) .78rem .32rem}
-  [data-fit=wide] .how{padding:.24rem .68rem .26rem;font-size:.86rem;line-height:1.3}
-  [data-fit=wide] .unlock-island{padding:.52rem .72rem .58rem;gap:.3rem}
-  [data-fit=wide] .unlock-island > .icrest{width:5.4rem}
-  [data-fit=wide] .unlock-island > .quip .crumb{width:2.7rem;height:2.7rem}
-  [data-fit=wide] .cert{padding:.85rem 1.15rem .95rem}
-  [data-fit=wide] .cert .facts{margin:.35rem 0;padding:.32rem 0;font-size:.86rem}
-  [data-fit=wide] .cert .code.pass{padding:.24rem .85rem;font-size:1.2rem}
-  [data-fit=wide] .certcol{gap:.5rem}
-  [data-fit=wide] .passport,[data-fit=wide] .minute{padding:.42rem .65rem .46rem}
-  [data-fit=wide] .minute textarea{min-height:2.4rem}
+  [data-fit=wide] .mech{gap:.22rem;padding-bottom:.1rem}
+  [data-fit=wide] .mech > .listen{margin-top:-.06rem}
+  [data-fit=wide] .dial > .prev,[data-fit=wide] .dial > .next{height:calc(var(--dw)*.26)}
+  [data-fit=wide] .dial .dwin{height:calc(var(--dw)*.82)}
+  [data-fit=wide] .shackle{width:5.4rem;margin-bottom:-1.3rem}
+  [data-fit=wide] .lbody{padding:.34rem .56rem .38rem;gap:.12rem}
+  [data-fit=wide] .lbody .lname{padding:.18rem .68rem .16rem;font-size:.94rem}
+  [data-fit=wide] .lbody .pull{padding:.1rem .5rem;font-size:.82rem}
+  [data-fit=wide] .dlock .tag{margin-top:-.26rem;padding:calc(1rem + 1.18rem) .7rem .18rem}
+  [data-fit=wide] .how{margin-top:.14rem;padding:.18rem .6rem .2rem;font-size:.82rem;line-height:1.24}
+  [data-fit=wide] .vol{min-height:5rem}
+  [data-fit=wide] .vol .title{max-height:8.1rem;font-size:.83rem;line-height:1.1}
+  [data-fit=wide] .icard{padding:.22rem .42rem .26rem}
+  [data-fit=wide] .icard .p{font-size:.81rem;line-height:1.22}
+  [data-fit=wide] .icard .listen{margin-top:.14rem}
+  [data-fit=wide] .unlock-island{padding:.34rem .54rem .38rem;gap:.16rem}
+  [data-fit=wide] .unlock-island > .icrest{display:none}
+  [data-fit=wide] .unlock-island > .msg{padding:.28rem .6rem;font-size:.86rem}
+  [data-fit=wide] .unlock-island > .onward{padding:.38rem .75rem;font-size:.92rem}
+  [data-fit=wide] .unlock-island > .quip .crumb{width:2.1rem;height:2.1rem}
+  [data-fit=wide] .unlock-island > .quip p{padding:.24rem .48rem;font-size:.82rem;line-height:1.24}
+  [data-fit=wide] .unlock-island > .debrief{padding:.3rem .5rem .34rem}
+  [data-fit=wide] .unlock-island > .debrief h3{font-size:.88rem;margin-bottom:.12rem}
+  [data-fit=wide] .unlock-island > .debrief ul{gap:.1rem}
+  [data-fit=wide] .unlock-island > .debrief li{font-size:.81rem;line-height:1.22}
+  [data-fit=wide] .unlock-island > .debrief .why{margin-top:.14rem;padding-top:calc(.14rem + 3px);font-size:.81rem;line-height:1.24}
+  [data-fit=wide] .unlock-island > .debrief .listen{margin-top:.14rem}
+  [data-fit=wide][data-screen=end] #stage{gap:.32rem clamp(1.2rem,2.2vw,2rem);padding-top:.06rem;padding-bottom:.35rem}
+  [data-fit=wide] .dawn{height:min(22rem,calc(100vh - 6.5rem));min-height:12rem}
+  [data-fit=wide] .endrow{gap:.7rem}
+  [data-fit=wide] .cert{padding:.68rem 1rem .74rem}
+  [data-fit=wide] .cert .name{margin:.12rem 0 .1rem;font-size:1.52rem}
+  [data-fit=wide] .cert .line{font-size:.88rem;line-height:1.32}
+  [data-fit=wide] .cert .facts{margin:.28rem 0;padding:.24rem 0;font-size:.84rem}
+  [data-fit=wide] .cert .code{margin:.1rem 0 .3rem}
+  [data-fit=wide] .cert .code.pass{padding:.2rem .8rem;font-size:1.15rem}
+  [data-fit=wide] .seal{width:4.1rem;height:4.1rem;right:.85rem;bottom:.85rem;font-size:.82rem}
+  [data-fit=wide] .certcol{gap:.38rem}
+  [data-fit=wide] .certcol .extras{gap:.45rem}
+  [data-fit=wide] .passport,[data-fit=wide] .minute{padding:.34rem .58rem .38rem}
+  [data-fit=wide] .passport li{font-size:.84rem;line-height:1.28}
+  [data-fit=wide] .passport .ring{width:1.65rem;height:1.65rem}
+  [data-fit=wide] .minute label{font-size:.84rem;line-height:1.28;margin-bottom:.18rem}
+  [data-fit=wide] .minute textarea{min-height:2.1rem;padding:.28rem .45rem;font-size:.86rem}
+  [data-fit=wide] .minute .sub{font-size:.82rem;margin-top:.16rem}
+  [data-fit=wide] .side{gap:.45rem}
+  [data-fit=wide] .result{padding:.52rem .72rem;font-size:.86rem;line-height:1.34}
+  [data-fit=wide] .note{padding:.38rem .6rem;font-size:.85rem;line-height:1.32}
 }
 
 /* ---------- 5. Reduced motion: zero animation/transition, crisp instant spatial swap ---------- */
