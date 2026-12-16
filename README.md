@@ -146,9 +146,9 @@ Both the student game and the teacher maker are designed from the ground up to m
 
   ![The first-visit accessibility dialog, "Before you start: make it easier to use?", presenting six large labelled toggle switches—Readable text, High contrast, Motion, Sound, Listen buttons (read aloud), and Hide the clock—with plain one-line explanations, a note confirming screen readers and keyboards work out of the box, and "Continue" / "Continue without changes" buttons.](docs/images/first-visit.webp)
 
-- **Intentional High Contrast.** Switches to crisp solid `#000`/`#fff` surfaces and high-visibility `#f6dfa0` gold framing with all textures, background silhouettes, and lamplight removed—keeping every control clearly delineated without cluttered nested boxes.
+- **Intentional High Contrast.** Preserves each room's deep collegiate palette, jewel-toned book spines, illustrated entry doors, cheval mirror, and dawn window—while stripping noisy textures, wallpaper patterns, grain, and lamplight glare and elevating every surface to crisp 12:1–19:1 contrast with unified brass and ink borders.
 
-  ![Room 1 (The Library) in High Contrast mode: pure black background, crisp gold frames around the bookshelf and combination padlock, high-contrast white clue cards with black borders, aligned Listen buttons, and zero background textures or decoration.](docs/images/game-high-contrast.webp)
+  ![Room 1 (The Library) in High Contrast mode: deep pine room wall, walnut-and-brass bookcase holding jewel-toned leather books with crisp gold fillets, warm cream clue cards with oxblood top bars and aligned Listen buttons, and a painted oxblood exit door with a bright brass combination padlock.](docs/images/game-high-contrast.webp)
 
 - **Built-in Read Aloud (`Listen` buttons).** Every story note, clue card, question slip, lock instruction, recap, and reflection card carries a **Listen** button powered by your device's built-in speech voices—nothing is ever sent online.
 - **Readable text.** Switches to **Atkinson Hyperlegible** (bundled offline) with expanded line height, word spacing, and zero tilted surfaces.

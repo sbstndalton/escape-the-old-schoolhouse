@@ -250,14 +250,14 @@
 [data-screen=end] .wclock{display:none}
 
 /* ---------- High contrast: none of the furniture, and the plain looks back ---------- */
-[data-contrast=more] :is(.rules .wax,.case > .case-side,.shelf>li>.board,.rail,.obj>.ledge,.obj>.obs-win,.desk>.blotter,.mech>.tins,.mirror>.crest,.cert>.guilloche){display:none!important}
+[data-contrast=more] :is(.rules .wax,.case > .case-side,.shelf>li>.board,.obj>.ledge,.obj>.obs-win,.desk>.blotter,.mech>.tins,.cert>.guilloche){display:none!important}
 /* (:is() takes no pseudo-elements, so these are listed one by one) */
 [data-contrast=more] .portrait .pname::before,[data-contrast=more] .portrait::before,[data-contrast=more] .desk::after,[data-contrast=more] .cheval .post::after,[data-contrast=more] .cheval .foot::after{display:none!important}
-[data-contrast=more] .leaf:first-child{box-shadow:inset 0 0 0 2px #fff}
-[data-contrast=more] .glass{box-shadow:inset 0 0 0 2.5px var(--line)}
-[data-contrast=more] #order::before{background:var(--apple);box-shadow:0 0 0 1px var(--line)}
-[data-contrast=more] #mf .qcard legend{background:none;box-shadow:none;padding:0}
-[data-contrast=more] .dawn .sky{border-color:#fff}
+[data-contrast=more] .leaf:first-child{box-shadow:inset 0 0 0 2px #000}
+[data-contrast=more] .glass{box-shadow:inset 0 0 0 2.5px #000}
+[data-contrast=more] #order::before{background:#d9382e;box-shadow:0 0 0 1.5px #000}
+[data-contrast=more] #mf .qcard legend{background:#0a1226;border:2px solid #ffd966;border-radius:.35rem;padding:.55rem .9rem;box-shadow:none}
+[data-contrast=more] .dawn .sky{border-color:#fffdf6}
 
 /* ---------- Forced colours: the same pieces go ---------- */
 @media (forced-colors:active){

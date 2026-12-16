@@ -71,7 +71,8 @@ h1 em{font-style:normal;color:var(--mustard-hi)}
   .hero-mat{display:block;padding:.32rem;background:var(--cream);border:1.5px solid var(--line);border-radius:.16rem}
   .hero{display:block;width:100%;height:auto;border:1.5px solid var(--line);border-radius:.1rem}
 }
-html[data-contrast=more] .hero-frame{display:none}
+html[data-contrast=more] .hero-frame{background:#ffd966;border:3px solid #000;box-shadow:3px 4px 0 #000}
+html[data-contrast=more] .hero-mat{background:#fffdf6;border:2px solid #000}
 @media (forced-colors:active){.hero{forced-color-adjust:none}}
 
 /* ---------- the two panelled archive doors ---------- */
@@ -180,34 +181,35 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r)}
 html[data-readable=on] body{line-height:1.7;word-spacing:.06em;letter-spacing:.01em}
 html[data-readable=on] .placard,html[data-readable=on] .door h2{font-family:var(--f-r);letter-spacing:.02em;font-weight:700}
 
-/* ---------- High contrast: solid colours, no textures or light, real borders ---------- */
+/* ---------- High contrast: Apple Increase Contrast × Collegiate Archival Edition ---------- */
 /*__SCENE_FRONT__*/
-html[data-contrast=more],html[data-contrast=more] body{background:#000000;color:#ffffff}
-html[data-contrast=more] header{grid-template-columns:minmax(0,1fr)}
-html[data-contrast=more] h1{max-width:none}
-html[data-contrast=more] .intro{max-width:54rem}
-html[data-contrast=more] h1,html[data-contrast=more] .intro,html[data-contrast=more] .tagline,html[data-contrast=more] footer{color:#ffffff}
-html[data-contrast=more] .door{background:#000000;border:3px solid #f6dfa0;box-shadow:none}
+html[data-contrast=more],html[data-contrast=more] body{background:#081226;color:#ffffff}
+html[data-contrast=more] h1,html[data-contrast=more] .intro,html[data-contrast=more] footer{color:#ffffff}
+html[data-contrast=more] .tagline{color:#ffd966}
+html[data-contrast=more] .door{background:#470d12;border:3px solid #ffd966;box-shadow:inset 0 0 0 5px rgba(0,0,0,.32),3px 4px 0 #000}
+html[data-contrast=more] #teacher.door{background:#0a3225}
 html[data-contrast=more] .door .knob,html[data-contrast=more] .door h2::before,html[data-contrast=more] .door h2::after,html[data-contrast=more] .placard::before,html[data-contrast=more] .placard::after{display:none}
-html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:2px solid #ffffff;box-shadow:none}
+html[data-contrast=more] .sheet{background:#fffdf6;color:#000000;border:2.5px solid #000000;border-top:5px solid #7a0f08;box-shadow:2px 3px 0 #000}
+html[data-contrast=more] #teacher .sheet{border-top-color:#093c35}
 html[data-contrast=more] .alt{color:#000000;text-decoration-color:#000000}
-html[data-contrast=more] .sheet h3,html[data-contrast=more] .or{border-top:2px solid #000000;box-shadow:none}
-html[data-contrast=more] footer{border-top:2px solid #ffffff;box-shadow:none}
+html[data-contrast=more] .sheet h3,html[data-contrast=more] .or{border-top:2.5px solid #000000;box-shadow:none}
+html[data-contrast=more] footer{border-top:2px solid #ffd966;box-shadow:none}
 html[data-contrast=more] .sheet .lead,html[data-contrast=more] .small,html[data-contrast=more] .fhint,html[data-contrast=more] .how span{color:#000000}
-html[data-contrast=more] .placard,html[data-contrast=more] .door h2,html[data-contrast=more] .btn,html[data-contrast=more] #play-sample.btn{background:#ffffff;color:#000000;border:3px solid #000000;box-shadow:none;text-shadow:none}
-html[data-contrast=more] .door h2,html[data-contrast=more] .placard{border-color:#ffffff}
+html[data-contrast=more] .placard{background:#7a0f08;color:#ffffff;border:2.5px solid #ffd966;box-shadow:2px 3px 0 #000;text-shadow:none}
+html[data-contrast=more] .door h2,html[data-contrast=more] .btn{background:#ffd966;color:#000000;border:2.5px solid #000000;box-shadow:2px 3px 0 #000;text-shadow:none}
+html[data-contrast=more] #play-sample.btn{background:#fffdf6;color:#000000;border:2.5px solid #000000;box-shadow:2px 3px 0 #000}
 html[data-contrast=more] .how li{border-top:2px solid #000000}
 html[data-contrast=more] .how li:first-child{border-top:0}
 html[data-contrast=more] .how svg,html[data-contrast=more] .how svg *{stroke:#000000!important}
-html[data-contrast=more] .how svg .hf{fill:#ffffff!important}
-html[data-contrast=more] .switch{background:#000000;color:#ffffff;border-color:#ffffff}
-html[data-contrast=more] .switch[aria-checked=true]{background:#ffffff;color:#000000}
+html[data-contrast=more] .how svg .hf{fill:#ffd966!important}
+html[data-contrast=more] .switch{background:#081226;color:#ffffff;border:2px solid #ffd966}
+html[data-contrast=more] .switch[aria-checked=true]{background:#ffd966;color:#000000;border-color:#000000}
 html[data-contrast=more] .lamp{visibility:hidden;animation:none!important}
 html[data-contrast=more] .placard,html[data-contrast=more] .door h2{transform:none}
-html[data-contrast=more] h1 em{color:#ffffff}
-html[data-contrast=more] input[type=text]{background:#ffffff;color:#000000;border-color:#000000}
-html[data-contrast=more] .err{color:#8b0000;background:#ffffff;border:2px solid #8b0000}
-html[data-contrast=more] .skip{background:#ffffff;color:#000000;border:3px solid #000000}
+html[data-contrast=more] h1 em{color:#ffd966}
+html[data-contrast=more] input[type=text]{background:#fffdf6;color:#000000;border:2.5px solid #000000}
+html[data-contrast=more] .err{color:#7a0f08;background:#fffdf6;border:2.5px solid #7a0f08}
+html[data-contrast=more] .skip{background:#ffd966;color:#000000;border:3px solid #000000}
 html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shadow:0 0 0 3px #ffffff,0 0 0 9px #000000!important}
 html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;box-shadow:0 0 0 3px #000000,0 0 0 9px #ffffff!important}
 

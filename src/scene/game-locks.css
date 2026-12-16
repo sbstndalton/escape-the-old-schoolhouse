@@ -137,17 +137,17 @@
 
 /* ---------- High contrast: plain shapes and real borders only ---------- */
 [data-contrast=more] :is(.dlock .hasp,.lbody > .filigree,.dial > .prev,.dial > .next),[data-contrast=more] .dial .nub::before,[data-contrast=more] .dlock .tag::after,[data-contrast=more] .klock-clipboard::before{display:none}
-[data-contrast=more] .dlock .tag{margin-top:.55rem;padding:.55rem 1.2rem .6rem}
-[data-contrast=more] .dlock .dials{background:#000;box-shadow:none}
+[data-contrast=more] .dlock .tag{margin-top:.55rem;padding:.55rem 1.2rem .6rem;border:2.5px solid #ffd966;border-radius:.38rem;box-shadow:2px 3px 0 #000}
+[data-contrast=more] .dlock .dials{background:#08101f;box-shadow:none}
 [data-contrast=more] .dial .dwin{box-shadow:none}
-[data-contrast=more] .lbody .lname,[data-contrast=more] .lbody .pull{background:#f6dfa0;color:#000;box-shadow:none}
+[data-contrast=more] .lbody .lname,[data-contrast=more] .lbody .pull{background:#ffd966;color:#000;box-shadow:none}
 [data-contrast=more] .lbody .lname{border:2px solid #000}
-[data-contrast=more] .klock-clipboard{background:#000;border:2px solid #f6dfa0;box-shadow:none}
+[data-contrast=more] .klock-clipboard{background:#29160a;border:3px solid #ffd966;box-shadow:3px 4px 0 #000}
 [data-contrast=more] .sbox > .rivets{display:none}
 [data-contrast=more] .counter span{box-shadow:none}
-/* The two dial pointers in pale brass, so they read on the black dial bed (dim red did not). */
-[data-contrast=more] .dials::before{border-left-color:#f6dfa0}
-[data-contrast=more] .dials::after{border-right-color:#f6dfa0}
+/* The two dial pointers in bright brass, so they read on the dark dial bed. */
+[data-contrast=more] .dials::before{border-left-color:#ffd966}
+[data-contrast=more] .dials::after{border-right-color:#ffd966}
 
 /* ---------- Forced colours: the system draws the controls; decoration goes ---------- */
 @media (forced-colors:active){

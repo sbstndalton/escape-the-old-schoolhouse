@@ -953,92 +953,196 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 @media print{.mp-print:not(:empty){display:block;margin:1rem 0 0;font:400 11pt/1.45 var(--f-r)}.passport{box-shadow:none;background:#fff;transform:none}}
 @media (prefers-reduced-motion: no-preference){[data-motion=on] .quip .crumb.nod{transform-origin:50% 90%}}
 /*__SCENE_GAME__*/
-[data-contrast=more] .minute textarea{background:#fff;color:#000;border:2px solid #000}
-[data-contrast=more] :is(.passport,.minute,.debrief,.quip p){background:#fff;color:#000;border:2px solid #000;box-shadow:none;transform:none}
-[data-contrast=more] :is(.passport h3,.minute h3,.debrief h3,.quip .who,.passport .ring){color:#000}
-[data-contrast=more] .quip p::before,[data-contrast=more] .quip p::after{display:none}
-[data-contrast=more] .debrief li::before{display:block;border-radius:0;background:#000;box-shadow:none}
-[data-contrast=more] .quip .crumb{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
-/* ---------- High contrast: solid colours, zero textures/lamplight/decor ---------- */
-[data-contrast=more]{--wallp:none;--wsil:none;--screw:none;--wire:none;--grain:none;--dots:none;--pgrain:none;--wood:none;--woodh:none;--cork:none;--stain:none;--plate:#f6dfa0;--brassy:#f6dfa0;--mustard:#f6dfa0;--mustard-hi:#fff;--cream:#fff;--line:#000;--pop:0 0 0 transparent;--pop-s:0 0 0 transparent;--parch:#fff;--parch2:#fff;--ink:#000;--ink-soft:#000;--paper:#fff;--rule:#000;--redink:#7a0f08;--fi:#fff;--fo:#000}
-[data-contrast=more] #light,[data-contrast=more] #grainfx,[data-contrast=more] .dust,[data-contrast=more] .lantern,[data-contrast=more] .beam,[data-contrast=more] .decor,[data-contrast=more] .exit,[data-contrast=more] .pin,[data-contrast=more] .ink,
-[data-contrast=more] .vol::before,[data-contrast=more] .vol::after,[data-contrast=more] .gilt::before,[data-contrast=more] .gilt::after,[data-contrast=more] .mirror::before,
-[data-contrast=more] .sconce,[data-contrast=more] .fan,[data-contrast=more] #begin::before,[data-contrast=more] #begin::after,[data-contrast=more] .tag::before,[data-contrast=more] .stamps::before,[data-contrast=more] .shelf>li::before,[data-contrast=more] .shelf>li::after,[data-contrast=more] .klabel::before,[data-contrast=more] .exit .slab::after,[data-contrast=more] .seal::before,[data-contrast=more] .seal::after,[data-contrast=more] .page::after,
+/* ---------- High contrast: Apple Increase Contrast × Collegiate Archival Edition ----------
+   Preserves each room's deep archival palette, book spines, portraits, entry door, cheval mirror and dawn window
+   while stripping all noisy bitmap textures, wallpaper patterns, grain, glare and tilt. Every reading surface hits
+   12:1–19:1 contrast with unified 2–3px architectural ink/brass borders and crisp tactile shadows. */
+[data-contrast=more]{
+  --wallp:none;--wsil:none;--screw:none;--wire:none;--grain:none;--dots:none;--pgrain:none;--wood:none;--woodh:none;--cork:none;--stain:none;
+  --plate:#ffd966;--brassy:#ffd966;--mustard:#ffd966;--mustard-hi:#ffe89e;--mustard-lo:#c79a24;
+  --cream:#fffdf6;--paper:#fffdf6;--line:#000;--ink:#000;--ink-soft:#141414;--rule:#000;
+  --parch:#fff;--parch2:#fff;--redink:#7a0f08;--tealink:#093c35;--fi:#fff;--fo:#000;
+  --pop:3px 4px 0 #000;--pop-s:2px 3px 0 #000;--wa:#081226;--wb:#050b18;--wdoor:#581117;
+}
+[data-contrast=more][data-type=matching][data-look=books]{--wa:#061f1d;--wb:#041312;--wdoor:#581117}
+[data-contrast=more][data-type=matching][data-look=portraits]{--wa:#1c0a22;--wb:#110515;--wdoor:#0b3b33}
+[data-contrast=more][data-type=matching][data-look=cards]{--wa:#0a1633;--wb:#050c1f;--wdoor:#581117}
+[data-contrast=more][data-type=quiz]{--wa:#1e1505;--wb:#120c03;--wdoor:#581117}
+[data-contrast=more][data-type=ordering]{--wa:#240c0b;--wb:#160706;--wdoor:#0b3b33}
+[data-contrast=more][data-type=sorting]{--wa:#071b24;--wb:#041016;--wdoor:#581117}
+[data-contrast=more][data-type=cipher]{--wa:#0a1f12;--wb:#06130b;--wdoor:#311336}
+[data-contrast=more][data-type=reflection],[data-contrast=more][data-screen=end]{--wa:#130c29;--wb:#0a0618}
+
+[data-contrast=more] #light,[data-contrast=more] #grainfx,[data-contrast=more] .dust,[data-contrast=more] .lantern,[data-contrast=more] .beam,[data-contrast=more] .decor,[data-contrast=more] .pin,[data-contrast=more] .ink,
+[data-contrast=more] .vol::before,[data-contrast=more] .vol::after,[data-contrast=more] .gilt::before,[data-contrast=more] .gilt::after,
+[data-contrast=more] .tag::before,[data-contrast=more] .stamps::before,[data-contrast=more] .shelf>li::before,[data-contrast=more] .shelf>li::after,[data-contrast=more] .klabel::before,[data-contrast=more] .seal::before,[data-contrast=more] .seal::after,[data-contrast=more] .page::after,
 [data-contrast=more] .story::before,[data-contrast=more] .story::after,[data-contrast=more] #draft::before,[data-contrast=more] #draft::after,
 [data-contrast=more] h2.bplate::before,[data-contrast=more] h2.bplate::after,
 [data-contrast=more] .deskrow::before,[data-contrast=more] .deskrow::after,[data-contrast=more] .book::before{display:none!important}
 [data-contrast=more] *,[data-contrast=more] *::before,[data-contrast=more] *::after{text-shadow:none!important}
-[data-contrast=more] #scene,[data-contrast=more] .wall,[data-contrast=more] .floor,[data-contrast=more] #hud{background:#000}
+
+/* Clean solid architectural wall (subtle wainscot moulding, zero bright line behind text), dark floor, and aligned HUD */
+[data-contrast=more] #scene{background:var(--wa)}
+[data-contrast=more] .wall{
+  background:
+    linear-gradient(180deg,var(--wb),var(--wb)) 0 100%/100% 34% no-repeat,
+    var(--wa)}
+[data-contrast=more] .floor{background:#040710;box-shadow:0 -2px 0 rgba(0,0,0,.75)}
 [data-contrast=more] .floor::before{display:none}
-[data-contrast=more] #hud{border-bottom:2px solid #fff}
-[data-contrast=more] .exit,[data-contrast=more] .exit .slab,[data-contrast=more] .exit .void{background:#000;border:2px solid #f6dfa0;box-shadow:none}
-[data-contrast=more] :is(.paper,.story,.hint,.note,.cert,.ledger,.page,.sheet,#draft,#draft-more,#teacher-key,.typer input,.dwin,.x,.pname,.ex-act,.tag,.klabel){background:#fff;color:#000;border:2px solid #000;box-shadow:none;transform:none}
+[data-contrast=more] #hud{background:var(--wa);border-bottom:2px solid var(--mustard);align-items:center}
+[data-contrast=more] .hud-l,[data-contrast=more] .hud-r{align-items:center}
+[data-contrast=more] #draft{margin-top:0;background:#fffdf6;color:#000;border:2px solid var(--mustard);box-shadow:var(--pop-s);transform:none}
+[data-contrast=more] #draft-more,[data-contrast=more] #teacher-key{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:var(--pop-s);transform:none}
+[data-contrast=more][data-shape=tall] #hud{padding:.35rem .72rem .55rem;align-items:flex-start}
+[data-contrast=more][data-shape=tall] .hud-l{align-items:flex-start}
+[data-contrast=more][data-shape=tall] #draft{margin-top:.7rem}
+[data-contrast=more] #sound-toggle{margin-top:0;background:var(--mustard);color:#000;border:2px solid #000;border-radius:.45rem;box-shadow:var(--pop-s)}
+[data-contrast=more] #sound-toggle[aria-checked=false]{background:#0b1326;color:#fff;border:2px solid var(--mustard);box-shadow:none}
+[data-contrast=more] #sound-toggle svg{color:currentColor}
+[data-contrast=more] #watch{background:transparent;color:#fff;border:0;box-shadow:none;padding:.15rem .35rem}
+[data-contrast=more] #timer{background:transparent;color:var(--mustard);border:0;box-shadow:none;padding:0 .2rem}
+[data-contrast=more] .wl{color:#fff}
+
+/* Crisp warm archival paper cards & modals (no #id inside :is so class overrides stay clean!) */
+[data-contrast=more] :is(.paper,.story,.hint,.note,.cert,.ledger,.page,.sheet,.dwin,.x,.pname,.ex-act,.tag,.klabel,.passport,.minute,.debrief){
+  background:#fffdf6;color:#000;border:2px solid #000;box-shadow:var(--pop-s);transform:none}
+[data-contrast=more] .story{border-left:5px solid #7a0f08}
+[data-contrast=more] .icard{border-top:4px solid #7a0f08}
+[data-contrast=more] .slip,[data-contrast=more] .ev{border-top:4px solid #093c35}
+[data-contrast=more] .typer input,[data-contrast=more] .quip p,[data-contrast=more] .minute textarea{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:none;transform:none}
+[data-contrast=more] .quip p::before,[data-contrast=more] .quip p::after{display:none}
+[data-contrast=more] .debrief li::before{display:block;border-radius:0;background:#000;box-shadow:none}
+[data-contrast=more] .quip .crumb{filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
 [data-contrast=more] .ex-act.primary,[data-contrast=more] .ex-act[aria-pressed=true]{background:#000;color:#fff;border:2px solid #000}
-[data-contrast=more] :is(.story .go,.icard .no,.rules .rb,.hint .hb,.result .h,.sheet h2,.page h2,.page .howh,.ev .pick,#order .grip,.cert .kicker,.cert .small,.klabel small,.ledger label,.ledger .opt,.ledger .row span,.sheet .foot,.sheet .sub,.sheet .ref,.page li em,.page .stat,.page .why,#teacher-key h2,#teacher-key h2 small,.plate b,.mcard .small,.pname .yrs){color:#000}
-[data-contrast=more] :is(h2.bplate,.placard,.desc,.pushplate,#tk-hide,.lbody,.esc,.counter,.stamp .base,.vol .letter,.mcard .badge,#more,.skip,.stud,.qnav .n.done){background:#f6dfa0;color:#000;border:2px solid #000;box-shadow:none}
-[data-contrast=more] :is(.how,.msg:not(:empty),#hint-note:not(:empty)){background:#000;color:#fff;border:2px solid #fff;border-image:none;box-shadow:none}
-[data-contrast=more] :is(.cap,.subhint,h2.said,.qcard legend,.qcard .qno,#timer,.wl,.msg.bad,.msg.good,.sitter i,.cwheel .set,.cwheel .set b){color:#fff;opacity:1}
-[data-contrast=more] .pushplate.ghost{background:#fff;color:#000;border:2px solid #000}
-[data-contrast=more] #restart,[data-contrast=more] #restart svg{color:#000}
+[data-contrast=more] :is(.story .go,.icard .no,.rules .rb,.hint .hb,.result .h,.sheet h2,.page h2,.page .howh,.ev .pick,.passport h3,.minute h3,.debrief h3,.quip .who){color:#7a0f08}
+[data-contrast=more] :is(.cert .kicker,.cert .small,.klabel small,.ledger label,.ledger .opt,.ledger .row span,.sheet .foot,.sheet .sub,.sheet .ref,.page li em,.page .stat,.page .why,.plate b,.mcard .small,.pname .yrs,.passport .ring){color:#000}
+[data-contrast=more] #order .grip,[data-contrast=more] #teacher-key h2,[data-contrast=more] #teacher-key h2 small{color:#000}
+
+/* Brass plaques & primary actions (pure single-class :is so disabled/ghost overrides win cleanly!) */
+[data-contrast=more] :is(h2.bplate,.desc,.pushplate,.lbody,.esc,.counter,.skip,.stud){
+  background:var(--mustard);color:#000;border:2.5px solid #000;box-shadow:var(--pop-s)}
+[data-contrast=more] .placard{background:#5a1016;color:#fff;border:3px solid var(--mustard);box-shadow:var(--pop-s)}
+[data-contrast=more] .placard small{background:var(--mustard);color:#000;border:2px solid #000}
+[data-contrast=more] .stamp .base,[data-contrast=more] .vol .letter,[data-contrast=more] .mcard .badge,[data-contrast=more] .qnav .n.done{
+  background:var(--mustard);color:#000;border:2px solid #000;box-shadow:none}
+[data-contrast=more] .stamp .knob{box-shadow:inset 0 0 0 2px #000,0 0 0 2px #fffdf6}
+[data-contrast=more] .stamps::after{background:#3a2211;box-shadow:0 0 0 2px var(--mustard)}
+[data-contrast=more] #more,[data-contrast=more] #tk-hide{background:var(--mustard);color:#000;border:2px solid #000;box-shadow:var(--pop-s)}
+[data-contrast=more] .pushplate.ghost{background:#fffdf6;color:#000;border:2.5px solid #000;box-shadow:var(--pop-s)}
+[data-contrast=more] .stud:disabled{background:#d4d0c5;color:#2b2b2b;border:2px dashed #3a3a3a;box-shadow:none;opacity:.85}
+
+/* Dark enamel instruction plates, messages & hints */
+[data-contrast=more] .how,[data-contrast=more] .msg:not(:empty),[data-contrast=more] #hint-note:not(:empty){background:#091526;color:#fff;border:2.5px solid var(--mustard);border-image:none;box-shadow:var(--pop-s)}
+[data-contrast=more] #hint-btn{background:#091526;color:#fff;border:2.5px solid var(--mustard);box-shadow:var(--pop-s)}
+[data-contrast=more] #hint-btn svg{color:var(--mustard)}
+[data-contrast=more] :is(.cap,.subhint,h2.said,.qcard legend,.qcard .qno,.msg.bad,.msg.good,.cwheel .set,.cwheel .set b){color:#fff;opacity:1}
+[data-contrast=more] .qcard .qno,[data-contrast=more] .cwheel .set b,[data-contrast=more] h2.said{color:var(--mustard)}
+[data-contrast=more] .cap::after{background:var(--mustard)}
+[data-contrast=more] #restart,[data-contrast=more] #restart svg{color:#7a0f08}
 [data-contrast=more] .page li:has(#restart){border-top:2px solid #000}
-[data-contrast=more] :is(#timer,#watch,#sound-toggle,#sound-toggle[aria-checked=false],#hint-btn){background:#000;color:#fff;border:2px solid #fff;box-shadow:none}
-[data-contrast=more] #sound-toggle{border-radius:.35rem}
-[data-contrast=more] #sound-toggle svg{color:#fff}
-[data-contrast=more] #hint-btn svg{color:#fff}
-[data-contrast=more] :is(.shelf,.drawer,.desk,#qf,.board,.sbox){background:#000;border:2px solid #f6dfa0;border-image:none;box-shadow:none}
-[data-contrast=more] .shelf>li{background:none;border-bottom:3px solid #f6dfa0}
-[data-contrast=more] .vol{background:#000;color:#fff;border:2px solid #fff;transform:none;box-shadow:none}
-[data-contrast=more] .vol .band{display:none}
-[data-contrast=more] .dials{background:#000;border:2px solid #000;box-shadow:none}
-[data-contrast=more] .dial{outline:2px solid #fff;outline-offset:-1px}
+
+/* Rich solid room containers: bookcase, catalogue, observation desk, strongbox, timeline board */
+[data-contrast=more] .shelf{background:#1c1108;border:3px solid var(--mustard);border-radius:.3rem;box-shadow:var(--pop)}
+[data-contrast=more] .shelf>li{background:none;border-bottom:4px solid var(--mustard)}
+[data-contrast=more] .drawer{background:#121c33;border:3px solid var(--mustard);box-shadow:var(--pop)}
+[data-contrast=more] .desk{background:#0a3029;border:3px solid var(--mustard);box-shadow:var(--pop)}
+[data-contrast=more] #qf,[data-contrast=more] .sbox{background:#0d1930;border:3px solid var(--mustard);box-shadow:var(--pop)}
+[data-contrast=more] .board{background:#29160a;border:3px solid var(--mustard);box-shadow:var(--pop)}
+
+/* Deep jewel-toned book spines (11:1–14:1 contrast with white titles) */
+[data-contrast=more] .vol{background:linear-gradient(rgba(0,0,0,.36),rgba(0,0,0,.36)),var(--c,#102a63);color:#fff;border:2px solid #fffdf6;transform:none;box-shadow:none}
+[data-contrast=more] .vol .band{display:block;background:var(--mustard);border-top:1px solid #000;border-bottom:1px solid #000;box-shadow:none}
+[data-contrast=more] .vol .letter{border:2px solid #000}
+[data-contrast=more] .vol.decoy{opacity:.72;border-style:dashed}
+
+/* Padlock, dials & tag */
+[data-contrast=more] .dlock .tag{margin-top:.55rem;padding:.55rem 1.2rem .6rem;border:2.5px solid var(--mustard);border-radius:.38rem;box-shadow:var(--pop-s)}
+[data-contrast=more] .dials{background:#08101f;border:2px solid #000;box-shadow:none}
+[data-contrast=more] .dial{outline:2px solid var(--mustard);outline-offset:-1px}
 [data-contrast=more] .dial .nub{color:#fff}
 [data-contrast=more] .strip i{color:#000}
-[data-contrast=more] .lev{background:#fff;border:2px solid #000;box-shadow:none}
+
+/* Radio sockets & selected option rows (Mirror & Quiz): crisp brass checked ring + warm gold tint + black bar, zero shift */
+[data-contrast=more] .qcard .lever,[data-contrast=more] .slip .lever{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:none;transform:none}
+[data-contrast=more] .qcard .lever:hover{transform:none}
+[data-contrast=more] .qcard .lever:has(input:checked),[data-contrast=more] .slip .lever:has(input:checked){background:#fff2bf;border:2px solid #000;box-shadow:inset 0 0 0 1px #000,inset .4rem 0 0 #000}
+[data-contrast=more] .lev{background:#fffdf6;border:2.5px solid #000;box-shadow:none}
 [data-contrast=more] .lev::before{background:#000;box-shadow:none}
 [data-contrast=more] .lev::after{background:#000;box-shadow:none}
-[data-contrast=more] .lever input:checked+.lev{background:#000}
-[data-contrast=more] .lever input:checked+.lev::after{background:#fff}
-[data-contrast=more] .seg button{border:2px dashed #000;color:#000;background:#fff;transform:none}
-[data-contrast=more] .seg button.on{border:3px solid #000;color:#000;background:#f6dfa0}
-[data-contrast=more] .ev.sel{box-shadow:0 0 0 4px #fff,0 0 0 7px #000}
-[data-contrast=more] .qnav .n{border-color:#fff;color:#fff;background:#000}
-[data-contrast=more] .glass{background:#000;filter:none}
-[data-contrast=more] .mirror{background:#f6dfa0}
-[data-contrast=more] .gilt{background:#000;border:2px solid #f6dfa0;box-shadow:none}
-[data-contrast=more] .doorway,[data-contrast=more] .dawn{background:#000;border:2px solid #fff;box-shadow:none}
-[data-contrast=more] .leaf{background:#000;box-shadow:inset 0 0 0 2px #fff}
-[data-contrast=more] .dawn{background:none;border:0}
-[data-contrast=more] .dawn .sky{background:#000;border-color:#fff;box-shadow:none}
-[data-contrast=more] :is(.dawn .sky svg,.dawn .sky::after,.dawn .l,.dawn .r,.dawn .rod,.dawn .sill,.cheval .post,.cheval .foot,.glass svg){display:none}
+[data-contrast=more] .lever input:checked+.lev{background:var(--mustard);border-color:#000}
+[data-contrast=more] .lever input:checked+.lev::after{background:#000}
+
+/* Sorting stamps (keeps dashed unstamped / >=2.5px solid stamped for checkDrawn) */
+[data-contrast=more] .seg button{border:2px dashed #000;color:#000;background:#f4efe0;box-shadow:none;transform:none}
+[data-contrast=more] .seg button.on{border:3px solid #000;color:#000;background:var(--mustard)}
+[data-contrast=more] .ev.sel{box-shadow:0 0 0 3px var(--mustard),0 0 0 6px #000}
+[data-contrast=more] .qnav .n{border:2px solid #fff;color:#fff;background:#0a1024;box-shadow:none}
+
+/* Clean painted exit door behind the lock (visible brass lintel below HUD, zero concentric box-soup; hides when solved) */
+[data-contrast=more][data-solved="1"] .exit{display:none}
+[data-contrast=more] .exit{top:4.85rem;background:#191224;border:3px solid var(--mustard);border-bottom:0;border-radius:.45rem .45rem 0 0;box-shadow:none;padding:.65rem .65rem 0}
+[data-contrast=more] .exit .void{inset:.65rem .65rem 0;background:#050812;box-shadow:none}
+[data-contrast=more] .exit .slab{inset:.65rem .65rem 0;background:var(--wdoor);box-shadow:inset 0 0 0 2px #000}
+[data-contrast=more] .exit i{background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 2px #000}
+[data-contrast=more] .exit b{background:var(--mustard);box-shadow:inset 0 0 0 2px #000}
+[data-contrast=more][data-type=sorting] .exit b:nth-of-type(1){top:24%}
+[data-contrast=more] .exit .slab::after{background:var(--mustard);box-shadow:inset 0 0 0 2px #000}
+
+/* Entry door, Gallery portraits, Bookcase mouldings (precision joinery & single-screen Room 1 fit), Cheval mirror, Dawn window */
+[data-contrast=more] .case{padding:0}
+[data-contrast=more] .case > .cornice{display:block;height:.48rem;margin:0 -.12rem 2px;background:#2f1b0d;border:2px solid var(--mustard);box-shadow:none}
+[data-contrast=more] .case > .plinth{display:block;height:.42rem;margin:2px -.08rem 0;background:#2f1b0d;border:2px solid var(--mustard);box-shadow:none}
+[data-contrast=more][data-fit=wide] .shelf > li{padding:.18rem .04rem .46rem}
+[data-contrast=more][data-fit=wide] .vol{padding:.2rem .18rem .22rem;gap:.14rem}
+[data-contrast=more][data-fit=wide] .clues{padding:.06rem .1rem .04rem}
+[data-contrast=more][data-fit=wide] .icard{padding:.3rem .52rem .3rem}
+[data-contrast=more] .rail{display:block!important;background:var(--mustard);border:2px solid #000;box-shadow:var(--pop-s)}
+[data-contrast=more] .doorway{background:#fffdf6;border:3px solid #000;box-shadow:var(--pop)}
+[data-contrast=more] .leaf{background:linear-gradient(180deg,#000 0 2px,var(--mustard) 2px calc(100% - 2px),#000 calc(100% - 2px)) 50% calc(100% - .6rem)/calc(100% - 1.4rem) 1.9rem no-repeat,#581117;box-shadow:inset 0 0 0 2px #000}
+[data-contrast=more] .gilt{background:var(--mustard);border:2.5px solid #000;box-shadow:var(--pop-s)}
+[data-contrast=more] .sitter i{background:var(--mustard);color:#000;border:2px solid #000;box-shadow:none}
+[data-contrast=more] .mirror{background:var(--mustard);box-shadow:inset 0 0 0 3px #000,var(--pop)}
+[data-contrast=more] .glass{background:#121636;filter:none}
+[data-contrast=more] .mirror.unlocked .glass{background:var(--mustard)}
+[data-contrast=more] .cheval .post,[data-contrast=more] .cheval .foot{background:#2d190b;box-shadow:inset 0 0 0 2px #000}
+[data-contrast=more] .dawn{background:none;border:0;box-shadow:none}
+[data-contrast=more] .dawn .sky{border-color:#fffdf6;box-shadow:0 0 0 2.5px #000,var(--pop)}
+
+/* Key ring & badges */
 [data-contrast=more] .rn{background:#000;color:#fff}
-[data-contrast=more] .sitter i{background:#000;color:#fff;box-shadow:0 0 0 2px #fff}
-[data-contrast=more] .mirror.unlocked .glass{background:#f6dfa0}
-[data-contrast=more] .door{color:#b9c4cd}
-[data-contrast=more] .door.open{color:#f6dfa0}
+[data-contrast=more] .door{color:#c9d4e3}
+[data-contrast=more] .door.open{color:var(--mustard)}
 [data-contrast=more] .door.current{color:#fff}
 [data-contrast=more] #draft u{background:#000;color:#fff;border:1px solid #000}
-[data-contrast=more] .door .tick{color:#fff;background:#000;box-shadow:0 0 0 2px #fff}
-[data-contrast=more] .book{background:#000;border:3px solid #f6dfa0;box-shadow:none}
-[data-contrast=more] .sheet{border:3px solid #f6dfa0;box-shadow:none}
-[data-contrast=more] #examine,[data-contrast=more] #pause{background:#000}
-[data-contrast=more] .seal{background:#7a0f08;color:#fff;border:2px solid #000;box-shadow:none}
-[data-contrast=more] .when{border-color:#7a0f08;color:#7a0f08;background:#fff;transform:none}
-[data-contrast=more] .ruled{background:#fff}
-[data-contrast=more] .page{background:#fff}
+[data-contrast=more] .door .tick{color:#000;background:var(--mustard);box-shadow:0 0 0 2px #000}
+
+/* Examine & Notebook modals: room-tinted opaque backdrop & crisp archival double-rule frame */
+[data-contrast=more] .book{background:#0a2f29;border:3px solid var(--mustard);box-shadow:0 0 0 2px #000,var(--pop)}
+[data-contrast=more] .sheet{border:3px solid var(--mustard);box-shadow:inset 0 0 0 2px #000,0 0 0 2px #000,var(--pop)}
+[data-contrast=more] .sheet h2{border-bottom:2px solid #000;padding-bottom:.32rem}
+[data-contrast=more] .sheet .x{margin-top:0;box-shadow:none}
+[data-contrast=more] #examine,[data-contrast=more] #pause{background:var(--wb,#050a16)}
+[data-contrast=more] .seal{background:#7a0f08;color:#fff;border:2.5px solid #000;box-shadow:none}
+[data-contrast=more] .when{border-color:#7a0f08;color:#7a0f08;background:#fffdf6;transform:none}
+[data-contrast=more] .ruled,[data-contrast=more] .page{background:#fffdf6}
+[data-contrast=more] .page h2{border-bottom:2px solid #000;padding-bottom:.25rem;margin-bottom:.35rem}
 [data-contrast=more] .page li{border:0;background:none}
-[data-contrast=more] .page li button{margin:.25rem 0;border:2px solid #000}
+[data-contrast=more] .page li button{margin:.25rem 0;border:2px solid #000;border-radius:.35rem}
+[data-contrast=more] .page li .st{padding:.14rem .62rem;background:#eee9db;border:2px solid #000;color:#000}
+[data-contrast=more] .page li button[aria-checked=true] .st{background:var(--mustard);font-weight:800}
 [data-contrast=more] .page .why{margin:.1rem 0 .55rem 2.45rem}
 [data-contrast=more] .page li button svg{color:#000}
-[data-contrast=more] .listen{color:#000;background:#fff;border:2px solid #000}
-[data-contrast=more] .listen[data-reading]{color:#fff;background:#000}
-[data-contrast=more] .listen.dark{color:#fff;background:#000;border-color:#fff}
-[data-contrast=more] .listen.dark[data-reading]{color:#000;background:#fff}
-[data-contrast=more] .cw .rim,[data-contrast=more] .cw .hub{fill:#f6dfa0;stroke:#000}
-[data-contrast=more] .cw .disc{fill:#fff;stroke:#000}
-[data-contrast=more] .cw .lo,[data-contrast=more] .cw .li,[data-contrast=more] .cw .pin,[data-contrast=more] .cw .mark{fill:#000}
+[data-contrast=more] .listen{color:#000;background:#fffdf6;border:2px solid #000;box-shadow:none}
+[data-contrast=more] .listen[data-reading]{color:#fff;background:#000;border-color:#000}
+[data-contrast=more] .listen.dark{color:#fff;background:#091526;border:2px solid var(--mustard)}
+[data-contrast=more] .listen.dark[data-reading]{color:#000;background:var(--mustard);border-color:#000}
+[data-contrast=more] .cw .rim,[data-contrast=more] .cw .hub{fill:var(--mustard);stroke:#000}
+[data-contrast=more] .cw .disc{fill:#fffdf6;stroke:#000}
+[data-contrast=more] .cw .lo,[data-contrast=more] .cw .pin,[data-contrast=more] .cw .mark{fill:#000}
+[data-contrast=more] .cw .li{fill:#7a0f08}
 [data-contrast=more] .cw .tick,[data-contrast=more] .cw .rim2{stroke:#000}
-[data-contrast=more] .slip .dec{background:#fff;border:2px solid #000}
-[data-contrast=more] #pname,[data-contrast=more] #answer{background:#fff;color:#000;border:2px solid #000}
+[data-contrast=more] .slip .dec{background:#fff6d6;border:2px solid #000}
+[data-contrast=more] #pname,[data-contrast=more] #answer{background:#fffdf6;color:#000;border:2px solid #000}
 
 /* ---------- Forced colours (Windows High Contrast) ---------- */
 @media (forced-colors: active){
@@ -1933,6 +2037,7 @@ function pass(text, right){
     }), SPRING.paper), { duration: 360 });
   }
   onward();
+  if (root.dataset.shape === "wide") view.scrollTop = 0;
   cue();
 }
 /* After a solve nothing moves on by itself: the result stays on screen (and in the live region), and a brass

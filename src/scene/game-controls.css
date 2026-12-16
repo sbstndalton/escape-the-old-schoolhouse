@@ -255,10 +255,11 @@ html:not([data-contrast=more]) #a11y-ask-ok:not(:active){box-shadow:var(--brass-
 [data-contrast=more] .listen::before,[data-contrast=more] #hint-btn::after{display:none}
 [data-contrast=more] .desc,[data-contrast=more][data-shape=wide] .desc{border-width:2px;padding:.4rem .9rem .36rem .72rem}
 [data-contrast=more] .how{border-width:2px;padding:.6rem 1.25rem .65rem}
-[data-contrast=more] .seg button.on::after,[data-contrast=more] .desk > .corners,[data-contrast=more] .case > .cornice,[data-contrast=more] .case > .plinth,[data-contrast=more] .mirror > .frame{display:none}
-[data-contrast=more] .qcard .lever,[data-contrast=more] .slip .lever{background:#fff;box-shadow:none;border:2px solid #000}
-[data-contrast=more] .qcard .lever:has(input:checked),[data-contrast=more] .slip .lever:has(input:checked){border-width:3px}
-[data-contrast=more] .qcard .lev,[data-contrast=more] .slip .lev{background:#fff;box-shadow:none;border:2px solid #000}
+[data-contrast=more] .seg button.on::after,[data-contrast=more] .desk > .corners,[data-contrast=more] .mirror > .frame{display:none}
+[data-contrast=more] .qcard .lever,[data-contrast=more] .slip .lever{background:#fffdf6;box-shadow:none;border:2px solid #000}
+[data-contrast=more] .qcard .lever:has(input:checked),[data-contrast=more] .slip .lever:has(input:checked){background:#fff3c4;border:3px solid #000;box-shadow:inset .35rem 0 0 #000}
+[data-contrast=more] .qcard .lev,[data-contrast=more] .slip .lev{background:#fffdf6;box-shadow:none;border:2.5px solid #000}
+[data-contrast=more] .qcard .lever input:checked+.lev,[data-contrast=more] .slip .lever input:checked+.lev{background:#ffd966;border-color:#000}
 [data-contrast=more] .qcard .lever input:checked+.lev::after,[data-contrast=more] .slip .lever input:checked+.lev::after{background:#000;box-shadow:none}
 [data-contrast=more] .qnav .n,[data-contrast=more] .qnav .n.done{box-shadow:none}
 [data-contrast=more] .qnav .n[aria-current=step]{box-shadow:0 0 0 3px #000,0 0 0 6px #fff}

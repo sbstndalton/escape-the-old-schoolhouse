@@ -285,15 +285,15 @@
   #view,#veilfx{transition:none!important;animation:none!important}
 }
 
-/* ---------- 6. High contrast: solid #000 scrim, single crisp #f6dfa0 island frame, zero box-soup ---------- */
-html[data-contrast=more] #examine,html[data-contrast=more] #pause{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* ---------- 6. High contrast: deep archival navy scrim, crisp #ffd966 brass frame, zero box-soup ---------- */
+html[data-contrast=more] #examine,html[data-contrast=more] #pause{background:var(--wb,#050a16);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-contrast=more] #view{transform:none!important}
 html[data-contrast=more] .island-corners,html[data-contrast=more] .unlock-island > .icrest,html[data-contrast=more] #veilfx{display:none!important}
-html[data-contrast=more] .unlock-island{background:#000;border:3px solid #f6dfa0;box-shadow:none}
-html[data-contrast=more] .unlock-island :is(.debrief,.quip p){border:0;box-shadow:none}
-html[data-contrast=more] .unlock-island > .msg:not(:empty){border:0;border-bottom:2px solid #f6dfa0;border-radius:0;padding:.35rem .4rem .5rem}
+html[data-contrast=more] .unlock-island{background:#081226;border:3px solid #ffd966;box-shadow:3px 4px 0 #000}
+html[data-contrast=more] .unlock-island :is(.debrief,.quip p){border:2px solid #000;box-shadow:none}
+html[data-contrast=more] .unlock-island > .msg:not(:empty){background:transparent;border:0;border-bottom:2px solid #ffd966;border-radius:0;padding:.35rem .4rem .5rem;box-shadow:none}
 html[data-contrast=more] .unlock-island .debrief .why{background:none;border-top:2px solid #000;padding-top:.45rem}
-html[data-contrast=more] #doorfx .door-crest{background:#000;border:3px solid #f6dfa0;box-shadow:none}
+html[data-contrast=more] #doorfx .door-crest{background:#081226;border:3px solid #ffd966;box-shadow:none}
 html[data-contrast=more] #doorfx .door-crest .icrest{display:none}
 
 /* ---------- 7. Forced colours (Windows High Contrast): native system borders only ---------- */
