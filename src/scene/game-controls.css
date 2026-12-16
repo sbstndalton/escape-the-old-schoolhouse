@@ -141,7 +141,26 @@
   .seg button.on:hover{background:#fffcf4}
   .dial .nub:hover{color:var(--ink)}
   .slip .lever:hover{border-color:var(--line);background:#fff9eb}
+  .vol:hover{transform:translateY(-.3rem);box-shadow:inset 0 0 0 2px var(--line),inset .24rem 0 .25rem rgba(255,244,205,.18),inset -.26rem 0 .28rem rgba(0,0,0,.35),.24rem .42rem .22rem rgba(6,8,18,.55)}
+  .portrait > button:hover .gilt{transform:translateY(-.18rem);box-shadow:inset 0 0 0 2.5px var(--line),inset .16rem .16rem 0 rgba(255,244,205,.55),inset -.16rem -.16rem 0 rgba(80,52,8,.42),.26rem .38rem .18rem rgba(8,8,22,.56)}
 }
+
+/* ---------- Object craft polish: gilded book spines, library catalog clue cards, turned-mahogany rubber stamps ---------- */
+.vol{transition:transform .2s var(--ease-out),box-shadow .2s var(--ease-out);
+  box-shadow:inset 0 0 0 2px var(--line),inset .22rem 0 .22rem rgba(255,244,205,.15),inset -.24rem 0 .24rem rgba(0,0,0,.32),.14rem .22rem .12rem rgba(6,8,18,.42)}
+.vol .band{box-shadow:inset 0 1.5px 0 rgba(255,244,205,.72),inset 0 -1.5px 0 rgba(90,58,10,.65),0 1px 0 var(--line),0 -1px 0 var(--line)}
+.portrait > button .gilt{transition:transform .2s var(--ease-out),box-shadow .2s var(--ease-out)}
+.icard{background:
+    radial-gradient(circle at 1.15rem calc(100% - .72rem),rgba(22,27,38,.3) 0 .18rem,var(--mustard-lo) .18rem .25rem,rgba(255,244,205,.55) .25rem .3rem,transparent .31rem),
+    linear-gradient(180deg,rgba(154,36,32,.36) 0 1.5px,transparent 1.5px) 0 1.62rem/100% 2px no-repeat,
+    repeating-linear-gradient(180deg,transparent 0 1.38rem,rgba(36,78,142,.11) 1.38rem 1.44rem) 0 1.85rem/100% calc(100% - 2.9rem) no-repeat,
+    var(--pgrain),var(--cream);
+  padding-bottom:.95rem}
+.pname .ico{background:#f3e7ce;box-shadow:inset 0 0 0 1.5px var(--line),0 1px 0 rgba(255,244,205,.65);filter:sepia(.22) contrast(1.04)}
+.stamp .knob{background:radial-gradient(circle at 34% 28%,#c67a56 0 14%,#8a3c24 52%,#4c1a10 92%);
+  box-shadow:inset 0 0 0 2px var(--line),inset -.12rem -.15rem .18rem rgba(20,4,0,.45),.14rem .18rem 0 rgba(8,8,22,.45)}
+.stamp .neck{background:linear-gradient(90deg,#6e4812 0 16%,#e8c266 36%,#fbe8b0 48%,#c99632 72%,#5c3a0d);
+  box-shadow:inset 0 0 0 1.8px var(--line)}
 
 /* ---------- Focus: the base rings, restated after the box-shadows above ---------- */
 .qcard .lever:has(input:focus-visible),.qcard .lever:has(input.kf:focus),.slip .lever:has(input:focus-visible),.slip .lever:has(input.kf:focus){outline:3px solid var(--fo);outline-offset:1px;box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
@@ -237,11 +256,10 @@ html:not([data-contrast=more]) #a11y-ask-ok:not(:active){box-shadow:var(--brass-
    the text. The face stays #fffaf0 between the rules. */
 .minute textarea{background:repeating-linear-gradient(180deg,#0000 0 calc(1.5rem - 1px),rgba(184,136,41,.3) calc(1.5rem - 1px) 1.5rem) .6rem calc(.5rem + .1rem)/calc(100% - 1.2rem) 100% repeat-y local,#fffaf0}
 
-/* The notebook: the page tucks under a cloth lip at the foot of the book, so a long page reads as continuing below
-   rather than cut off. The lip is the last thing in the book and sticks to its foot; scroll-padding keeps a focused
-   switch clear of it. It repeats the spine, the cloth, the ink edge and the brass corner mount. */
-.book{padding-bottom:0;scroll-padding-bottom:1.6rem}
-.book::after{content:"";display:block;position:sticky;z-index:1;bottom:0;height:1.05rem;margin:0 -1.05rem 0 -1.85rem;pointer-events:none;border-radius:0 0 .9rem .4rem;
+/* The notebook: the page tucks cleanly under a fixed cloth lip at the foot of the book cover; only .page scrolls,
+   so the cover's rounded border and gold frame stay completely unbroken. */
+.book{padding-bottom:0}
+.book::after{content:"";display:block;flex:none;position:relative;z-index:1;height:1.05rem;margin:0 -1.05rem 0 -1.85rem;pointer-events:none;border-radius:0 0 .9rem .4rem;
   background:var(--screw) right .3rem bottom .3rem/.5rem no-repeat,linear-gradient(315deg,var(--cm)) 100% 100%/2.6rem 2.6rem no-repeat,
     linear-gradient(90deg,rgba(228,182,83,.58),rgba(228,182,83,.58)) 1.4rem calc(100% - .46rem)/calc(100% - 3.2rem) 1.5px no-repeat,
     linear-gradient(90deg,var(--ink) 1rem,var(--line) 0 calc(1rem + 2px),#0000 0),
@@ -266,6 +284,8 @@ html:not([data-contrast=more]) #a11y-ask-ok:not(:active){box-shadow:var(--brass-
 [data-contrast=more] .qcard .lever:has(input:focus-visible),[data-contrast=more] .qcard .lever:has(input.kf:focus),[data-contrast=more] .slip .lever:has(input:focus-visible),[data-contrast=more] .slip .lever:has(input.kf:focus){box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
 [data-contrast=more] .ledger::before,[data-contrast=more] .book::after{display:none}
 [data-contrast=more] .book{padding-bottom:1.05rem}
+[data-contrast=more] .icard{background:#fffdf6;padding-bottom:.42rem}
+[data-contrast=more] .vol{box-shadow:none}
 [data-contrast=more] .cert .code.pass{padding:.48rem .95rem;background:var(--mustard);box-shadow:inset 0 0 0 2.5px var(--line),var(--pop-s)}
 
 /* ---------- Forced colours ---------- */

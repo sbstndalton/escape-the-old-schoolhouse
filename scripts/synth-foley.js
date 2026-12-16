@@ -184,298 +184,276 @@ function writeWav(filePath, samples) {
 }
 
 // =========================================================================
-// 12 BESPOKE COLLEGIATE ARCHIVE FOLEY CUES
+// 14 BESPOKE COLLEGIATE ARCHIVE FOLEY CUES (velvety, warm, classroom-respectful)
 // =========================================================================
 const CUES = {
-  // 1. Brass padlock tumbler click (subtle metallic detent)
+  // 1. Swiss horology brass escapement micro-tick (delicate, zero harsh hiss)
   tick() {
     const rand = mulberry32(101);
-    const b = makeBuf(0.065);
-    addNoiseBurst(b, 0.0, 0.006, "bp", 2500, 2.0, 0.42, rand, 0.0005);
+    const b = makeBuf(0.055);
+    addNoiseBurst(b, 0.0, 0.004, "bp", 2100, 2.2, 0.24, rand, 0.0006);
     addModes(b, 0.0, [
-      [1520, 0.012, 0.55],
-      [2940, 0.007, 0.24],
-      [580, 0.012, 0.35]
+      [1380, 0.011, 0.58],
+      [2680, 0.006, 0.22],
+      [540, 0.013, 0.42]
     ], rand);
-    return finalize(convolveArchiveRoom(b, 0.06, 0.04, 101), 0.015, 0.48);
+    return finalize(convolveArchiveRoom(b, 0.05, 0.035, 101), 0.014, 0.46);
   },
 
-  // 2. Whisper-soft archival parchment touch (warm, brief, no harsh hiss)
+  // 2. Silky cotton-rag vellum touch (ultra-warm, hushed, never scratchy)
   rustle() {
     const rand = mulberry32(202);
-    const b = makeBuf(0.095);
+    const b = makeBuf(0.09);
     const raw = new Float64Array(b.length);
     for (let i = 0; i < raw.length; i++) {
       const t = i / SR;
-      const env = Math.sin(Math.PI * Math.min(1, t / 0.085)) * Math.exp(-t / 0.06);
+      const env = Math.sin(Math.PI * Math.min(1, t / 0.082)) * Math.exp(-t / 0.055);
       raw[i] = (rand() * 2 - 1) * env;
     }
-    const warm = biquad(biquad(raw, "bp", 920, 1.2), "lp", 1700, 0.8);
-    const lowBody = biquad(raw, "bp", 340, 1.5);
+    const warm = biquad(biquad(raw, "bp", 760, 1.3), "lp", 1380, 0.85);
+    const lowBody = biquad(raw, "bp", 290, 1.6);
     for (let i = 0; i < b.length; i++) {
-      b[i] = warm[i] * 0.72 + lowBody[i] * 0.28;
+      b[i] = warm[i] * 0.68 + lowBody[i] * 0.32;
     }
-    return finalize(convolveArchiveRoom(b, 0.06, 0.04, 202), 0.025, 0.32);
+    return finalize(convolveArchiveRoom(b, 0.05, 0.035, 202), 0.025, 0.28);
   },
 
-  // 3. Hardwood timeline card / book snap into shelf slot
+  // 3. Ivory-on-walnut wooden domino / book settle click (warm, musical wood tap)
   clack() {
     const rand = mulberry32(303);
-    const b = makeBuf(0.14);
-    addNoiseBurst(b, 0.0, 0.015, "bp", 1300, 1.4, 0.8, rand, 0.0008);
+    const b = makeBuf(0.11);
+    addNoiseBurst(b, 0.0, 0.008, "bp", 1100, 1.6, 0.42, rand, 0.0008);
     addModes(b, 0.0, [
-      [295, 0.024, 0.85, 0.08],
-      [640, 0.019, 0.55],
-      [1290, 0.012, 0.35],
-      [2650, 0.007, 0.2]
+      [340, 0.022, 0.88, 0.06],
+      [710, 0.017, 0.52],
+      [1340, 0.011, 0.26]
     ], rand);
-    // Subtle secondary wooden settle tap 22ms later
-    addModes(b, 0.022, [
-      [330, 0.018, 0.32],
-      [780, 0.012, 0.2]
+    addModes(b, 0.018, [
+      [390, 0.014, 0.24],
+      [820, 0.01, 0.14]
     ], rand);
-    return finalize(convolveArchiveRoom(b, 0.14, 0.1, 303), 0.02, 0.8);
+    return finalize(convolveArchiveRoom(b, 0.12, 0.08, 303), 0.02, 0.72);
   },
 
-  // 4. Turned-wood rubber stamp on ink-pad & archival paper
+  // 4. Cushioned walnut rubber-stamp on leather desk blotter (cozy deep thud)
   thump() {
     const rand = mulberry32(404);
-    const b = makeBuf(0.19);
-    // Heavy rubber-and-wood desk impact
+    const b = makeBuf(0.16);
     addModes(b, 0.0, [
-      [112, 0.042, 1.0, 0.36],
-      [225, 0.028, 0.55, 0.15],
-      [480, 0.015, 0.25]
+      [104, 0.044, 1.0, 0.32],
+      [212, 0.028, 0.52, 0.12],
+      [440, 0.014, 0.22]
     ], rand);
-    addNoiseBurst(b, 0.0, 0.022, "lp", 520, 0.9, 0.75, rand, 0.001);
-    // Wet rubber ink-lift micro-suction release 55ms later
-    addNoiseBurst(b, 0.055, 0.032, "bp", 2100, 2.5, 0.22, rand, 0.006);
-    addModes(b, 0.058, [[720, 0.012, 0.12]], rand);
-    return finalize(convolveArchiveRoom(b, 0.15, 0.12, 404), 0.03, 0.85);
+    addNoiseBurst(b, 0.0, 0.018, "lp", 440, 0.9, 0.58, rand, 0.0012);
+    // Soft blotter lift kiss 48ms later
+    addNoiseBurst(b, 0.048, 0.022, "bp", 1450, 2.2, 0.12, rand, 0.006);
+    return finalize(convolveArchiveRoom(b, 0.14, 0.10, 404), 0.028, 0.80);
   },
 
-  // 5. Antique brass key jingle & tumbler engagement
+  // 5. Soft antique brass key tap (warm muted brass, gentle highs)
   key() {
     const rand = mulberry32(505);
-    const b = makeBuf(0.32);
-    // Primary key tooth hit
+    const b = makeBuf(0.22);
     addModes(b, 0.0, [
-      [2340, 0.065, 0.55],
-      [3790, 0.048, 0.45],
-      [5410, 0.035, 0.32],
-      [7120, 0.024, 0.2]
+      [1960, 0.045, 0.48],
+      [3180, 0.032, 0.32],
+      [4420, 0.020, 0.16]
     ], rand);
-    addNoiseBurst(b, 0.0, 0.01, "hp", 3500, 1.0, 0.45, rand, 0.0005);
-    // Neighboring brass keys lightly clinking on key ring
-    addModes(b, 0.038, [
-      [2680, 0.055, 0.42],
-      [4120, 0.042, 0.34],
-      [6200, 0.025, 0.22]
+    addNoiseBurst(b, 0.0, 0.007, "bp", 2800, 1.8, 0.26, rand, 0.0006);
+    addModes(b, 0.036, [
+      [2240, 0.038, 0.30],
+      [3480, 0.025, 0.18]
     ], rand);
-    addModes(b, 0.082, [
-      [2190, 0.075, 0.35],
-      [3520, 0.052, 0.26]
-    ], rand);
-    return finalize(convolveArchiveRoom(b, 0.16, 0.16, 505), 0.04, 0.78);
+    return finalize(convolveArchiveRoom(b, 0.14, 0.12, 505), 0.035, 0.68);
   },
 
-  // 6. Heavy cast-iron padlock shackle & bolt unlock clunk
+  // 6. Precision brass padlock tumbler release & solid spring shackle pop
   clunk() {
     const rand = mulberry32(606);
-    const b = makeBuf(0.36);
-    // Spring-loaded pin release click
+    const b = makeBuf(0.32);
+    // Crisp pin-tumbler click
     addModes(b, 0.0, [
-      [2950, 0.015, 0.45],
-      [5120, 0.01, 0.3]
+      [2420, 0.016, 0.42],
+      [4120, 0.010, 0.22]
     ], rand);
-    // Heavy forged-iron bolt throw + shackle pop 35ms later
-    addNoiseBurst(b, 0.035, 0.035, "bp", 880, 1.1, 0.85, rand, 0.001);
-    addModes(b, 0.035, [
-      [138, 0.065, 0.95, 0.22],
-      [345, 0.048, 0.65],
-      [890, 0.042, 0.52],
-      [1940, 0.036, 0.38],
-      [3180, 0.024, 0.22]
+    // Satisfying cast-brass bolt throw & shackle release 32ms later
+    addNoiseBurst(b, 0.032, 0.026, "bp", 780, 1.2, 0.68, rand, 0.001);
+    addModes(b, 0.032, [
+      [142, 0.060, 0.92, 0.20],
+      [360, 0.045, 0.62],
+      [880, 0.038, 0.46],
+      [1760, 0.030, 0.30]
     ], rand);
-    // Shackle ring settle 110ms later
-    addModes(b, 0.11, [
-      [1480, 0.045, 0.28],
-      [2860, 0.032, 0.2]
+    // Subtle brass shackle chime settle 98ms later
+    addModes(b, 0.098, [
+      [1320, 0.042, 0.26],
+      [2640, 0.028, 0.16]
     ], rand);
-    return finalize(convolveArchiveRoom(b, 0.2, 0.18, 606), 0.05, 0.88);
+    return finalize(convolveArchiveRoom(b, 0.18, 0.16, 606), 0.045, 0.84);
   },
 
-  // 7. Geared brass cipher wheel / safe vault ratchet turn
+  // 7. Smooth oiled-brass key turn & deadbolt slide
   turn() {
     const rand = mulberry32(707);
-    const b = makeBuf(0.22);
-    // Oiled brass bearing friction under 3 crisp gear teeth clicks
-    addNoiseBurst(b, 0.0, 0.14, "bp", 640, 1.8, 0.22, rand, 0.015);
-    const clicks = [0.008, 0.054, 0.102];
-    clicks.forEach((t, idx) => {
-      const fShift = 1 + idx * 0.06;
-      addNoiseBurst(b, t, 0.012, "bp", 2800 * fShift, 2.0, 0.52, rand, 0.0008);
+    const b = makeBuf(0.20);
+    addNoiseBurst(b, 0.0, 0.11, "bp", 580, 1.9, 0.16, rand, 0.014);
+    [0.008, 0.056, 0.104].forEach((t, idx) => {
+      const fShift = 1 + idx * 0.07;
+      addNoiseBurst(b, t, 0.009, "bp", 2200 * fShift, 2.2, 0.34, rand, 0.0008);
       addModes(b, t, [
-        [1420 * fShift, 0.018, 0.5],
-        [3120 * fShift, 0.011, 0.32],
-        [420, 0.02, 0.35]
+        [1240 * fShift, 0.017, 0.48],
+        [2480 * fShift, 0.010, 0.24],
+        [390, 0.020, 0.36]
       ], rand);
     });
-    return finalize(convolveArchiveRoom(b, 0.14, 0.12, 707), 0.03, 0.78);
+    return finalize(convolveArchiveRoom(b, 0.14, 0.11, 707), 0.028, 0.74);
   },
 
-  // 8. Heavy oak archive door latch & authentic stick-slip wood creak
+  // 8. Dignified antique library door latch release & velvety oak swing (zero harsh creak buzz)
   creak() {
     const rand = mulberry32(808);
-    const b = makeBuf(0.68);
-    // Brass door latch unseating first (balanced below the oak hinge creak)
-    addModes(b, 0.0, [[920, 0.02, 0.34], [2480, 0.012, 0.24], [210, 0.028, 0.38]], rand);
-    addNoiseBurst(b, 0.0, 0.016, "bp", 1700, 1.5, 0.35, rand, 0.001);
-    // Stick-slip wooden hinge groaning (0.065s to 0.56s): modulated impulse train through door body formants
-    const creakRaw = new Float64Array(b.length);
-    let phase = 0;
-    for (let i = Math.floor(0.065 * SR); i < Math.floor(0.56 * SR); i++) {
-      const t = (i / SR) - 0.065;
-      const u = t / 0.495;
-      // Realistic slow hinge speed curve: accelerates then drags
-      const rate = 42 + 34 * Math.sin(u * Math.PI) + 12 * Math.sin(u * Math.PI * 3.2);
-      phase += rate / SR;
-      if (phase >= 1) {
-        phase -= 1;
-        creakRaw[i] = (0.75 + 0.5 * rand()) * Math.sin(u * Math.PI);
-      }
+    const b = makeBuf(0.46);
+    // Warm brass latch unseating cleanly
+    addModes(b, 0.0, [
+      [840, 0.024, 0.44],
+      [1820, 0.014, 0.24],
+      [215, 0.032, 0.52, 0.1]
+    ], rand);
+    addNoiseBurst(b, 0.0, 0.014, "bp", 1350, 1.6, 0.32, rand, 0.001);
+    // Soft oiled-hinge woody glide (gentle damped resonance, no harsh buzz)
+    addModes(b, 0.065, [
+      [148, 0.14, 0.24, -0.06],
+      [296, 0.11, 0.14, -0.05],
+      [440, 0.08, 0.08]
+    ], rand);
+    // Warm low air whoosh of heavy oak panel opening
+    const air = new Float64Array(b.length);
+    for (let i = Math.floor(0.05 * SR); i < Math.floor(0.42 * SR); i++) {
+      const u = (i / SR - 0.05) / 0.37;
+      const env = Math.sin(Math.PI * u) * Math.sin(Math.PI * u);
+      air[i] = (rand() * 2 - 1) * env;
     }
-    const f1 = biquad(creakRaw, "bp", 310, 3.8);
-    const f2 = biquad(creakRaw, "bp", 690, 4.5);
-    const f3 = biquad(creakRaw, "bp", 1380, 3.5);
-    for (let i = 0; i < b.length; i++) {
-      b[i] += f1[i] * 5.2 + f2[i] * 3.8 + f3[i] * 2.1;
-    }
-    // Deep oak door open air-whoosh
-    addNoiseBurst(b, 0.14, 0.34, "lp", 320, 0.8, 0.25, rand, 0.08);
-    return finalize(convolveArchiveRoom(b, 0.24, 0.24, 808), 0.08, 0.82);
+    const lowAir = biquad(air, "lp", 260, 0.75);
+    const midAir = biquad(air, "bp", 480, 1.4);
+    for (let i = 0; i < b.length; i++) b[i] += lowAir[i] * 0.42 + midAir[i] * 0.14;
+    return finalize(convolveArchiveRoom(b, 0.22, 0.20, 808), 0.07, 0.76);
   },
 
-  // 9. Victorian cast-brass archive desk bell / room solved chime
+  // 9. Luminous antique celesta / vibraphone major-9th unlock bloom (pure warm harmonics, calm & magical)
   chime() {
     const rand = mulberry32(909);
-    const b = makeBuf(1.05);
-    // Authentic cast-brass bell harmonic ratios (hum, prime, minor-3rd/tierce, quint, nominal, superquint)
-    const hit = (t0, f0, amp) => {
-      addNoiseBurst(b, t0, 0.008, "bp", f0 * 5.2, 2.5, 0.35 * amp, rand, 0.0004);
+    const b = makeBuf(1.02);
+    const celesta = (t0, f0, amp) => {
+      // Soft felt-mallet touch
+      addNoiseBurst(b, t0, 0.007, "bp", f0 * 2.5, 2.0, 0.10 * amp, rand, 0.0012);
+      // Warm harmonic overtones (octave + twelfth + double octave — zero clangy minor-3rd clash!)
       addModes(b, t0, [
-        [f0 * 0.5, 0.52, 0.32 * amp],
-        [f0 * 1.0, 0.44, 0.85 * amp],
-        [f0 * 1.2, 0.34, 0.28 * amp],
-        [f0 * 1.5, 0.30, 0.36 * amp],
-        [f0 * 2.0, 0.26, 0.52 * amp],
-        [f0 * 2.98, 0.16, 0.22 * amp],
-        [f0 * 4.02, 0.09, 0.12 * amp]
+        [f0 * 1.0, 0.42, 0.90 * amp],
+        [f0 * 2.0, 0.26, 0.34 * amp],
+        [f0 * 3.0, 0.14, 0.10 * amp],
+        [f0 * 4.0, 0.08, 0.04 * amp]
       ], rand);
     };
-    // Warm rising two-note brass chime (D5 -> A5)
-    hit(0.0, 587.33, 0.78);
-    hit(0.14, 880.0, 0.92);
-    return finalize(convolveArchiveRoom(b, 0.26, 0.32, 909), 0.14, 0.86);
+    // Warm rising Dmaj9 arpeggio: D5 -> F#5 -> A5 -> E6
+    celesta(0.00, 587.33, 0.72);
+    celesta(0.09, 739.99, 0.78);
+    celesta(0.18, 880.00, 0.86);
+    celesta(0.28, 1318.51, 0.56);
+    return finalize(convolveArchiveRoom(b, 0.28, 0.32, 909), 0.16, 0.82);
   },
 
-  // 10. Locked iron shackle / timber door rattle (wrong answer — tactile, never harsh)
+  // 10. Calm muffled wooden latch double-knock (wrong answer — dignified, never harsh or jarring)
   thud() {
     const rand = mulberry32(1010);
-    const b = makeBuf(0.28);
+    const b = makeBuf(0.25);
     const knock = (t0, amp) => {
       addModes(b, t0, [
-        [98, 0.048, 0.95 * amp, 0.25],
-        [196, 0.032, 0.62 * amp, 0.12],
-        [430, 0.022, 0.35 * amp],
-        [1180, 0.015, 0.22 * amp]
+        [108, 0.042, 0.92 * amp, 0.20],
+        [218, 0.028, 0.52 * amp, 0.10],
+        [440, 0.016, 0.22 * amp]
       ], rand);
-      addNoiseBurst(b, t0, 0.024, "bp", 420, 1.2, 0.65 * amp, rand, 0.001);
+      addNoiseBurst(b, t0, 0.018, "lp", 380, 1.0, 0.48 * amp, rand, 0.0015);
     };
-    knock(0.0, 1.0);
-    knock(0.095, 0.72);
-    return finalize(convolveArchiveRoom(b, 0.18, 0.14, 1010), 0.04, 0.84);
+    knock(0.0, 0.95);
+    knock(0.095, 0.68);
+    return finalize(convolveArchiveRoom(b, 0.16, 0.12, 1010), 0.035, 0.76);
   },
 
-  // 11. Tactile brass toggle / wooden drawer catch press
+  // 11. Warm felt-lined mahogany key/switch press (pleasurable, quiet, zero fatigue)
   press() {
     const rand = mulberry32(1111);
-    const b = makeBuf(0.09);
-    addNoiseBurst(b, 0.0, 0.01, "bp", 2200, 1.8, 0.6, rand, 0.0005);
+    const b = makeBuf(0.075);
+    addNoiseBurst(b, 0.0, 0.007, "bp", 1500, 1.9, 0.30, rand, 0.0008);
     addModes(b, 0.0, [
-      [520, 0.016, 0.65, 0.12],
-      [1480, 0.011, 0.42],
-      [3100, 0.006, 0.22]
+      [420, 0.016, 0.68, 0.10],
+      [1120, 0.010, 0.34],
+      [2200, 0.005, 0.14]
     ], rand);
-    return finalize(convolveArchiveRoom(b, 0.1, 0.07, 1111), 0.015, 0.74);
+    return finalize(convolveArchiveRoom(b, 0.08, 0.05, 1111), 0.015, 0.64);
   },
 
-  // 12. Dawn escape cupola tower bells (warm celebratory 3-bell chord)
+  // 12. Regal collegiate dawn carillon (warm lush D major resolution chord)
   escape() {
     const rand = mulberry32(1212);
-    const b = makeBuf(1.65);
+    const b = makeBuf(1.55);
     const bell = (t0, f0, amp) => {
-      addNoiseBurst(b, t0, 0.01, "bp", f0 * 4.5, 2.2, 0.28 * amp, rand, 0.0005);
+      addNoiseBurst(b, t0, 0.008, "bp", f0 * 2.8, 2.2, 0.12 * amp, rand, 0.0015);
       addModes(b, t0, [
-        [f0 * 0.5, 0.72, 0.35 * amp],
-        [f0 * 1.0, 0.62, 0.85 * amp],
-        [f0 * 1.5, 0.42, 0.40 * amp],
-        [f0 * 2.0, 0.36, 0.48 * amp],
-        [f0 * 3.01, 0.20, 0.18 * amp]
+        [f0 * 0.5, 0.68, 0.28 * amp],
+        [f0 * 1.0, 0.58, 0.88 * amp],
+        [f0 * 1.5, 0.34, 0.24 * amp],
+        [f0 * 2.0, 0.30, 0.34 * amp],
+        [f0 * 3.0, 0.15, 0.10 * amp]
       ], rand);
     };
-    // Warm collegiate carillon: D5 -> F#5 -> A5 -> D6
+    // Warm collegiate carillon: D5 -> F#5 -> A5 -> D6 + shimmering E6 halo
     bell(0.00, 587.33, 0.72);
-    bell(0.18, 739.99, 0.78);
-    bell(0.36, 880.00, 0.84);
-    bell(0.56, 1174.66, 0.92);
-    return finalize(convolveArchiveRoom(b, 0.30, 0.42, 1212), 0.22, 0.88);
+    bell(0.15, 739.99, 0.76);
+    bell(0.30, 880.00, 0.82);
+    bell(0.46, 1174.66, 0.88);
+    bell(0.62, 1318.51, 0.44);
+    return finalize(convolveArchiveRoom(b, 0.32, 0.40, 1212), 0.22, 0.84);
   },
 
-  // 13. Interlocking brass clockwork vault gear-train spin + sliding iron bolt retract
+  // 13. Oiled brass clockwork vault gear-train + weighted iron bolt retract
   gear() {
     const rand = mulberry32(1313);
-    const b = makeBuf(0.56);
-    // Accelerating brass gear tooth clicks (7 meshing detents)
-    const ticks = [0.0, 0.048, 0.092, 0.132, 0.17, 0.205, 0.238];
-    ticks.forEach((t0, idx) => {
-      const fShift = 1 + idx * 0.04;
-      addNoiseBurst(b, t0, 0.011, "bp", 2800 * fShift, 2.4, 0.45, rand, 0.0006);
+    const b = makeBuf(0.50);
+    [0.0, 0.044, 0.084, 0.122, 0.158, 0.192, 0.224].forEach((t0, idx) => {
+      const fShift = 1 + idx * 0.045;
+      addNoiseBurst(b, t0, 0.009, "bp", 2200 * fShift, 2.4, 0.30, rand, 0.0007);
       addModes(b, t0, [
-        [840 * fShift, 0.018, 0.42],
-        [2140 * fShift, 0.014, 0.34],
-        [4320 * fShift, 0.009, 0.20]
+        [780 * fShift, 0.017, 0.44],
+        [1860 * fShift, 0.012, 0.28],
+        [3420 * fShift, 0.008, 0.14]
       ], rand);
     });
-    // Heavy sliding iron vault bolt scraping & locking back at 0.27s
-    addNoiseBurst(b, 0.26, 0.09, "bp", 1250, 1.8, 0.38, rand, 0.008);
-    addModes(b, 0.33, [
-      [124, 0.068, 0.98, 0.24],
-      [310, 0.046, 0.62],
-      [780, 0.036, 0.48],
-      [1820, 0.028, 0.32]
+    // Weighted iron bolt sliding & seating cleanly at 0.26s
+    addNoiseBurst(b, 0.25, 0.075, "bp", 960, 1.8, 0.28, rand, 0.008);
+    addModes(b, 0.31, [
+      [128, 0.062, 0.94, 0.22],
+      [310, 0.042, 0.58],
+      [760, 0.032, 0.38]
     ], rand);
-    return finalize(convolveArchiveRoom(b, 0.20, 0.18, 1313), 0.06, 0.86);
+    return finalize(convolveArchiveRoom(b, 0.18, 0.16, 1313), 0.055, 0.82);
   },
 
-  // 14. Warm brass signet pressing into molten crimson sealing wax on cotton vellum
+  // 14. Cozy brass signet press into warm sealing wax
   wax() {
     const rand = mulberry32(1414);
-    const b = makeBuf(0.24);
-    // Soft low-pitched cushioned wax press
+    const b = makeBuf(0.21);
     addModes(b, 0.0, [
-      [88, 0.055, 0.92, 0.32],
-      [176, 0.034, 0.48, 0.14],
-      [390, 0.018, 0.22]
+      [92, 0.052, 0.90, 0.28],
+      [184, 0.032, 0.44, 0.12],
+      [380, 0.016, 0.20]
     ], rand);
-    addNoiseBurst(b, 0.0, 0.032, "lp", 440, 0.9, 0.62, rand, 0.003);
-    // Subtle brass signet ring & crisp wax lift release 85ms later
-    addNoiseBurst(b, 0.085, 0.028, "bp", 1650, 2.2, 0.24, rand, 0.005);
-    addModes(b, 0.088, [
-      [1420, 0.025, 0.22],
-      [2760, 0.018, 0.14]
+    addNoiseBurst(b, 0.0, 0.026, "lp", 380, 0.9, 0.48, rand, 0.003);
+    addNoiseBurst(b, 0.078, 0.022, "bp", 1350, 2.2, 0.14, rand, 0.005);
+    addModes(b, 0.082, [
+      [1280, 0.022, 0.18],
+      [2460, 0.014, 0.10]
     ], rand);
-    return finalize(convolveArchiveRoom(b, 0.14, 0.12, 1414), 0.04, 0.84);
+    return finalize(convolveArchiveRoom(b, 0.14, 0.10, 1414), 0.035, 0.78);
   }
 };
 
@@ -487,12 +465,12 @@ for (const [name, fn] of Object.entries(CUES)) {
   const wavPath = path.join(WAV_DIR, `${name}.wav`);
   const mp3Path = path.join(MP3_DIR, `${name}.mp3`);
   writeWav(wavPath, samples);
-  // Master through FFmpeg: gentle archival warmth + brickwall safety + compact 48k mono MP3
+  // Master through FFmpeg: silky warm archival roll-off + gentle body + compact 40k mono MP3
   execFileSync("ffmpeg", [
     "-y", "-v", "error",
     "-i", wavPath,
-    "-af", "highpass=f=55,lowpass=f=9500,equalizer=f=240:t=q:w=1.1:g=1.5,alimiter=limit=0.92",
-    "-codec:a", "libmp3lame", "-b:a", "48k", "-ac", "1", "-ar", "24000",
+    "-af", "highpass=f=60,lowpass=f=6800,equalizer=f=260:t=q:w=1.2:g=1.8,alimiter=limit=0.90",
+    "-codec:a", "libmp3lame", "-b:a", "40k", "-ac", "1", "-ar", "24000",
     mp3Path
   ]);
   const bytes = fs.readFileSync(mp3Path);

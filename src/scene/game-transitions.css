@@ -11,10 +11,16 @@
    - Zero nested inner scrollboxes on rooms/debrief: #view remains the sole scroller.
    ===================================================================================== */
 
-/* ---------- 1. Overlay recede choreography & floating-island tinted backdrops ---------- */
+/* ---------- 1. Overlay recede choreography, ambient lamplight & floating-island backdrops ---------- */
 #view{transform-origin:50% 42%}
 [data-motion=on] #view{transition:transform .24s var(--ease-out)}
 [data-overlay=on][data-motion=on] #view{transform:scale(.985)}
+@keyframes lampBreath{0%,100%{opacity:.9}50%{opacity:1}}
+@keyframes lanternSway{0%,100%{transform:translate(calc(var(--px)*7px),0) rotate(-.55deg)}50%{transform:translate(calc(var(--px)*7px),0) rotate(.55deg)}}
+@keyframes crumbNod{0%,86%,100%{transform:translateY(0) rotate(0deg)}91%{transform:translateY(-.14rem) rotate(-3.5deg)}96%{transform:translateY(-.08rem) rotate(2deg)}}
+[data-motion=on] .glow{animation:lampBreath 6.4s ease-in-out infinite}
+[data-motion=on] .lantern{animation:lanternSway 7.8s ease-in-out infinite}
+[data-motion=on] .mousehole .peek{animation:crumbNod 9.2s ease-in-out infinite}
 
 /* Tinted frosted glass scrim on floating islands (solid #000 scrim in High contrast below) */
 #examine,#pause{
@@ -102,7 +108,7 @@
 [data-solved="1"][data-fit=wide] .unlock-island > .debrief .listen{margin-top:.28rem}
 
 /* ---------- 4. Single-screen responsive desktop fitment ([data-fit=wide] only) ---------- */
-[data-fit=wide] #hud{min-height:3.9rem;padding:.28rem clamp(1.2rem,2.4vw,2rem) .05rem}
+[data-fit=wide] #hud{min-height:3.9rem;padding:.28rem max(clamp(1.25rem,2.4vw,2.2rem),calc((100% - var(--stage-max))/2 + 2.2rem)) .05rem}
 [data-fit=wide] #doors{min-height:3.85rem;padding:1rem .35rem .2rem 1.5rem}
 [data-fit=wide] #watch svg{width:2.95rem}
 [data-fit=wide] .wl,[data-fit=wide] #timer{font-size:.85rem;margin-top:0}
@@ -237,6 +243,14 @@
 [data-fit=wide] .side{gap:.65rem}
 [data-fit=wide] .result{padding:.68rem .85rem;font-size:.92rem;line-height:1.4}
 [data-fit=wide] .note{padding:.5rem .72rem;font-size:.91rem;line-height:1.4}
+
+/* Full-screen / large desktop monitors (1080p, 1440p, ultrawide): balanced vertical presence */
+@media (min-height:60em){
+  [data-fit=wide][data-screen=title] #stage{--dh:min(40rem,calc(100vh - 8rem));align-content:center;padding-bottom:1.5rem}
+  [data-fit=wide][data-screen=end] #stage{align-content:center;padding-bottom:1.5rem}
+  [data-fit=wide] .dawn{height:min(34rem,calc(100vh - 9.5rem))}
+  [data-fit=wide][data-screen=room] #stage{padding-top:.55rem;gap:.6rem clamp(2rem,3.2vw,3.4rem)}
+}
 
 /* Extra-compact laptop screens (720p / 768p: max-height <= 49em) — keep book titles unclipped */
 @media (max-height:49em){

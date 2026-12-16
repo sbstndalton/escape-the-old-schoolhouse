@@ -125,13 +125,16 @@
 .portrait .pname::before{content:"";position:absolute;left:calc(16% - .06rem);right:calc(16% - .06rem);bottom:calc(100% - 3px);height:calc(.65rem + 7px);pointer-events:none;
   background:var(--u-strap) 0 0/.6rem 100% no-repeat,var(--u-strap) 100% 0/.6rem 100% no-repeat}
 .gilt{background:
+    linear-gradient(180deg,rgba(255,244,205,.38) 0 .18rem,transparent .2rem) calc(4px + .5rem) calc(4px + .5rem)/calc(100% - 8px - 1rem) 100% no-repeat,
     linear-gradient(var(--cream2),var(--cream2)) calc(4px + .5rem) calc(4px + .5rem)/calc(100% - 8px - 1rem) calc(100% - 8px - 1rem) no-repeat,
-    linear-gradient(rgba(22,27,38,.35),rgba(22,27,38,.35)) calc(3px + .5rem) calc(3px + .5rem)/calc(100% - 6px - 1rem) calc(100% - 6px - 1rem) no-repeat,
+    linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(3px + .5rem) calc(3px + .5rem)/calc(100% - 6px - 1rem) calc(100% - 6px - 1rem) no-repeat,
     linear-gradient(var(--mustard-lo),var(--mustard-lo)) calc(2px + .5rem) calc(2px + .5rem)/calc(100% - 4px - 1rem) calc(100% - 4px - 1rem) no-repeat,
-    linear-gradient(var(--key-angle),rgba(255,244,205,.4),rgba(255,244,205,0) 36%,rgba(80,52,8,0) 64%,rgba(80,52,8,.32)),
+    linear-gradient(var(--key-angle),rgba(255,244,205,.48),rgba(255,244,205,0) 36%,rgba(80,52,8,0) 64%,rgba(80,52,8,.36)),
     linear-gradient(var(--mustard),var(--mustard)) .3rem .3rem/calc(100% - .6rem) calc(100% - .6rem) no-repeat,
     radial-gradient(ellipse .1rem .14rem at 50% 50%,rgba(90,58,10,.6) 0 80%,transparent 100%) 0 0/.34rem .34rem,
-    var(--tx-brass) 0 0/8rem 8rem,var(--mustard)}
+    var(--tx-brass) 0 0/8rem 8rem,var(--mustard);
+  box-shadow:inset 0 0 0 2.5px var(--line),inset .16rem .16rem 0 rgba(255,244,205,.45),inset -.16rem -.16rem 0 rgba(80,52,8,.42),.2rem .26rem 0 rgba(8,8,22,.5)}
+.sitter{box-shadow:inset 0 0 0 2px var(--line),inset .15rem .18rem .32rem rgba(24,14,6,.45)}
 
 /* ---------- Room 3: the history hall ----------
    The chronology board gets a quartersawn oak frame with brass screw heads at its corners (the cork stays inside),

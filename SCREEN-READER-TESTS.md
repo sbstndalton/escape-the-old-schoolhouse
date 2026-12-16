@@ -188,7 +188,7 @@ Use the sample: on the front page, choose **Play the sample escape room**. (Some
 **18. The notebook and its switches**
 
 - [ ] **Do:** press **Esc** (on a phone: the button "Notebook: settings and help" at the top).
-- **What you should hear:** a dialog "Notebook", with the keyboard on **Back to the room**. Then switches: "Sound", "Motion", "High contrast", "Readable text", "Read aloud buttons" (with a button "Reading speed: normal" under it), "Hide the clock", and the button **Start over**.
+- **What you should hear:** a dialog "Notebook", with the keyboard on **Back to the room**. Then switches: "Full screen" (when the browser allows it), "Sound", "Motion", "High contrast", "Readable text", "Read aloud buttons" (with a button "Reading speed: normal" under it), "Hide the clock", and the button **Start over**.
 - [ ] **Do:** switch **Sound** off. **Hear:** "Sound is off." (Motion says "Animations are off.", High contrast "High contrast is on.", Hide the clock "The clock is hidden.") Switch them back.
 - [ ] **Do:** press Esc again. **Hear:** you are back in the game, on the notebook button.
 - If your device has no offline voice, "Read aloud buttons" and "Reading speed" are replaced by: "Read aloud isn't available in this browser…". That's expected, and the game has no Listen buttons then (skip task 19).

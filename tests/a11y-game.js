@@ -152,7 +152,7 @@ function checkFocus() {
 }
 function checkTargets() {
   // HELPERS
-  const BIG = ".a11yq button,.listen,.nub,.stamp,.lever input,.stud,#watch,#sound-toggle,.x,.qnav .n,.seg button,#try,#hint-btn,.desc,.pushplate,#begin,.page li button,.grip,.story,.icard,.hint,.rules,.result,.grab";
+  const BIG = ".a11yq button,.listen,.nub,.stamp,.lever input,.stud,#watch,#sound-toggle,#fs-toggle,.x,.qnav .n,.seg button,#try,#hint-btn,.desc,.pushplate,#begin,.page li button,.grip,.story,.icard,.hint,.rules,.result,.grab";
   const PAPER = ".story .go,.icard .no,.hint .hb,.rules .rb,.result .h,.ev .pick";      // heading buttons stretched over their whole paper: the paper is the target
   const out = [];
   for (const el of layer.querySelectorAll("a[href],button,input,select,textarea,[role=spinbutton],.nub,.grip,.klabel")) {
@@ -368,7 +368,7 @@ const NEED = { read: 7, label: 4.5, big: 4.5 };      // reading text is held to 
     // title: the skip link is the first stop; sign the ledger, read the rules, push the door
     await key("Tab"); assert.match(await focusOn(), /skip/, "the first Tab stop is the skip link");
     // the Tab order is the reading order: HUD, the story, the ledger, the rules, and Begin last (though it is drawn on the door at the left)
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#view a[href], #view button, #view input")].map(e => e.id || e.className)), ["skip", "draft", "sound-toggle", "watch", "go", "listen", "a11y-options", "pname", "rb", "listen", "begin"]);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#view a[href], #view button, #view input")].map(e => e.id || e.className)), ["skip", "draft", "sound-toggle", "fs-toggle", "watch", "go", "listen", "a11y-options", "pname", "rb", "listen", "begin"]);
     await tabTo("#pname"); await page.keyboard.type("Keyboard Player");
     await tabTo(".rules .rb"); await key("Enter"); assert.equal(await page.isVisible("#examine"), true); await key("Tab"); await key("Tab"); assert.equal(await page.evaluate(() => !!document.activeElement.closest("#examine")), true, "Tab stays in the sheet");
     await key("Escape"); assert.match(await focusOn(), /\.rb/, "focus returns to the paper");
