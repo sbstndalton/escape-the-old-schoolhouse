@@ -10,7 +10,7 @@ const { start } = require("./serve.js");
 const OUT = path.join(__dirname, "..", "docs", "images");
 fs.mkdirSync(OUT, { recursive: true });
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : "";
-const DESKTOP = { width: 1280, height: 800 }, PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 390, height: 844 };
 const QUALITY = 0.86;
 const LIBRARY = "learn";                      // the sample's answers (see README.md, "The sample escape room")
 const ORDER = ["Plato", "Rousseau", "Horace", "Montessori", "Dewey", "Freire", "Adler"];
@@ -23,9 +23,10 @@ const made = [];
 const skipAsk = () => { try { localStorage.setItem("escape-room-a11y-asked", "x"); } catch (e) {} };
 
 // Reduced motion keeps every picture still (no door or fade caught halfway).
-async function open(url, { viewport = DESKTOP, ask = false, motion = "reduce" } = {}) {
+async function open(url, { viewport = DESKTOP, ask = false, motion = "reduce", hc = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: motion, acceptDownloads: true });
   if (!ask) await ctx.addInitScript(skipAsk);
+  if (hc) await ctx.addInitScript(() => { try { localStorage.setItem("escape-room-contrast", "on"); } catch (e) {} });
   // Nothing from outside, ever (the site makes no outside requests anyway).
   await ctx.route("**/*", r => (r.request().url().startsWith(base) || /^(data|blob|about):/.test(r.request().url()) ? r.continue() : r.abort()));
   const page = await ctx.newPage();
@@ -49,6 +50,7 @@ async function save(name, png) {
 }
 const want = name => !only || name.includes(only);
 const settle = page => page.waitForTimeout(1000);          // past any room change or fade
+const blur = page => page.evaluate(() => { document.activeElement?.blur?.(); getSelection()?.removeAllRanges?.(); });
 const heading = (page, text) => page.waitForFunction(t => { const h = document.getElementById("wiz-h1"); return h && h.textContent.includes(t); }, text, { timeout: 8000 });
 const room = (page, text) => page.locator("#stage h2", { hasText: text }).waitFor();
 // Press OK on every slip the maker asks (the exit password, the not-yet-checked items).
@@ -125,8 +127,17 @@ const SHOTS = {
     await page.goto(base + "/editor.html#step=facts"); await heading(page, "Check your facts");
     await page.fill("#f1-cards-1-src", "Course textbook, ch. 3, p. 45");
     await page.check("#f1-cards-1-ok");
-    await page.focus("#wiz-h1"); await settle(page);
-    await shotAt(page, "maker-facts", "#wiz-sheet");
+    await blur(page); await settle(page);
+    await shotAt(page, "maker-facts", "#wiz-h1", { offset: 28 });
+    await page.context().close();
+  },
+  // 5b. Advanced mode (the curator's workbench) on Room 1.
+  async "maker-advanced"() {
+    const page = await open("/editor.html?mode=advanced");
+    await page.locator("#nav .item:has-text('1.')").waitFor();
+    await page.click("#nav .item:has-text('1.')");
+    await blur(page); await settle(page);
+    await save("maker-advanced", await page.screenshot());
     await page.context().close();
   },
   // 6. How students get it, with "Share a class link" chosen; 7. the class link and its Copy link button.
@@ -154,9 +165,9 @@ const SHOTS = {
   async "game"() {
     const page = await open("/play.html");
     await page.locator("#begin").waitFor();
-    await page.fill("#pname", "Sam"); await settle(page);
+    await page.fill("#pname", "Sam"); await blur(page); await settle(page);
     if (want("game-title")) await save("game-title", await page.screenshot());
-    await page.click("#begin"); await room(page, "Room 1"); await settle(page);
+    await page.click("#begin"); await room(page, "Room 1"); await blur(page); await settle(page);
     if (want("game-library")) await save("game-library", await page.screenshot());
     await page.fill("#answer", LIBRARY); await page.click("#try"); await page.click("#onward"); await room(page, "Room 2");
     await page.fill("#answer", "9154"); await page.click("#try"); await page.click("#onward"); await room(page, "Room 3");
@@ -165,15 +176,26 @@ const SHOTS = {
     await page.click("#try"); await page.click("#onward"); await room(page, "Room 5");
     for (let i = 0; i < 6; i++) { await page.locator(`input[name=q${i}]`).nth(2).check(); await page.click("#try"); }
     await page.click("#onward"); await room(page, "You Escaped");
-    await page.locator("#exit-password").scrollIntoViewIfNeeded(); await settle(page);
+    await page.evaluate(() => { const v = document.getElementById("view"); if (v) v.scrollTop = 0; });
+    await blur(page); await settle(page);
     if (want("game-certificate")) await save("game-certificate", await page.screenshot());
+    await page.context().close();
+  },
+  // 9b. Swiss Monograph High Contrast edition (Room 1).
+  async "game-high-contrast"() {
+    const page = await open("/play.html", { hc: true });
+    await page.locator("#begin").waitFor();
+    await page.fill("#pname", "Sam"); await page.click("#begin"); await room(page, "Room 1");
+    await blur(page); await settle(page);
+    await save("game-high-contrast", await page.screenshot());
     await page.context().close();
   },
   // 10. A room on a phone.
   async "phone-room"() {
     const page = await open("/play.html", { viewport: PHONE });
     await page.fill("#pname", "Sam"); await page.click("#begin"); await room(page, "Room 1");
-    await page.fill("#answer", LIBRARY); await page.click("#try"); await page.click("#onward"); await room(page, "Room 2"); await settle(page);
+    await page.fill("#answer", LIBRARY); await page.click("#try"); await page.click("#onward"); await room(page, "Room 2");
+    await blur(page); await settle(page);
     await save("phone-room", await page.screenshot());
     await page.context().close();
   },
