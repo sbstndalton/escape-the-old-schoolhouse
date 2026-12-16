@@ -716,6 +716,48 @@ async function makeQuizRoom(page) {
     await page.close();
   });
 
+  await test("Quick Paste, Undo after edit, batch citation stamper, password suggester, and Explain round-trip", async () => {
+    const page = await openEditor(browser, base);
+    await page.click("#nav .item:has-text('1.')");
+    const before = await page.locator("#panel .entry").count();
+    await page.click("#adv-paste-cards summary");
+    await page.fill("#adv-paste-cards-ta", "Froebel | 1782 | First kindergarten\nPiaget | [extra]\nVerified: yes");
+    assert.match(await page.textContent("#adv-paste-cards .pfold-count"), /Ready to add 2 cards/);
+    await page.click("#adv-paste-cards-add");
+    assert.equal(await page.locator("#panel .entry").count(), before + 2);
+    // Edit a card after pasting: Undo must still remain available and remove only the 2 pasted cards
+    await page.fill("#panel .entry >> nth=0 >> input[type=text] >> nth=0", "Essentialism edited");
+    await page.click("#adv-paste-cards-undo");
+    assert.equal(await page.locator("#panel .entry").count(), before);
+
+    // Batch source stamp & explicit human-confirmed batch check
+    await page.click("#adv-src-matching summary");
+    await page.fill("#adv-src-matching-src", "Ornstein & Levine, Ch. 6");
+    await page.click("#adv-src-matching-apply");
+    await page.locator("label.wchk:has(#adv-src-matching-ack)").click();
+    await page.click("#adv-src-matching-mark");
+    await page.waitForFunction(() => /10 \/ 45/.test(document.querySelector("#meter").textContent));
+
+    // Suggest password on Finish & grading
+    await page.click("#nav .item:has-text('Finish')");
+    await page.click("#adv-pw-suggest");
+    const pw = await page.inputValue("[data-key=exitPassword] input");
+    assert.ok(pw && pw !== "DEWEY1916" && !/[0O1IL]/.test(pw), `unexpected suggested password: ${pw}`);
+
+    // Explain round-trip in Quiz text mode
+    await page.click("#add-room");
+    await page.click("#add-menu button[data-type=quiz]");
+    await page.fill("#panel .entry textarea >> nth=0", "Who wrote Emile?");
+    await page.fill("#panel .entry [data-key=answers] input", "Rousseau");
+    await page.fill("#panel .entry [data-key=explain] textarea", "Published in 1762.");
+    await page.click("text=Edit all questions as text");
+    assert.match(await page.inputValue("#quiz-text"), /Explain: Published in 1762\./);
+    await page.click("text=Use this text");
+    assert.equal(await page.inputValue("#panel .entry [data-key=explain] textarea"), "Published in 1762.");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
   await test("the editor asks for nothing from the internet and its fonts are built in", async () => {
     const page = await browser.newPage();
     const outside = [];

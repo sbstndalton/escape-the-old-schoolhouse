@@ -17,6 +17,8 @@ import { closeCabinet, benchMq, SaveStatus } from "./workshop.jsx";
 import { backup, blankConfig, parseSaved, startEscapeRoom, openPreview, openAnswerSheet, openTeacherCard, readyToDownload, needsPassword, suggestPassword,
   makeClassLink, linkFresh, linkWords, LinkNotes, copyText, askA11y } from "./actions.jsx";
 import { QUIZ_Q, ROOM_KIND, LMS, deliveryWords } from "./words.js";
+import { parseCards, parseQuiz, parseMessages, suggestFriendlyPassword, draftRoomStory } from "./paste.js";
+import { PasteFold, RoomSourceBar, BlueprintBar } from "./automate.jsx";
 
 export const STEP_ORDER = ["welcome", "start", "name", "rooms", "room", "facts", "try", "deliver", "walk", "done"];
 const STEP_LABEL = { welcome: "Welcome", start: "How to start", name: "Name it", rooms: "Your rooms", room: "Fill in each room", facts: "Check your facts",
@@ -203,10 +205,10 @@ WSTEPS.welcome = {
   title: () => "Make an escape room for your class",
   body: () => <>
     <H1>Make an escape room for your class</H1>
-    <p>Students solve a few short puzzles about your chapter to “escape”. At the end they get an exit password to type into a quiz in Moodle or Canvas, or Moodle or Canvas records the grade by itself.</p>
+    <p>Students solve short puzzles about your chapter to “escape”, then receive a certificate with an exit password for your Moodle or Canvas quiz (or send the grade straight to your course gradebook).</p>
     <Strip />
-    <p>{`There are ${STEP_ORDER.length} steps. It takes about 30 to 45 minutes. Your work is saved in this browser as you go, and the steps help you download a backup copy to keep.`}</p>
-    <p>You don't need an account, and nothing you write is sent anywhere.</p>
+    <p>{`Ten short steps — about 15 to 30 minutes using your existing notes or quiz questions. Your work saves in this browser automatically, and you can download a backup copy at any time.`}</p>
+    <p>No account required, and nothing you write leaves this browser.</p>
     <WHelp><p>You can start from a finished sample about the foundations of education and change it, or start with an empty escape room.</p>
       <p>You can stop at any step with “Save and finish later”. When you come back to this page in the same browser, you'll see your escape room and what is left to do.</p></WHelp>
     <p><a id="wiz-have-one" href={hashFor("start", { open: "1" })}>I've made one before: open a saved escape room</a></p>
@@ -291,8 +293,17 @@ WSTEPS.done = {
     const row = (label, value, step, what, href) => <div><dt>{label}</dt><dd>{value}</dd>
       <dd><a href={href || hashFor(step)}>Change<span className="sr">{" " + what}</span></a></dd></div>;
     const fresh = S.meta.backupAt && !unbacked();
+    const missing = !deliveryWords()
+      ? { why: "Choose how students will open and submit this escape room before sharing it.", label: "Choose how students get it", href: hashFor("deliver") }
+      : !pw
+        ? { why: "Set an exit password so students have a code to enter into your course quiz.", label: "Choose an exit password", href: hashFor("password", { from: "done" }) }
+        : null;
     return <>
       <H1>Your escape room is ready</H1>
+      {missing ? <section className="hub-next" id="wiz-done-next" aria-labelledby="wiz-done-next-h">
+        <div className="hub-next-copy"><p className="wcap" id="wiz-done-next-h">Before you share</p><p>{missing.why}</p></div>
+        <a className="plate" href={missing.href}>{missing.label}</a>
+      </section> : null}
       <dl className="wsum" id="wiz-summary">
         {row("Name", cfg.meta?.title || "Untitled", "name", "the name")}
         {row("Rooms", `${cfg.rooms.length} ${cfg.rooms.length === 1 ? "room" : "rooms"}: ${cfg.rooms.map(x => x.title || "Untitled").join(", ")}`, "rooms", "the rooms")}
@@ -323,14 +334,33 @@ WSTEPS.hub = {
   continue: false,
   body: () => {
     const cfg = S.cfg, st = ER.reviewStatus(cfg);
-    const task = (id, label, href, status, todo) => <li id={id} key={id}><a href={href}>{label}</a><span className={"st" + (todo ? " todo" : "")}>{status}</span></li>;
+    const task = (id, label, href, status, todo, ok) => <li id={id} key={id}><a href={href}>{label}</a><span className={"st" + (todo ? " todo" : ok ? " ok" : "")}>{status}</span></li>;
+    const upNext = !String(cfg.meta?.title || "").trim()
+      ? { why: "Give your escape room a chapter or unit name.", label: "Name and course", href: hashFor("name") }
+      : !cfg.rooms.length
+        ? { why: "Add your first puzzle room so students have something to solve.", label: "Add a room", href: hashFor("add") }
+        : st.unverified
+          ? { why: st.unverified === st.total
+                ? `None of the ${st.total} facts are checked yet. Students see a “Draft” notice until you check them.`
+                : `${st.unverified} of ${st.total} facts still need checking to remove the “Draft” notice.`,
+              label: "Check your facts", href: hashFor("facts") }
+          : !deliveryWords()
+            ? { why: "Everything is checked. Choose whether to share a class link, Moodle/Canvas file, or SCORM package.", label: "Get it to students", href: hashFor("deliver") }
+            : unbacked()
+              ? { why: "You made changes since your last backup. Save a copy to keep with your course files.", label: "Download a backup", act: () => { backup(); renderWizard(); } }
+              : { why: "Everything is checked and backed up. Run through the student view to test the locks.", label: "Try it as a student", href: hashFor("try") };
     return <>
       <H1>Your escape room</H1>
       <p className="wcap" id="wiz-hub-title">{cfg.meta?.title || "Untitled"}</p>
-      <p>Choose what to work on. You can do these in any order.</p>
+      <section className="hub-next" id="wiz-hub-next" aria-labelledby="wiz-hub-next-h">
+        <div className="hub-next-copy"><p className="wcap" id="wiz-hub-next-h">Up next</p><p>{upNext.why}</p></div>
+        {upNext.act ? <Btn className="plate" onClick={upNext.act}>{upNext.label}</Btn>
+          : <a className="plate" href={upNext.href}>{upNext.label}</a>}
+      </section>
+      <p>Or jump straight to any part below — you can work in any order.</p>
       <ul className="tasks" id="wiz-tasks">
-        {task("task-name", "Name and course", hashFor("name"), String(cfg.meta?.title || "").trim() ? "Done" : "Not started", !String(cfg.meta?.title || "").trim())}
-        {cfg.rooms.map((room, r) => { const s = roomStatus(r); return task("task-room-" + (r + 1), <>{`Room ${r + 1}: ${room.title || "Untitled"}`}<span className="kind">{ROOM_KIND[room.type] || room.type}</span></>,
+        {task("task-name", "Name and course", hashFor("name"), String(cfg.meta?.title || "").trim() ? "✓ Done" : "Not started", !String(cfg.meta?.title || "").trim(), !!String(cfg.meta?.title || "").trim())}
+        {cfg.rooms.map((room, r) => { const s = roomStatus(r); return task("task-room-" + (r + 1), <><span className="tname">{`Room ${r + 1}: ${room.title || "Untitled"}`}</span><span className="kind">{ROOM_KIND[room.type] || room.type}</span></>,
           hashFor("room", { room: r + 1 }), s.total ? (s.left ? `${s.total - s.left} of ${s.total} checked` : "All checked") : "Nothing to check", false); })}
         {task("task-add", "Add another room", hashFor("add"), `${cfg.rooms.length} ${cfg.rooms.length === 1 ? "room" : "rooms"} so far`)}
         {task("task-facts", "Check your facts", hashFor("facts"), st.unverified ? `${st.unverified} not checked` : "All checked", !!st.unverified)}
@@ -357,7 +387,7 @@ function Library(){
         <div className="kind">{e.updated ? `Last changed ${when(e.updated)}` : ""}</div>
         {cur ? null : <div className="tools">
           <Btn className="inkline" id={"lib-open-" + e.id} onClick={() => { if (switchTo(e.id)) { renderWizard("heading"); say(`“${name}” is open.`); toast(`Opened “${name}”.`); } }}><Icon name="folder" />Open<span className="sr">{` “${name}”`}</span></Btn>
-          <Btn className="inkline red" id={"lib-remove-" + e.id} onClick={async () => {
+          <Btn className="inkline quiet-del" id={"lib-remove-" + e.id} onClick={async () => {
             if (!(await ask(`Remove “${name}” from this browser?`, ["If you have a backup file of it, you can open it again later. If not, it is gone for good."], { ok: "Remove it", danger: true }))) return;
             S.lib.list = S.lib.list.filter(x => x.id !== e.id); lsDel(keyOf(e.id)); lsDel(keyOf(e.id, true)); writeLib(); renderWizard(); document.getElementById("wiz-lib-title").scrollIntoView({ block: "nearest" });
             document.getElementById("wiz-another").focus(); say(`“${name}” removed from this browser.`);
@@ -399,13 +429,20 @@ WSTEPS.rooms = {
       <H1>Your rooms</H1>
       <p className="whint" id="wiz-rooms-hint">Students go through the rooms in this order. Most escape rooms have 3 to 5 rooms, and each takes students 3 to 5 minutes.</p>
       {err ? <Err id="wiz-rooms-err" text={err.text} /> : null}
-      {cfg.rooms.length ? <ol className="wlist" id="wiz-room-list">{cfg.rooms.map((room, r) => <li key={r}>
-        <div className="row1"><b>{`Room ${r + 1}: ${room.title || "Untitled"}`}</b><span className="kind">{ROOM_KIND[room.type] || room.type}</span></div>
+      {cfg.rooms.length ? <ol className="wlist" id="wiz-room-list">{cfg.rooms.map((room, r) => {
+        const s = roomStatus(r), inWiz = !!PARTS[room.type];
+        const tally = s.total ? (s.left ? `${s.total - s.left}/${s.total} checked` : "All checked") : "";
+        return <li key={r}>
+        <div className="row1"><b>{`Room ${r + 1}: ${room.title || "Untitled"}`}</b>
+          <span className="rmeta"><span className="kind">{ROOM_KIND[room.type] || room.type}</span>
+            {tally ? <span className={"rpill" + (s.left ? "" : " ok")}>{tally}</span> : null}
+            {!inWiz ? <span className="adv-note">Edited in Advanced mode</span> : null}</span></div>
         <div className="tools">
           <a className="inkline" id={`wiz-room-change-${r + 1}`} href={hashFor("room", { room: r + 1 })}><Icon name="pencil" />Change<span className="sr">{` room ${r + 1}`}</span></a>
           {r ? <Btn className="inkline" id={`wiz-room-up-${r + 1}`} onClick={() => move(r)}><Icon name="up" />Move up<span className="sr">{` room ${r + 1}`}</span></Btn> : null}
-          <Btn className="inkline red" id={`wiz-room-remove-${r + 1}`} onClick={() => remove(r)}><Icon name="x" />Remove<span className="sr">{` room ${r + 1}`}</span></Btn>
-        </div></li>)}</ol>
+          <Btn className="inkline quiet-del" id={`wiz-room-remove-${r + 1}`} onClick={() => remove(r)}><Icon name="x" />Remove<span className="sr">{` room ${r + 1}`}</span></Btn>
+        </div></li>;
+      })}</ol>
         : <p id="wiz-rooms-empty">No rooms yet. Add your first room. Not sure which kind? Start with quiz questions.</p>}
       {cfg.rooms.length > 8 ? <p className="wnote">{`That is ${cfg.rooms.length} rooms. Students may need more than half an hour; you could split it into two escape rooms.`}</p> : null}
       <div className="wacts" style={{ marginTop: "1rem" }}><Btn className="stamp" id="wiz-add-room" aria-describedby={err ? "wiz-rooms-err" : undefined} onClick={() => wizGo(hashFor("add"))}><Icon name="plus" />Add a room</Btn></div>
@@ -478,11 +515,17 @@ function quizBody(room, r){
       <ul><li>Question: Who wrote <i>Democracy and Education</i> (1916)?</li><li>Correct answer: John Dewey</li><li>Another accepted answer: Dewey</li></ul>
       <p>Students' typing is forgiving: capitals, accents and punctuation don't matter. Add the other fair ways of writing the answer, such as a surname alone.</p>
       <p>For multiple choice, write the choices and mark the correct one. Avoid “All of the above”: students who listen to the choices one at a time can't see what is above.</p>
-      <p>Have many questions in a document already? In Advanced mode, “Edit all questions as text” lets you paste them in.</p></WHelp>
+      <p>Have many questions in a document already? Use “Paste a list instead” below, or open Advanced mode.</p>
+      <HintsLater r={r} /></WHelp>
+    <BlueprintBar id="wiz-bp-quiz" type="quiz" list={qs} onApply={() => renderWizard()} />
+    <PasteFold id="wiz-paste-quiz" noun="question" plural="questions" targetList={qs} onAfterAdd={() => renderWizard()}
+      hint="Paste from Word, Excel, Google Sheets, or a quiz bank (Question | Answer, or Q:/A: blocks). Everything pasted starts unchecked."
+      example={"Who wrote Democracy and Education (1916)? | John Dewey | Dewey\n\nQ: Which philosophy centers on the Great Books?\n- Essentialism\n* Perennialism"}
+      parse={parseQuiz}
+      previewOf={q => <><b>{q.prompt || "(no prompt)"}</b>{q.kind === "choice" ? ` (${q.choices.length} choices)` : q.answers ? ` → ${q.answers}` : ""}</>} />
     {err ? <Err id="wiz-q-err" text={err.text} /> : null}
     {qs.length ? qs.map((q, i) => <QuestionBox key={i} room={room} q={q} i={i} />) : <p id="wiz-q-empty">No questions yet. Add your first question. Students must get them all right to open the lock.</p>}
     <div className="wacts" style={{ marginTop: "1rem" }}><Btn className="stamp" id="wiz-add-q" onClick={add}><Icon name="plus" />{qs.length ? "Add another question" : "Add a question"}</Btn></div>
-    <HintsLater r={r} />
   </>;
 }
 function QuestionBox({ room, q, i }){
@@ -560,12 +603,17 @@ function cipherBody(room, r){
     <p className="whint">Write each message in plain words, as a clue: the game puts it in code. Students turn a cipher wheel until it reads, then type the answer it points to. One or two messages are plenty.</p>
     <WHelp><p>A worked example:</p>
       <ul><li>Message: This thinker said schools should be small democracies where children learn by doing.</li><li>Correct answer: John Dewey</li><li>Another accepted answer: Dewey</li></ul>
-      <p>Keep each message to one short sentence: text in code is slow to read, even once it is decoded. Students' typing is forgiving: capitals, accents and punctuation don't matter.</p></WHelp>
+      <p>Keep each message to one short sentence: text in code is slow to read, even once it is decoded. Students' typing is forgiving: capitals, accents and punctuation don't matter.</p>
+      <HintsLater r={r} /></WHelp>
+    <PasteFold id="wiz-paste-cipher" noun="message" plural="messages" targetList={ms} onAfterAdd={() => renderWizard()}
+      hint="Paste one message per line as Message | Answer (or two columns from a spreadsheet)."
+      example={"This thinker said children learn by doing | John Dewey | Dewey"}
+      parse={parseMessages}
+      previewOf={m => <><b>{m.text}</b>{m.answers ? ` → ${m.answers}` : ""}</>} />
     {err ? <Err id="wiz-m-err" text={err.text} /> : null}
     {ms.length ? ms.map((m, i) => <MessageBox key={i} room={room} m={m} i={i} />) : <p id="wiz-m-empty">No messages yet. Add your first message.</p>}
     <div className="wacts" style={{ marginTop: "1rem" }}><Btn className="stamp" id="wiz-add-m" onClick={add}><Icon name="plus" />{ms.length ? "Add another message" : "Add a message"}</Btn></div>
     <p className="wnote" id="wiz-wheel-line">{`The wheel is set to ${shift}: students turn it ${shift} places to read your messages. You can change this in Advanced mode.`}</p>
-    <HintsLater r={r} />
   </>;
 }
 function MessageBox({ room, m, i }){
@@ -612,6 +660,12 @@ function cardsBody(room, r){
     <p className="whint">Each card shows a person or an idea, such as a philosopher or a theory. On the next page you write a clue for each one. Students see the cards in A to Z order, each with a code letter.</p>
     <WHelp><p>For example: a card named “Progressivism”, with the note “Dewey, 1916”.</p>
       <p>Four to eight cards works well. You can add an extra card with no clue to make it harder: students have to work out which card no clue points to.</p></WHelp>
+    <BlueprintBar id="wiz-bp-cards" type="matching" list={cards} onApply={() => renderWizard()} />
+    <PasteFold id="wiz-paste-cards" noun="card" plural="cards" targetList={cards} onAfterAdd={() => renderWizard()}
+      hint="Paste from Word, Excel, or Quizlet (Term | Clue, or Term | Detail | Clue). Add [extra] for a decoy card."
+      example={"Progressivism | Dewey, 1916 | Learning by doing through real problems\nPerennialism | [extra]"}
+      parse={raw => parseCards(raw, { codeStyle: room.codeStyle, existing: cards.length, existingTerms: cards.map(c => c.term) })}
+      previewOf={c => <><b>{c.term}</b>{c.detail ? ` (${c.detail})` : ""}{c.decoy ? " — extra decoy card" : c.clue ? `: ${c.clue.slice(0, 70)}${c.clue.length > 70 ? "…" : ""}` : " — no clue yet"}</>} />
     {err ? <Err id="wiz-c-err" text={err.text} /> : null}
     {cards.length ? cards.map((c, i) => <fieldset className="wq-item" key={i}><legend>{`Card ${i + 1}`}</legend>
       <WField id={`c${i + 1}-term`} label="Name on the card" value={c.term} item={c} set={v => { c.term = v; }} />
@@ -640,7 +694,8 @@ function cluesBody(room, r){
     <p className="whint">Students read the clues in this order. Each clue points to one card. The cards' code letters, in the order of the clues, open the padlock.</p>
     <WHelp><p>For example, the clue for “Progressivism” could be: “Learning by doing: students solve real problems together.”</p>
       <p>Write the clue so it points to one card only, in your own words. Don't point to a card by its colour or where it is on the screen: the layout changes on phones and for screen readers.</p>
-      <p>The code letters are given out by the game. To choose your own lock word, such as LEARN, use Advanced mode.</p></WHelp>
+      <p>The code letters are given out by the game. To choose your own lock word, such as LEARN, use Advanced mode.</p>
+      <HintsLater r={r} /></WHelp>
     <p className="lockline" id="wiz-lock-line">{lockLine(room)}</p>
     {err ? <Err id="wiz-clue-err" text={err.text} /> : null}
     {cards.map((c, i) => {
@@ -656,7 +711,6 @@ function cluesBody(room, r){
             <Icon name="up" />Move up<span className="sr">{` (${name})`}</span></Btn> : null}
         </div></fieldset>;
     })}
-    <HintsLater r={r} />
   </>;
 }
 function cluesCheck(room){
@@ -667,6 +721,10 @@ function cluesCheck(room){
 }
 /* What students read */
 function storyBody(room, r){
+  const draft = async () => {
+    if (String(room.story || "").trim() && !(await ask("Replace what students read?", ["This will replace your current text with a short starting sentence you can edit."], { ok: "Replace text" }))) return;
+    room.story = draftRoomStory(room); changed(); renderWizard(); document.getElementById("room-story")?.focus(); say("Added a starting sentence.");
+  };
   return <>
     <H1>{`Room ${r + 1}: What do students read when they walk in?`}</H1>
     <WField id="room-title" label="Name of the room" value={room.title} set={v => { room.title = v; }} hint="For example: The Library." />
@@ -674,6 +732,7 @@ function storyBody(room, r){
       hint={room.type === "cipher" ? "Say what the room is about and what to do. For example: “The telegram on the desk is in code. Turn the cipher wheel until it reads, then type your answer.”"
         : room.type === "matching" ? "Say what the room is about and what to do. For example: “The librarian left a clue for each book. Match each clue to a book, then use the books' letters to open the padlock.”"
         : "Say what the room is about and what to do. For example: “The strongbox opens when every answer is right. You can try as often as you need.”"} />
+    <div className="inline-act"><Btn className="inkline" id="wiz-story-draft" onClick={draft}><Icon name="pencil" />Draft a starting sentence</Btn></div>
     {room.type === "reflection" ? null : <WField id="room-debrief" label="Why does this room matter? (optional)" area rows={3} value={room.debrief} set={v => { room.debrief = v; }}
       hint="Shown in a short recap after students open the lock. For example: “These philosophies answer one question: what is school for? Which sounds most like the school you attended?”" />}
     <WHelp><p>Students read this first, before the puzzle. Keep it to two or three short sentences, and say plainly what to do: not everyone can work it out from the picture.</p>
@@ -716,6 +775,7 @@ WSTEPS.facts = {
     return <>
       <H1>Check your facts</H1>
       <p id="wiz-facts-count" tabIndex={-1}><b>{`${st.verified} of ${st.total} checked.`}</b></p>
+      {st.total ? <div className="fprog" aria-hidden="true"><span style={{ width: `${Math.round((st.verified / st.total) * 100)}%` }} /></div> : null}
       <p className="whint">Check each item against your textbook or other sources, and say where you checked it. Students see a “Draft” notice until every item is checked.</p>
       {sampleUnchecked(cfg) ? <p id="wiz-ai-note">The sample was written with AI help and may contain mistakes, so check every item from it.</p> : null}
       {S.agentDraft?.count ? <div className="lockline" id="wiz-agent-note" role="status">
@@ -736,7 +796,11 @@ WSTEPS.facts = {
       {cfg.rooms.map((room, r) => {
         const mine = items.filter(x => x.room === r);
         if (!mine.length) return null;
-        return <Fragment key={r}><h2>{`Room ${r + 1}: ${room.title || "Untitled"}`}</h2><ul className="wfacts">{mine.map(x => {
+        const done = mine.filter(x => x.item.verified === true).length;
+        return <Fragment key={r}><div className="froom-head"><h2>{`Room ${r + 1}: ${room.title || "Untitled"}`}</h2>
+          <span className={"rpill" + (done === mine.length ? " ok" : "")}>{done === mine.length ? "All checked" : `${done} of ${mine.length} checked`}</span></div>
+          <RoomSourceBar id={`f${r + 1}-bar`} roomLabel={`Room ${r + 1}`} items={mine.map(x => x.item)} onDone={() => renderWizard()} />
+          <ul className="wfacts">{mine.map(x => {
           const it = x.item, k = `f${r + 1}-${x.list}-${x.i + 1}`, name = `room ${r + 1}, ${NOUN[x.list] || "item"} ${x.i + 1}`;
           const [what, ans] = factWords(room, x.list, it);
           return <li key={k}><p className="what">{what}</p>{ans ? <p className="ans">{ans}</p> : null}
@@ -875,6 +939,9 @@ WSTEPS.password = {
     return <>
       <WField id="wiz-pw" label="What should the exit password be?" asH1 value={WIZ.pw ?? pw} live={false} set={v => { WIZ.pw = v; }}
         hint={(pw ? `Now it is ${pw}. ` : "") + "Students see it on their certificate at the end, and type it into your course quiz. Letters and numbers that are easy to copy work best."} />
+      <div className="inline-act"><Btn className="stamp" id="wiz-pw-suggest" onClick={() => {
+        const next = suggestFriendlyPassword([WIZ.pw ?? pw, pw]); WIZ.pw = next; renderWizard(); say(`Suggested password: ${next}.`);
+      }}><Icon name="key" />{WIZ.pw ? "Suggest another" : "Suggest an easy-to-type password"}</Btn></div>
       {pw ? <p id="wiz-pw-note">Students have already played? You can still change it. After you save, the next page says what to do about your quiz and your class link.</p> : null}
     </>;
   },

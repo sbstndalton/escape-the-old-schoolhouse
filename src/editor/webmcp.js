@@ -7,7 +7,7 @@ import { openPreview, needsPassword } from "./actions.jsx";
 import { wizGo, hashFor } from "./wizard.jsx";
 import { choose } from "./workshop.jsx";
 
-const VERIFY_RE = /i checked this is correct/i;
+const VERIFY_RE = /i checked (this is correct|these \d+ items)|mark \d+ checked/i;
 const CONFIRM_PRESS_RE = /\b(delete|remove|reset|start over|export|download|make (the |a )?class link)\b/i;
 
 let preDraftSnapshot = null;
@@ -437,6 +437,9 @@ export function initWebMCP(){
     }
     if (step.action === "press") {
       const target = String(step.args?.[0] || label);
+      if (VERIFY_RE.test(target) || VERIFY_RE.test(label)) {
+        return false;
+      }
       if (CONFIRM_PRESS_RE.test(target)) {
         return ask("Allow assistant action?", [`Your assistant asked to press “${target}”.`], { ok: "Allow", cancel: "Cancel" });
       }

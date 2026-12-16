@@ -60,10 +60,11 @@ export function unverify(item){
   say("You changed this item, so its seal is lifted. Check it again when you have finished.");
 }
 
-/* A typed label over a ruled line, bound to obj[key]. {type, help, rows, placeholder, item (editing it un-verifies the item), onChange, narrow} */
-export function Field({ label, obj, k, type, help, rows, placeholder, item, onChange, narrow, min, max }){
+/* A typed label over a ruled line, bound to obj[key]. {type, help, hint, rows, placeholder, item (editing it un-verifies the item), onChange, narrow} */
+export function Field({ label, obj, k, type, help, hint, rows, placeholder, item, onChange, narrow, min, max }){
   const [id] = useState(() => nextId("f"));
   const tid = useTipId();
+  const hid = id + "-h";
   const area = type === "textarea";
   const input = e => {
     obj[k] = type === "number" ? Number(e.target.value) : e.target.value;
@@ -72,10 +73,12 @@ export function Field({ label, obj, k, type, help, rows, placeholder, item, onCh
     onChange && onChange(e);
     changed();
   };
-  const common = { id, placeholder, autoComplete: "off", "aria-describedby": help ? tid : undefined, onChange: input };
+  const desc = [hint ? hid : null, help ? tid : null].filter(Boolean).join(" ") || undefined;
+  const common = { id, placeholder, autoComplete: "off", "aria-describedby": desc, onChange: input };
   return <div className={"field" + (narrow ? " narrow" : "")} data-key={String(k)}>
     <label htmlFor={id}>{label}</label>
     {help ? <Tip text={help} about={label} id={tid} /> : null}
+    {hint ? <div className="fhint" id={hid}>{hint}</div> : null}
     {area ? <textarea {...common} rows={rows} value={obj[k] ?? ""} />
       : type === "number" ? <input {...common} type="number" min={min} max={max} defaultValue={obj[k] ?? ""} />
       : <input {...common} type="text" value={obj[k] ?? ""} />}
@@ -83,11 +86,11 @@ export function Field({ label, obj, k, type, help, rows, placeholder, item, onCh
 }
 
 /* A brass selector: one of a few positions is switched in. A ui-sdk radio group underneath. options: [value, text, icon?] */
-export function Select({ label, obj, k, options, help, fallback, number, item, onPick }){
+export function Select({ label, obj, k, options, help, hint, fallback, number, item, onPick }){
   const [lid] = useState(() => nextId("s"));
   let cur = obj[k] ?? fallback ?? "";
   if (!options.some(([v]) => String(v) === String(cur)) && fallback != null) cur = fallback;     // missing or unknown value: show the default
-  return <RadioGroup className="field pick" data-key={String(k)} aria-labelledby={lid + "l"} name={lid} value={String(cur)}
+  return <RadioGroup className="field pick" data-key={String(k)} aria-labelledby={lid + "l"} aria-describedby={hint ? lid + "h" : undefined} name={lid} value={String(cur)}
     onValueChange={v => {
       if (v == null) return;
       obj[k] = number ? Number(v) : v;
@@ -96,6 +99,7 @@ export function Select({ label, obj, k, options, help, fallback, number, item, o
       changed();
     }}>
     <div className="lblrow"><span className="lbl" id={lid + "l"}>{label}</span>{help ? <Tip text={help} about={label} /> : null}</div>
+    {hint ? <div className="fhint" id={lid + "h"}>{hint}</div> : null}
     <div className="rotary">{options.map(([v, t, ic]) => <label key={String(v)}>
       <Radio className="sr" value={String(v)} render={<button value={String(v)} />} />
       <span>{ic ? <Icon name={ic} /> : null}{t}</span>
@@ -152,10 +156,13 @@ export function ListEditor({ list, item: renderItem, noun, blank, gradable = tru
     <div className="ledger" data-ledger={lid}>{list.map((it, i) => {
       const name = `${noun} ${i + 1}`;
       return <div key={objKey(it)} className={"entry" + (gradable && it.verified ? " verified" : "")} role="group" aria-label={name}>
-        <div className="gut"><strong>{noun} <b>{i + 1}</b></strong>
-          <button className="glyph" title="Move up" aria-label={`Move ${noun} ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="up" /></button>
-          <button className="glyph" title="Move down" aria-label={`Move ${noun} ${i + 1} down`} disabled={i === list.length - 1} onClick={() => move(i, 1)}><Icon name="down" /></button>
-          <button className="glyph red" title="Delete" aria-label={`Delete ${noun} ${i + 1}`} onClick={() => del(it, i)}><Icon name="x" /></button>
+        <div className="gut">
+          <div className="gut-id"><strong>{noun} <b>{i + 1}</b></strong>{gradable && it.verified ? <span className="vtag" aria-hidden="true"><Icon name="tick" />Checked</span> : null}</div>
+          <div className="gut-acts">
+            <button className="glyph" title="Move up" aria-label={`Move ${noun} ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="up" /></button>
+            <button className="glyph" title="Move down" aria-label={`Move ${noun} ${i + 1} down`} disabled={i === list.length - 1} onClick={() => move(i, 1)}><Icon name="down" /></button>
+            <button className="glyph red" title="Delete" aria-label={`Delete ${noun} ${i + 1}`} onClick={() => del(it, i)}><Icon name="x" /></button>
+          </div>
         </div>
         <div className="body">{renderItem(it, i)}{gradable ? <VerifyRow item={it} name={name} /> : null}</div>
       </div>;

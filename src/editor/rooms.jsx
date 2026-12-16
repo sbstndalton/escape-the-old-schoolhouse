@@ -6,6 +6,8 @@ import { Icon, Tip, useTipId, Field, Select, Toggle, ListEditor, unverify, objKe
 import { ask, toast } from "./layers.jsx";
 import { a11yCheck, a11yGroups, A11Y_BY_HAND } from "./check.js";
 import { choose } from "./workshop.jsx";
+import { parseCards, parseQuiz, parseMessages, parseOrdering, parseSorting, suggestFriendlyPassword, draftRoomStory } from "./paste.js";
+import { PasteFold, RoomSourceBar, BlueprintBar } from "./automate.jsx";
 
 /* ===================== Room types ===================== */
 export function blankQuestion(kind = "short"){ return { prompt: "", kind, answers: "", choices: ["", "", "", ""], correct: 0, source: "", verified: false }; }
@@ -43,18 +45,23 @@ function hintsTab(room){
     body: <>
       <Toggle id="hints-toggle" label="Hints in this room" on={room.hintsEnabled} onChange={on => { room.hintsEnabled = on; changed(); say(on ? "Hints are on in this room." : "Hints are off in this room."); }} />
       {room.hintsEnabled ? <>
-        <Field label="Hint 1: a gentle nudge" obj={room.hints} k={0} type="textarea" rows={2} placeholder="e.g. Look for one key idea in each description…" />
-        <Field label="Hint 2: a stronger nudge" obj={room.hints} k={1} type="textarea" rows={2} placeholder="e.g. Start with the ones you're surest about…" />
+        <Field label="Hint 1: a gentle nudge" obj={room.hints} k={0} type="textarea" rows={2} hint={`Unlocks after ${rules.first} wrong ${rules.first === 1 ? "try" : "tries"}. Point toward how to think, not the answer.`} placeholder="e.g. Look for one key idea in each description…" />
+        <Field label="Hint 2: a stronger nudge" obj={room.hints} k={1} type="textarea" rows={2} hint={`Unlocks after ${Math.max(rules.first, rules.second)} wrong tries.`} placeholder="e.g. Start with the ones you're surest about…" />
         <HintWarnings room={room} />
       </> : <p className="typed">No hints in this room.{kept ? " Your saved hints are kept." : ""}</p>}
     </> };
 }
 function roomTextTab(room){
+  const draftStory = async () => {
+    if (String(room.story || "").trim() && !(await ask("Replace what students read?", ["This will replace the current story text with a short starting sentence you can edit."], { ok: "Replace text" }))) return;
+    room.story = draftRoomStory(room); changed(); say("Added a starting sentence.");
+  };
   return { id: "text", label: "Room text", body: <>
     <Field label="Room title" obj={room} k="title" />
-    <Field label="Story / instructions" obj={room} k="story" type="textarea" rows={3} help="What students read when they enter. Use **bold** and *italics*." />
-    <Field label="Why it matters (optional)" obj={room} k="debrief" type="textarea" rows={3} help="Shown in a short recap after students open the lock: what the room was about and why it matters. A closing question for them to think about works well. Use **bold** and *italics*." />
-    <Field label="Reading reference shown to students" obj={room} k="reference" placeholder="e.g. Review: Chapter 4, pages 88–102" help="Optional. Tells students where to look things up." />
+    <Field label="Story / instructions" obj={room} k="story" type="textarea" rows={3} hint="Shown first when students enter. Use **bold** and *italics*." help="What students read when they enter. Use **bold** and *italics*." />
+    <div className="inline-act"><button type="button" className="inkline" id="adv-story-draft" onClick={draftStory}><Icon name="pencil" />Draft a starting sentence</button></div>
+    <Field label="Why it matters (optional)" obj={room} k="debrief" type="textarea" rows={3} hint="Optional recap and closing reflection shown after students unlock the room." help="Shown in a short recap after students open the lock: what the room was about and why it matters. A closing question for them to think about works well. Use **bold** and *italics*." />
+    <Field label="Reading reference shown to students" obj={room} k="reference" hint="Optional textbook chapter or page range students can consult." placeholder="e.g. Review: Chapter 4, pages 88–102" help="Optional. Tells students where to look things up." />
     <div className="row">
       {room.type === "reflection" ? null : <Field label="Lock label" obj={room} k="lockLabel" />}
       <Field label="Message when solved" obj={room} k="successMessage" />
@@ -70,19 +77,27 @@ function matchingTabs(room){
   const look = ER.LOOKS.includes(room.look) ? room.look : "cards";
   return [
     { id: "items", label: "Cards & clues", help: "Each card is a term or person. Give it a clue to make it part of the answer. A card with no clue is a decoy. Students see cards in A–Z order and clues in the order you list them.",
-      body: <ListEditor list={room.cards} noun="Card" blank={blankCard} item={c => <>
+      body: <>
+        <BlueprintBar id="adv-bp-matching" type="matching" list={room.cards} />
+        <PasteFold id="adv-paste-cards" noun="card" plural="cards" targetList={room.cards}
+          hint="Paste one card per line from a table, spreadsheet, or notes (Term | Clue, or Term | Detail | Clue). Add [extra] to make a decoy card."
+          example={"Progressivism | Dewey, 1916 | Learning by doing through real problems\nPerennialism | [extra]"}
+          parse={raw => parseCards(raw, { codeStyle: room.codeStyle, existing: room.cards.length, existingTerms: room.cards.map(c => c.term) })}
+          previewOf={c => <><b>{c.term}</b>{c.detail ? ` (${c.detail})` : ""}{c.decoy ? " — extra decoy card" : c.clue ? `: ${c.clue.slice(0, 70)}${c.clue.length > 70 ? "…" : ""}` : " — no clue yet"}</>} />
+        <RoomSourceBar id="adv-src-matching" roomLabel={room.title || "this room"} items={room.cards} collapsible />
+        <ListEditor list={room.cards} noun="Card" blank={blankCard} item={c => <>
         <div className="row"><Field label="Name on card" obj={c} k="term" item={c} /><Field label="Small detail" obj={c} k="detail" placeholder="e.g. dates" item={c} />
           <Field label="Icon" obj={c} k="icon" narrow placeholder="e.g. ★" help="Optional. One emoji or symbol shown on the card and in a portrait frame." /><Field label="Fixed code" obj={c} k="code" narrow placeholder="e.g. L" help="Optional. Overrides the automatic letter or number for this card." item={c} /></div>
-        <Field label="Clue" obj={c} k="clue" type="textarea" rows={2} item={c} placeholder="e.g. The thinker who… (blank: a decoy card)" />
-      </>} /> },
+        <Field label="Clue" obj={c} k="clue" type="textarea" rows={2} item={c} hint="Leave blank to make this card a decoy." placeholder="e.g. The thinker who…" />
+      </>} /></> },
     { id: "lock", label: "Lock", help: "The lock combination (in the answer key envelope) is worked out from the cards: the codes of the clue cards, in clue order.",
       body: <>
         <div className="row">
           <Select label="Code on each card" obj={room} k="codeStyle" options={[["letters", "Letters A–Z"], ["numbers", "Numbers 1–9"]]} />
-          {room.codeStyle !== "numbers" ? <Field label="Code word (optional)" obj={room} k="codeWord" help="One letter per clue, for example LEARN. Leave blank for automatic letters." /> : null}</div>
+          {room.codeStyle !== "numbers" ? <Field label="Code word (optional)" obj={room} k="codeWord" hint="One letter per clue (e.g. LEARN), or leave blank for automatic letters." help="One letter per clue, for example LEARN. Leave blank for automatic letters." /> : null}</div>
         <div id="look-row">
           <Select label="Look of the cards" obj={room} k="look" options={[["cards", "Plain cards", "cards"], ["books", "Books on a shelf", "books"], ["portraits", "Framed portraits", "portraits"]]}
-            fallback="cards" help={["This changes the picture only, not the puzzle. ", LOOK_HELP[look]]} /></div>
+            fallback="cards" hint={LOOK_HELP[look]} help={["This changes the picture only, not the puzzle. ", LOOK_HELP[look]]} /></div>
         <p className="sr" id="look-help" role="status">{LOOK_HELP[look]}</p>
         {room.look === "books" && ER.look(room) !== "books" ? <div className="inknote">One of your names is longer than 48 characters, so students see plain cards for now.</div> : null}
         <div className="row"><Field label="Clues heading" obj={room} k="cluesHeading" /><Field label="Message for a wrong code" obj={room} k="failMessage" /></div>
@@ -120,6 +135,7 @@ function Choices({ q }){
 function quizToText(qs){
   return qs.map(q => [ `Q: ${q.prompt}`,
     ...(q.kind === "choice" ? (q.choices || []).map((c, j) => [c, j]).filter(([c]) => String(c).trim()).map(([c, j]) => `${j === q.correct ? "*" : "-"} ${c}`) : [`A: ${q.answers}`]),
+    q.explain ? `Explain: ${q.explain}` : null,
     q.source ? `Source: ${q.source}` : null, q.verified ? "Verified: yes" : null ].filter(x => x != null).join("\n")).join("\n\n");
 }
 function textToQuiz(text){
@@ -131,6 +147,7 @@ function textToQuiz(text){
       if ((m = l.match(/^q\s*[:)]\s*(.*)$/i))) q.prompt = m[1];
       else if ((m = l.match(/^a\s*[:)]\s*(.*)$/i))) { q.answers = m[1]; hasA = true; }
       else if ((m = l.match(/^([*-])\s+(.*)$/))) { if (m[1] === "*") q.correct = q.choices.length; q.choices.push(m[2]); }
+      else if ((m = l.match(/^explain\s*:\s*(.*)$/i))) q.explain = m[1];
       else if ((m = l.match(/^source\s*:\s*(.*)$/i))) q.source = m[1];
       else if (/^verified\s*:\s*(yes|y|true|✔|✓)\s*$/i.test(l)) q.verified = true;
       else if (l) q.prompt = q.prompt ? q.prompt + " " + l : l;
@@ -175,13 +192,21 @@ function quizTabs(room){
       body: <>
         <div className="actions" style={{ marginTop: 0 }}>
           <button className="inkline" onClick={() => { asText ? S.quizText.delete(room) : S.quizText.add(room); rerender(); }}><Icon name={asText ? "back" : "type"} />{asText ? "Back to form view" : "Edit all questions as text"}</button></div>
-        {asText ? <QuizText room={room} /> : <ListEditor list={room.questions} noun="Question" blank={() => blankQuestion()} item={q => <>
+        {asText ? <QuizText room={room} /> : <>
+          <BlueprintBar id="adv-bp-quiz" type="quiz" list={room.questions} />
+          <PasteFold id="adv-paste-quiz" noun="question" plural="questions" targetList={room.questions}
+            hint="Paste rows from Excel/Sheets (Question, Tab, Answer) or Q:/A: blocks. Multiple choice uses - for choices and * for the right one."
+            example={"Who wrote Democracy and Education (1916)? | John Dewey | Dewey\n\nQ: Which philosophy centers on the Great Books?\n- Essentialism\n* Perennialism"}
+            parse={parseQuiz}
+            previewOf={q => <><b>{q.prompt || "(no prompt)"}</b>{q.kind === "choice" ? ` (${q.choices.length} choices)` : q.answers ? ` → ${q.answers}` : ""}</>} />
+          <RoomSourceBar id="adv-src-quiz" roomLabel={room.title || "this room"} items={room.questions} collapsible />
+          <ListEditor list={room.questions} noun="Question" blank={() => blankQuestion()} item={q => <>
           <Field label="Question" obj={q} k="prompt" type="textarea" rows={2} item={q} />
           <Select label="Answer type" obj={q} k="kind" options={[["short", "Typed answer"], ["choice", "Multiple choice"]]} item={q} />
           {q.kind === "choice" ? <Choices q={q} />
-            : <Field label="Accepted answers" obj={q} k="answers" item={q} help="Separate different acceptable answers with |  for example  John Dewey | Dewey. Capitals, accents and punctuation are ignored." />}
-          <Field label="Why that is right (optional)" obj={q} k="explain" type="textarea" rows={2} help="Shown in the recap after students solve the room, so they see the reason, not only the answer." />
-        </>} />}
+            : <Field label="Accepted answers" obj={q} k="answers" item={q} hint="Separate accepted spellings with | (e.g. John Dewey | Dewey). Case and accents are ignored." help="Separate different acceptable answers with |  for example  John Dewey | Dewey. Capitals, accents and punctuation are ignored." />}
+          <Field label="Why that is right (optional)" obj={q} k="explain" type="textarea" rows={2} hint="Shown in the recap after students unlock the room." help="Shown in the recap after students solve the room, so they see the reason, not only the answer." />
+        </>} /></>}
       </> },
     roomTextTab(room), hintsTab(room) ];
 }
@@ -191,10 +216,17 @@ function cipherTabs(room){
   const first = (room.messages.find(m => String(m.text || "").trim()) || {}).text, shift = ER.cipherShift(room);
   return [
     { id: "items", label: "Messages", help: "Write each message in plain words, as a clue: the game puts it in code. Students turn the cipher wheel until it reads, then type the answer it points to. Every answer must be right to open the lock.",
-      body: <ListEditor list={room.messages} noun="Message" blank={blankMessage} item={m => <>
-        <Field label="Secret message (in plain words)" obj={m} k="text" type="textarea" rows={2} item={m} placeholder="e.g. This thinker said children learn by doing." />
-        <Field label="Accepted answers" obj={m} k="answers" item={m} help="The answer the message points to. Separate different acceptable answers with |  for example  John Dewey | Dewey. Capitals, accents and punctuation are ignored." />
-      </>} /> },
+      body: <>
+        <PasteFold id="adv-paste-cipher" noun="message" plural="messages" targetList={room.messages}
+          hint="Paste one message per line as Message | Answer (or copy two columns from a spreadsheet)."
+          example={"This thinker said schools should be small democracies | John Dewey | Dewey"}
+          parse={parseMessages}
+          previewOf={m => <><b>{m.text}</b>{m.answers ? ` → ${m.answers}` : ""}</>} />
+        <RoomSourceBar id="adv-src-cipher" roomLabel={room.title || "this room"} items={room.messages} collapsible />
+        <ListEditor list={room.messages} noun="Message" blank={blankMessage} item={m => <>
+        <Field label="Secret message (in plain words)" obj={m} k="text" type="textarea" rows={2} item={m} hint="Write the clue in plain words; the game shifts the letters automatically." placeholder="e.g. This thinker said children learn by doing." />
+        <Field label="Accepted answers" obj={m} k="answers" item={m} hint="Separate accepted spellings with | (e.g. John Dewey | Dewey). Case and accents are ignored." help="The answer the message points to. Separate different acceptable answers with |  for example  John Dewey | Dewey. Capitals, accents and punctuation are ignored." />
+      </>} /></> },
     { id: "wheel", label: "Wheel", help: "The wheel setting is how many places along the alphabet every letter is moved. Students don't need to know it: they turn the wheel until the messages read.",
       body: <>
         <div className="row"><Field label="Wheel setting" obj={room} k="shift" narrow help="Any whole number from 1 to 25. Only the letters A to Z move; accented letters, numbers and punctuation stay as they are." /></div>
@@ -207,9 +239,17 @@ function cipherTabs(room){
 function orderingTabs(room){
   return [
     { id: "items", label: "Items in order", help: "List these in the right order (first at the top). Students see them shuffled. The label (like a year) is revealed after they solve it.",
-      body: <ListEditor list={room.items} noun="Item" blank={blankOrder} item={it => <div className="row">
+      body: <>
+        <BlueprintBar id="adv-bp-order" type="ordering" list={room.items} />
+        <PasteFold id="adv-paste-order" noun="item" plural="items" targetList={room.items}
+          hint="Paste events in the right order, one per line (Event | Year or label)."
+          example={"Common School Movement | 1837\nBrown v. Board of Education | 1954"}
+          parse={parseOrdering}
+          previewOf={it => <><b>{it.text}</b>{it.label ? ` (${it.label})` : ""}</>} />
+        <RoomSourceBar id="adv-src-order" roomLabel={room.title || "this room"} items={room.items} collapsible />
+        <ListEditor list={room.items} noun="Item" blank={blankOrder} item={it => <div className="row">
         <div className="grow3"><Field label="Item" obj={it} k="text" type="textarea" rows={2} item={it} /></div>
-        <div className="grow1"><Field label="Label shown after solving" obj={it} k="label" item={it} placeholder="e.g. a year (optional)" /></div></div>} /> },
+        <div className="grow1"><Field label="Label shown after solving" obj={it} k="label" item={it} hint="Revealed once solved (e.g. a year)." placeholder="e.g. 1916 (optional)" /></div></div>} /></> },
     roomTextTab(room), hintsTab(room) ];
 }
 
@@ -228,6 +268,13 @@ function sortingTabs(room){
         {room.categories.length > 2 ? <button className="inkline red" aria-label={`Remove category ${j+1}`} onClick={() => remove(c, j)}>Remove</button> : null}</div>)}
       <div className="actions"><button className="inkline" onClick={() => { room.categories.push(""); changed(); [...document.querySelectorAll("#panel .row > .field input")].filter(i => i.closest(".ledger") == null).pop()?.focus(); }}><Icon name="plus" />Add category</button></div>
       <h3>Items to sort</h3>
+      <BlueprintBar id="adv-bp-sort" type="sorting" list={room.items} />
+      <PasteFold id="adv-paste-sort" noun="item" plural="items" targetList={room.items}
+        hint="Paste one slip per line as Item | Category name (or category number, e.g. 1 or 2)."
+        example={`Desks in rows facing the board | ${room.categories[0] || "Group A"}\nStudents plan a community project | ${room.categories[1] || "Group B"}`}
+        parse={raw => parseSorting(raw, room.categories)}
+        previewOf={it => <><b>{it.text}</b>{it.category >= 0 ? ` → ${room.categories[it.category]}` : " (pick category)"}</>} />
+      <RoomSourceBar id="adv-src-sort" roomLabel={room.title || "this room"} items={room.items} collapsible />
       <ListEditor list={room.items} noun="Item" blank={blankSort} item={it => <div className="row">
         <div className="grow3"><Field label="Item" obj={it} k="text" type="textarea" rows={2} item={it} /></div>
         <div className="grow1"><Select label="Correct category" obj={it} k="category" options={room.categories.map((c, j) => [j, c || `Category ${j+1}`])} number item={it} /></div></div>} />
@@ -267,10 +314,10 @@ function pageSettings(){
   const cfg = S.cfg; cfg.meta = cfg.meta || {}; cfg.hintRules = cfg.hintRules || { first: 1, second: 3 };
   return { key: "settings", icon: "gear", kicker: "Workshop ledger", title: "Settings", help: "Make one escape room per chapter or unit, and save each as its own file.", tabs: [
     { id: "about", label: "Particulars", body: <>
-      <Field label="Escape room title" obj={cfg.meta} k="title" />
-      <div className="row"><Field label="Course" obj={cfg.meta} k="course" placeholder="e.g. EDU 216" />
-        <Field label="Completion code prefix" obj={cfg.meta} k="codePrefix" help="Letters or numbers. Starts each student's completion code." /></div>
-      <Field label="Learning outcome shown to students" obj={cfg.meta} k="learningOutcome" type="textarea" rows={2} /></> },
+      <Field label="Escape room title" obj={cfg.meta} k="title" hint="Shown on the opening screen, the certificate, and downloaded file names." />
+      <div className="row"><Field label="Course" obj={cfg.meta} k="course" placeholder="e.g. EDU 216" hint="Optional course number printed on the certificate." />
+        <Field label="Completion code prefix" obj={cfg.meta} k="codePrefix" hint="Short letters or numbers placed at the start of each student's code." help="Letters or numbers. Starts each student's completion code." /></div>
+      <Field label="Learning outcome shown to students" obj={cfg.meta} k="learningOutcome" type="textarea" rows={2} hint="Optional — shown on the opening screen so students see what the activity covers." /></> },
     { id: "hintrules", label: "Hint rules", help: "Hints are off unless you turn them on in a room. When they're on, students must try first: a hint stays locked until they've made this many wrong tries in that room, counted from entering the room.",
       body: <div className="row">
         <Field label="Hint 1 unlocks after … wrong tries" obj={cfg.hintRules} k="first" type="number" min={0} max={20} />
@@ -287,12 +334,15 @@ function pageFinish(){
   const deductions = cfg.scoring.mode === "deductions";
   return { key: "finish", icon: "rosette", kicker: "The way out", title: "Finish & grading", tabs: [
     { id: "cert", label: "Certificate", body: <>
-      <Field label="Exit password" obj={cfg.finish} k="exitPassword" help="The same for every student: they type it into a one-question quiz in Moodle or Canvas. If it is empty, or still the sample's on changed content, you are asked for one when you export." />
-      <Field label="Certificate line" obj={cfg.finish} k="certificateLine" help="Printed after the student's name." />
+      <Field label="Exit password" obj={cfg.finish} k="exitPassword" hint="Same for every student: shown on their certificate to type into your Moodle or Canvas quiz." help="The same for every student: they type it into a one-question quiz in Moodle or Canvas. If it is empty, or still the sample's on changed content, you are asked for one when you export." />
+      <div className="inline-act"><button type="button" className="inkline" id="adv-pw-suggest" onClick={() => {
+        cfg.finish.exitPassword = suggestFriendlyPassword([cfg.finish.exitPassword]); S.meta.pwOk = cfg.finish.exitPassword; changed(); say(`Suggested password: ${cfg.finish.exitPassword}.`);
+      }}><Icon name="key" />Suggest an easy-to-type password</button></div>
+      <Field label="Certificate line" obj={cfg.finish} k="certificateLine" hint="Printed right after the student's name on the certificate." help="Printed after the student's name." />
       <Field label="Instructions under the certificate" obj={cfg.finish} k="instructions" type="textarea" rows={2} /></> },
     { id: "grading", label: "Grading", help: "This is the grade sent to Moodle or Canvas by the SCORM version. The plain HTML version can't send grades; use the exit password with an LMS quiz instead.",
       body: <>
-        <Select label="Grading" obj={cfg.scoring} k="mode" options={[["completion", "Completion: 100% for finishing"], ["deductions", "Accuracy: points off for hints and wrong tries"]]} />
+        <Select label="Grading" obj={cfg.scoring} k="mode" hint="Applies to SCORM packages. Class links and HTML files use the exit-password quiz instead." options={[["completion", "Completion: 100% for finishing"], ["deductions", "Accuracy: points off for hints and wrong tries"]]} />
         {deductions ? <div className="row">
           <Field label="Points off per hint" obj={cfg.scoring} k="hintPenalty" type="number" min={0} max={100} />
           <Field label="Points off per wrong try" obj={cfg.scoring} k="wrongPenalty" type="number" min={0} max={100} />

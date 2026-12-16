@@ -175,13 +175,13 @@ function Cabinet(){
     <h2 className="bay">End</h2><Drawer k="finish" ic="rosette" label="Finish & grading" />
     <Drawer k="a11y" ic="eye" label="Accessibility check" mark={<span className={"mark adv" + (notes ? "" : " ok")} title={notes ? `${notes} ${notes === 1 ? "note" : "notes"} to read` : "Nothing flagged"}>
       {notes ? <><span aria-hidden="true">{String(notes)}</span><span className="sr">{` ${notes} ${notes === 1 ? "note" : "notes"}`}</span></> : <><Icon name="tick" /><span className="sr"> nothing flagged</span></>}</span>} />
-    <div id="display-toggles" className="gap" role="group" aria-label="Display">
-      <div className="opt"><Toggle id="contrast-toggle" label="High contrast" on={contrastOn()} onChange={on => { prefSet(PREF.contrast, on ? "on" : "off"); applyDisplay(); say(`High contrast ${contrastOn() ? "on" : "off"}.`); }} />
-        <Tip text="Plain backgrounds, black on white, and heavier outlines, here and in the student preview. It follows your system's contrast setting until you choose." about="High contrast" /></div>
-      <div className="opt"><Toggle id="readable-toggle" label="Readable text" on={readableOn()} onChange={on => { prefSet(PREF.readable, on ? "on" : "off"); applyDisplay(); say(`Readable text ${on ? "on" : "off"}.`); }} />
-        <Tip text="A plain, larger typeface with more room between letters and lines, in place of the old-book lettering." about="Readable text" /></div>
+    <h2 className="bay footbay">Display</h2>
+    <div id="display-toggles" role="group" aria-label="Display">
+      <div className="opt"><Toggle id="contrast-toggle" label="High contrast" on={contrastOn()} onChange={on => { prefSet(PREF.contrast, on ? "on" : "off"); applyDisplay(); say(`High contrast ${contrastOn() ? "on" : "off"}.`); }} /></div>
+      <div className="opt"><Toggle id="readable-toggle" label="Readable text" on={readableOn()} onChange={on => { prefSet(PREF.readable, on ? "on" : "off"); applyDisplay(); say(`Readable text ${on ? "on" : "off"}.`); }} /></div>
       <button type="button" className="cut" id="a11y-options" aria-haspopup="dialog" onClick={e => askA11y(e.currentTarget)}>Accessibility options</button>
     </div>
+    <h2 className="bay">This browser</h2>
     {guideLink("adv-guide", "cut")}
     <SaveStatus id="save-status" cls="foot save" />
   </div></nav>;
@@ -202,8 +202,7 @@ function DraftNote({ st }){
 function AnswerKey({ room }){
   const lines = ER.answerKey(room);
   return <details className="answerkey" id="answer-key" open={S.keyOpen} onToggle={e => { S.keyOpen = e.currentTarget.open; }}>
-    <summary><svg className="env" aria-hidden="true" focusable="false" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 40 39 19M100 40 61 19" vectorEffect="non-scaling-stroke" /><path className="lid" d="M0 0 50 24 100 0Z" vectorEffect="non-scaling-stroke" /></svg>
-      <span className="wax" aria-hidden="true">K</span><span className="lbl">Answer key</span><span className="act" aria-hidden="true" /></summary>
+    <summary><span className="lbl">Answer key</span><span className="act" aria-hidden="true" /></summary>
     <div className="keycard"><div className="only">For your eyes only</div>
       <ul dangerouslySetInnerHTML={{ __html: lines.map(l => `<li>${ER.fmt(l)}</li>`).join("") || "<li>Nothing to answer yet.</li>" }} /></div>
   </details>;
@@ -220,14 +219,13 @@ function Page(){
   const page = pageFor(S.sel);
   const cur = page.tabs.find(t => t.id === S.tabOf.get(page.key)) || page.tabs[0];
   const pkey = (typeof page.key === "string" ? page.key : "room" + S.cfg.rooms.indexOf(page.key)) + ":" + cur.id;
-  const body = <>{cur.help ? <Tip text={cur.help} about={cur.label} /> : null}{cur.body}</>;
+  const body = <>{cur.help ? <div className="tab-lead">{cur.help}</div> : null}{cur.body}</>;
   return <main id="main" tabIndex={-1}><div className="blotter">
     <div className="head">
       <div className="kicker"><Icon name={page.icon} /><span id="page-kicker">{page.kicker}</span>{page.help ? <Tip text={page.help} about={page.title} /> : null}</div>
       <h2 id="page-title" tabIndex={-1} aria-describedby="page-kicker">{page.title}</h2></div>
     <div className="loose"><DraftNote st={st} />{page.room ? <AnswerKey room={page.room} /> : null}
-      {page.room ? <button className="plate" id="preview-room" onClick={() => openPreview(page.r + 1)}><Icon name="play" />Preview this room</button> : null}
-      <svg className="bdecor" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g transform="translate(150 38) rotate(-18)"><rect x="-26" y="-6" width="52" height="12" rx="2" fill="#8e1b1b" stroke="#3a0b0b" /><path d="M-22-2.500h44" stroke="#fff" strokeOpacity=".18" /></g><path d="M168 66c5-1 12 3 12 11s-5 12-12 12-13-5-12-12 5-10 12-11z" fill="#9b1f1f" stroke="#3a0b0b" /><circle cx="168" cy="78" r="6" fill="none" stroke="#3a0b0b" strokeOpacity=".5" /><path d="M165 78h6M168 75v6" stroke="#3a0b0b" strokeOpacity=".6" /><g strokeLinecap="round" fill="none"><path d="M104 93l46 39" stroke="#120a05" strokeWidth="13" /><path d="M104 93l46 39" stroke="#4a2c15" strokeWidth="10.500" /><path d="M106 91.500l42 35.500" stroke="#fde0aa" strokeOpacity=".16" strokeWidth="2" /><path d="M89 80.500l15 12.500" stroke="#120a05" strokeWidth="11" strokeLinecap="butt" /><path d="M89 80.500l15 12.500" stroke="#b08a3e" strokeWidth="8.500" strokeLinecap="butt" /></g><circle cx="62" cy="58" r="34" fill="rgba(210,230,240,.1)" stroke="#120a05" strokeWidth="8.500" /><circle cx="62" cy="58" r="34" fill="none" stroke="#c9a556" strokeWidth="6" /><circle cx="62" cy="58" r="31.700" fill="none" stroke="#f4dc9c" strokeOpacity=".5" strokeWidth=".8" /><path d="M41 46a25 25 0 0 1 15-12" fill="none" stroke="#fff" strokeOpacity=".4" strokeWidth="2.400" strokeLinecap="round" /><g stroke="#120a05" strokeWidth="1" strokeLinejoin="round"><path d="M57.500 130.600 190.400 109l1 6-132.900 21.600z" fill="#5a1d16" /><path d="M39.800 133.500l17.700-2.900 1 6-17.700 2.900z" fill="#b08a3e" /><path d="M17 141l22.800-7.500 1 6z" fill="#aab3bb" /><path d="M20 140.300l15-3.400" fill="none" strokeWidth=".7" /></g></svg></div>
+      {page.room ? <button className="plate" id="preview-room" onClick={() => openPreview(page.r + 1)}><Icon name="play" />Preview this room</button> : null}</div>
     {page.tabs.length > 1
       ? <Tabs className="leaf" value={cur.id} onValueChange={v => { if (v != null) { S.tabOf.set(page.key, v); rerender(); } }}>
           <TabsList className="tabs" aria-label={page.title}>{page.tabs.map(t => <TabsTab key={t.id} id={"tab-" + t.id} value={t.id} aria-controls="panel">{t.label}</TabsTab>)}</TabsList>
