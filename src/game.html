@@ -1074,7 +1074,7 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
   #scene,#view{position:static;display:block;width:auto;transform:none;background:#fff;overflow:visible}
-  #bg,#hud,#light,#grainfx,#doorfx,#examine,#pause,#teacher-key,#more,.dawn,.noprint,.pin,#confetti{display:none!important}
+  #bg,#hud,#light,#grainfx,#doorfx,#veilfx,#examine,#pause,#teacher-key,#more,.dawn,.noprint,.pin,#confetti{display:none!important}
   #stage{position:static;display:block;padding:0;overflow:visible}
   .head{display:none}
   .endrow{display:block}
@@ -1117,7 +1117,8 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
   </div>
   <div id="more" aria-hidden="true" hidden><svg viewBox="0 0 16 16" focusable="false"><path d="M3 5.500 8 11l5-5.500" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>more below</span></div>
   <div id="light" aria-hidden="true"><div class="vig"></div><div class="glow"></div><div class="flare"></div></div>
-  <div id="doorfx" aria-hidden="true"><span class="seam"></span><i></i><i></i></div>
+  <div id="doorfx" aria-hidden="true"><span class="seam"></span><i></i><i></i><div class="door-crest"></div></div>
+  <div id="veilfx" aria-hidden="true"></div>
   <div id="grainfx" aria-hidden="true"></div>
 </div>
 <div id="examine" hidden role="dialog" aria-modal="true" aria-label="Looking closely"></div>
@@ -1640,14 +1641,36 @@ function toggleDecoy(el, label){
    heading: "Clue 1", "Hint 2", "House rules") opens it large; the button is stretched over the whole paper in
    CSS, so a click anywhere on the paper works too. ex() marks that button. */
 const ex = (html, opt = {}) => { EX.push({ html, opt }); return `data-ex="${EX.length-1}" aria-haspopup="dialog"`; };
-/* While a sheet or the notebook is open the scene behind it is inert: it can't be focused, clicked or read. */
-const modal = on => { try { scene.inert = !!on; } catch(e){} };
+/* While a sheet or the notebook is open the scene behind it is inert: it can't be focused, clicked or read.
+   In regular motion mode #view subtly recedes behind the tinted glass veil; closing flashes a brief decorative
+   fade-out echo on #veilfx while DOM/focus restore immediately. In calm/reduced-motion zero animations run. */
+let veilFx = null;
+const modal = on => {
+  try { scene.inert = !!on; } catch(e){}
+  const was = root.dataset.overlay === "on";
+  if (on) {
+    root.dataset.overlay = "on";
+    if (veilFx) { try { veilFx.cancel(); } catch(e){} veilFx = null; }
+    const vf = $("#veilfx"); if (vf) vf.style.display = "";
+  } else {
+    delete root.dataset.overlay;
+    if (was && !calm()) {
+      const vf = $("#veilfx");
+      if (vf && vf.animate) {
+        if (veilFx) { try { veilFx.cancel(); } catch(e){} }
+        vf.style.display = "block";
+        veilFx = vf.animate([{ opacity: .78 }, { opacity: 0 }], { duration: 190, easing: "ease-out", fill: "forwards" });
+        veilFx.onfinish = veilFx.oncancel = () => { vf.style.display = ""; veilFx = null; };
+      }
+    }
+  }
+};
 const LISTEN_NAME = { "The note": "the note", "House rules": "the house rules", "Your result": "your result", "Room description": "the room description" };
 function examine(html, { cls = "", from = null, label = "Looking closely", code = "" } = {}){
   const box = $("#examine"); exFrom = from || document.activeElement; READ.stop();
   const isDecoy = !!(from && from.classList && from.classList.contains("decoy"));
   const tools = code ? `<div class="ex-tools">${putDialCode && solvedRoom !== S.room ? `<button type="button" class="ex-act primary" id="ex-put">Put “${esc(code)}” into next dial</button>` : ""}<button type="button" class="ex-act" id="ex-decoy" aria-pressed="${isDecoy ? "true" : "false"}">${isDecoy ? "Unmark decoy" : "Mark as decoy"}</button></div>` : "";
-  box.innerHTML = `<div class="sheet paper ${cls}"><button type="button" class="x" aria-label="Put it back">${ICON.x}</button>${listen("sheet", LISTEN_NAME[label] || label, () => [$("#ex-body")])}<div id="ex-body">${html}</div>${tools}<span class="foot" aria-hidden="true">Esc, or the close button, puts it back</span></div>`;
+  box.innerHTML = `<div class="sheet paper ${cls}"><span class="island-corners" aria-hidden="true">${typeof ISLAND_CORNERS !== "undefined" ? ISLAND_CORNERS : ""}</span><button type="button" class="x" aria-label="Put it back">${ICON.x}</button>${listen("sheet", LISTEN_NAME[label] || label, () => [$("#ex-body")])}<div id="ex-body">${html}</div>${tools}<span class="foot" aria-hidden="true">Esc, or the close button, puts it back</span></div>`;
   box.setAttribute("aria-label", label); box.hidden = false; modal(true);
   const sh = box.firstElementChild;
   if (code) {
@@ -1831,7 +1854,8 @@ function showDebrief(){
   const box = document.createElement("div"); box.innerHTML = html; const d = box.firstElementChild;
   const host = $("#quip") || $("#msg"); if (!host) return false;
   host.after(d);
-  if (!calm() && d.animate) d.animate([{ opacity: 0, transform: "translateY(.6rem) rotate(-.35deg)" }, { opacity: 1, transform: "rotate(-.35deg)" }], { duration: 380, easing: "cubic-bezier(.23,1,.32,1)" });
+  if (d.scrollHeight > d.clientHeight + 1) { d.tabIndex = 0; d.setAttribute("aria-label", "What you just unlocked, scrolls"); }
+  if (!calm() && d.animate) d.animate([{ opacity: 0, transform: "translateY(.6rem)" }, { opacity: 1, transform: "none" }], { duration: 340, easing: "cubic-bezier(.23,1,.32,1)" });
   return true;
 }
 let solvedRoom = -1;                  // once a room is solved its lock ignores further tries
@@ -1843,8 +1867,25 @@ function fail(text, right){
 }
 // Incomplete answer: tell the player, but don't count a wrong try (no penalty, no hint unlock).
 function notYet(text){ if (solvedRoom === S.room) return; setMsg("bad", text); SND.play("press"); lockMove("nudge"); }
+function mountUnlockIsland(){
+  const msg = $("#msg"), host = stage.querySelector(".mech") || stage.querySelector("#mf");
+  if (!msg || !host) return null;
+  let isl = host.querySelector(".unlock-island");
+  if (!isl) {
+    isl = document.createElement("div");
+    isl.className = "unlock-island";
+    isl.innerHTML = `<span class="island-corners" aria-hidden="true">${typeof ISLAND_CORNERS !== "undefined" ? ISLAND_CORNERS : ""}</span>${typeof ISLAND_CREST !== "undefined" ? ISLAND_CREST : ""}`;
+    host.prepend(isl);
+  }
+  const q = $("#quip");
+  isl.append(msg);
+  if (q) isl.append(q);
+  return isl;
+}
 function pass(text, right){
   if (solvedRoom === S.room) return; solvedRoom = S.room; S.solved[S.room] = true;
+  root.dataset.solved = "1";
+  const isl = mountUnlockIsland();
   const q = quip("good", S.room - 1), shown = showDebrief();
   setMsg("good", deco(text), q + (shown ? " A short recap of what you unlocked is on the page." : "")); if (right != null) count(right);
   /* The controls are switched off. The one that has focus is only marked aria-disabled, so focus is not thrown away. */
@@ -1856,49 +1897,24 @@ function pass(text, right){
   if (l) {
     l.classList.add("unlocked");
     if (!calm() && l.animate) {
-      const hd = l.querySelector(".key"), escEl = l.querySelector(".esc");
-      if (hd) {
-        hd.animate([
-          { transform: "rotate(-38deg)", offset: 0 },
-          { transform: "rotate(-52deg)", offset: .18 },
-          ...springCurve(SPRING.brass).map((p, i, arr) => ({ transform: `rotate(${(-52 + 104 * p).toFixed(2)}deg)`, offset: .2 + .8 * (i / (arr.length - 1)) }))
-        ], { duration: 480, fill: "forwards" });
-        if (escEl && escEl.animate) escEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)", offset: .38 }, { transform: "scale(1)" }], { duration: 340, delay: 90, easing: "ease-out" });
-        // Geared vault wheel train (2D SVG rotate + bolt retraction on solve)
-        l.querySelectorAll(".gear-a").forEach(g => g.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(180deg)" }], { duration: 640, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
-        l.querySelectorAll(".gear-b").forEach(g => g.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-240deg)" }], { duration: 640, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
-        l.querySelectorAll(".gear-c").forEach(g => g.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(180deg)" }], { duration: 640, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
-        l.querySelectorAll(".bolt-l").forEach(b => b.animate([{ transform: "translateX(0)" }, { transform: "translateX(11px)" }], { duration: 420, delay: 180, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
-        l.querySelectorAll(".bolt-r").forEach(b => b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-11px)" }], { duration: 420, delay: 180, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
-      }
-      const sh = l.querySelector(".shackle");
-      if (sh) {
-        // Sequential left-to-right tumbler detent click wave, then shackle spring pop and gravity drop
-        const wins = [...l.querySelectorAll(".dwin")];
-        wins.forEach((w, i) => w.animate([{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-3px) scale(1.06)", offset: .45 }, { transform: "translateY(0) scale(1)" }], { duration: 170, delay: i * 38, easing: "ease-out" }));
-        const popDelay = Math.min(220, wins.length * 36);
-        sh.animate([
-          { transform: "translateY(0) scaleY(1)", offset: 0 },
-          { transform: "translateY(.18rem) scaleY(.95)", offset: .16 },
-          ...springCurve(SPRING.brass).map((p, i, arr) => ({ transform: `translateY(${(.18 - 1.76 * p).toFixed(3)}rem) scaleY(${(.95 + .05 * p).toFixed(3)})`, offset: .18 + .82 * (i / (arr.length - 1)) }))
-        ], { duration: 420, delay: popDelay, fill: "forwards" });
-        l.animate([
-          { transform: "none", opacity: 1 },
-          { transform: "translateY(-.55rem) rotate(-3.5deg)", opacity: 1, offset: .2 },
-          { transform: "translateY(55vh) rotate(17deg)", opacity: 0 }
-        ], { duration: 540, delay: popDelay + 420, easing: "cubic-bezier(.5,0,.9,.5)", fill: "forwards" });
-      }
       if (root.dataset.shape === "wide") {
         // the painted door swings ajar with a little storybook wobble before it settles
         const ajar = [{ transform: "none" }, { transform: "scaleX(1.015) skewY(.35deg)", offset: .14 }, { transform: "scaleX(.7) skewY(-3.4deg)", offset: .58 }, { transform: "scaleX(.8) skewY(-2.2deg)", offset: .78 }, { transform: "scaleX(.76) skewY(-2.8deg)" }];
-        const o = { duration: 760, delay: l.classList.contains("dlock") ? 660 : 500, easing: "cubic-bezier(.45,0,.25,1)", fill: "forwards" };
-        const slab = bg.querySelector(".slab");      // only the painted door swings ajar: the result and the plate under the lock stay upright
+        const o = { duration: 720, delay: 140, easing: "cubic-bezier(.45,0,.25,1)", fill: "forwards" };
+        const slab = bg.querySelector(".slab");      // only the painted door swings ajar: the unlock island stays upright
         if (slab && getComputedStyle(slab.parentElement).display !== "none") { ajarFx.push(slab.animate(ajar, o)); setTimeout(() => SND.play("creak"), o.delay); }
       }
-      const fl = $(".flare"); fl.animate([{ opacity: 0 }, { opacity: 1, offset: .24 }, { opacity: .28 }], { duration: 1150, easing: "ease-out" });
+      const fl = $(".flare"); fl.animate([{ opacity: 0 }, { opacity: 1, offset: .24 }, { opacity: .28 }], { duration: 1050, easing: "ease-out" });
     }
   }
+  if (isl && !calm() && isl.animate) {
+    isl.animate(springFrames((p, t) => ({
+      transform: `translateY(${(1.1*(1-p)).toFixed(2)}rem) scale(${(.94 + .06*p).toFixed(3)})`,
+      opacity: Math.min(1, .15 + t * 2.6)
+    }), SPRING.paper), { duration: 360 });
+  }
   onward();
+  cue();
 }
 /* After a solve nothing moves on by itself: the result stays on screen (and in the live region), and a brass
    push-plate under it takes the player on when they are ready. Focus moves to it, so Enter or Space goes on.
@@ -2075,7 +2091,7 @@ function enterRoom(n, baseDelay = 120){
 function go(n, { focus = true } = {}){
   const first = !shown; shown = true;
   const show = () => {
-    S.room=n; EX = []; putDialCode = null; document.getElementById("confetti")?.remove(); unexamine(); READ.stop(); READS = {}; solvedRoom = -1; roomState = null; scene.classList.remove("has-quip");
+    S.room=n; delete root.dataset.solved; EX = []; putDialCode = null; document.getElementById("confetti")?.remove(); unexamine(); READ.stop(); READS = {}; solvedRoom = -1; roomState = null; scene.classList.remove("has-quip");
     ajarFx.forEach(a => { try { a.cancel(); } catch(e){} }); ajarFx = [];
     renderDoors(); (n===0 ? intro : n>ROOMS.length ? finish : () => room(n))();
     fit();
@@ -2090,36 +2106,48 @@ function go(n, { focus = true } = {}){
     const h = stage.querySelector("h2"); (h || stage).focus({ preventScroll: true });
     if (!h) say(n===0 ? game : n>N ? "You escaped! Your certificate is ready." : where);
   };
-  const doors = $("#doorfx");
-  fx.forEach(a => { try { a.cancel(); } catch(e){} }); fx = []; doors.style.display = "";
+  const doors = $("#doorfx"), crest = doors.querySelector(".door-crest");
+  fx.forEach(a => { try { a.cancel(); } catch(e){} }); fx = []; doors.style.display = ""; if (crest) crest.innerHTML = "";
   if (first || calm() || !stage.animate) return show();
   const [l, r] = doors.querySelectorAll("i"), seam = doors.querySelector(".seam");
+  if (crest) {
+    const N = ROOMS.length, k = n === 0 ? "The Entry Hall" : n > N ? "Dawn · Schoolhouse Exit" : `Room ${n} of ${N}`;
+    const t = n === 0 ? (CFG.meta?.title || "Escape Room") : n > N ? "You Escaped!" : (ROOMS[n - 1]?.title || `Room ${n}`);
+    crest.innerHTML = `${typeof ISLAND_CREST !== "undefined" ? ISLAND_CREST : ""}<span class="dc-k">${esc(k)}</span><span class="dc-t">${esc(t)}</span>`;
+  }
   doors.style.display = "block";
+  fx.push(stage.animate([{ opacity: 1, transform: "none" }, { opacity: .2, transform: "translateY(.45rem) scale(.975)" }], { duration: 140, easing: "ease-in", fill: "forwards" }));
   fx.push(doors.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-in", fill: "forwards" }));
+  if (crest && crest.animate) fx.push(crest.animate([{ opacity: 0, transform: "translate(-50%,-44%) scale(.92)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1)" }], { duration: 150, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
   SND.play("creak");
   let did = false;
   setTimeout(() => {
     if (did) return; did = true; show();
-    if (calm()) { doors.style.display = ""; return; }
+    if (calm()) { doors.style.display = ""; if (crest) crest.innerHTML = ""; return; }
     const open = (el, s) => el.animate([
       { transform: "scaleX(1) skewY(0deg)", opacity: 1 },
       { transform: `scaleX(.54) skewY(${s*5.2}deg)`, opacity: 1, offset: .52 },
       { transform: `scaleX(0) skewY(${s*9.5}deg)`, opacity: .65 }
-    ], { duration: 740, delay: 55, easing: "cubic-bezier(.5,0,.28,1)", fill: "both" });
+    ], { duration: 700, delay: 65, easing: "cubic-bezier(.5,0,.28,1)", fill: "both" });
     fx.push(open(l, -1), open(r, 1));
+    if (crest && crest.animate) fx.push(crest.animate([
+      { opacity: 1, transform: "translate(-50%,-50%) scale(1)" },
+      { opacity: 1, transform: "translate(-50%,-50%) scale(1.03)", offset: .35 },
+      { opacity: 0, transform: "translate(-50%,-62%) scale(.94)" }
+    ], { duration: 420, delay: 90, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }));
     if (seam && seam.animate) fx.push(seam.animate([
       { opacity: 0, transform: "scaleX(.35)" },
       { opacity: .95, transform: "scaleX(1.8)", offset: .26 },
       { opacity: .45, transform: "scaleX(3.8)", offset: .62 },
       { opacity: 0, transform: "scaleX(5.5)" }
-    ], { duration: 640, delay: 40, easing: "ease-out", fill: "both" }));
+    ], { duration: 620, delay: 50, easing: "ease-out", fill: "both" }));
     fx.push(stage.animate([
-      { opacity: 0, transform: "translateY(1.35rem) scale(.972)" },
-      { opacity: 1, transform: "translateY(-.1rem) scale(1.003)", offset: .8 },
+      { opacity: 0, transform: "translateY(1.2rem) scale(.975)" },
+      { opacity: 1, transform: "translateY(-.08rem) scale(1.002)", offset: .8 },
       { opacity: 1, transform: "none" }
-    ], { duration: 680, delay: 160, easing: "cubic-bezier(.2,.75,.3,1)", fill: "backwards" }));
-    enterRoom(n, 210);
-    setTimeout(() => { if (S.room === n) { doors.style.display = ""; } }, 880);
+    ], { duration: 640, delay: 150, easing: "cubic-bezier(.2,.75,.3,1)", fill: "backwards" }));
+    enterRoom(n, 200);
+    setTimeout(() => { if (S.room === n) { doors.style.display = ""; if (crest) crest.innerHTML = ""; } }, 850);
   }, 150);
 }
 

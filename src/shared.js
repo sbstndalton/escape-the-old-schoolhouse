@@ -666,7 +666,7 @@ ER.A11Y_OPTIONS = [
   };
   const CSS = `
 .a11yq{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;padding:1.25rem;overflow:hidden auto;
-  background:rgba(16,22,34,.86);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  background:radial-gradient(ellipse at 50% 42%,rgba(22,30,54,.7),rgba(8,11,24,.9));-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .a11yq-sheet{position:relative;flex:none;width:min(38rem,100%);min-width:0;max-width:100%;margin:auto;overflow-wrap:break-word;padding:1.75rem 1.95rem 1.6rem;color:#161b26;text-align:left;
   font:400 1.0625rem/1.55 "Atkinson Hyperlegible",Verdana,"Segoe UI",Arial,sans-serif;letter-spacing:normal;
   background:#fdfaf3;border:2px solid #161b26;border-radius:.4rem;box-shadow:4px 5px 0 rgba(22,27,38,.28),0 18px 40px rgba(6,9,18,.34)}
@@ -703,8 +703,8 @@ ER.A11Y_OPTIONS = [
 }
 html[data-readable=on] .a11yq-sheet{font-size:1.15rem;line-height:1.6;word-spacing:.08em}
 html[data-readable=on] .a11yq-sheet h2{color:#161b26;font-family:"Atkinson Hyperlegible",Verdana,Arial,sans-serif;font-weight:700;letter-spacing:0}
-html[data-contrast=more] .a11yq{background:rgba(0,0,0,.86)}
-html[data-contrast=more] .a11yq-sheet{background:#ffffff;color:#000000;border:2px solid #000000;border-radius:0;box-shadow:none}
+html[data-contrast=more] .a11yq{background:rgba(0,0,0,.92);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-contrast=more] .a11yq-sheet{background:#ffffff;color:#000000;border:3px solid #000000;border-radius:0;box-shadow:0 0 0 3px #ffffff,0 0 0 6px #000000}
 html[data-contrast=more] .a11yq-sheet h2,html[data-contrast=more] .a11yq-lead,html[data-contrast=more] .a11yq-d,html[data-contrast=more] .a11yq-st{color:#000000}
 html[data-contrast=more] .a11yq-list{border-top:0}
 html[data-contrast=more] .a11yq-list li{border-bottom:0;padding:.38rem 0}
@@ -728,9 +728,11 @@ html[data-contrast=more] .a11yq button:focus-visible,html[data-contrast=more] .a
   .a11yq-sr{border:2px solid CanvasText;background:Canvas}
   .a11yq button:focus-visible{outline-color:Highlight!important}
 }
-@media (prefers-reduced-motion: reduce){ .a11yq *,.a11yq *::before,.a11yq *::after{animation:none!important;transition:none!important} }
-@media (prefers-reduced-motion: no-preference){ html:not([data-motion=off]) .a11yq-sheet{animation:a11yq-in .18s cubic-bezier(0.23,1,0.32,1)} }
-@keyframes a11yq-in{from{opacity:0;transform:scale(0.97) translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ .a11yq,.a11yq *,.a11yq *::before,.a11yq *::after{animation:none!important;transition:none!important} }
+html[data-motion=off] .a11yq,html[data-motion=off] .a11yq *,html[data-motion=off] .a11yq *::before,html[data-motion=off] .a11yq *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: no-preference){ html:not([data-motion=off]) .a11yq{animation:a11yq-bg .18s ease-out} html:not([data-motion=off]) .a11yq-sheet{animation:a11yq-in .22s cubic-bezier(0.23,1,0.32,1)} }
+@keyframes a11yq-bg{from{opacity:0}to{opacity:1}}
+@keyframes a11yq-in{from{opacity:0;transform:scale(0.96) translateY(8px)}to{opacity:1;transform:none}}
 @media (min-width:62em){ .a11yq-sheet{width:min(54rem,100%)} .a11yq-list{display:grid;grid-template-columns:1fr 1fr;column-gap:0} .a11yq-list li:nth-child(odd){padding-right:1.25rem} .a11yq-list li:nth-child(even){padding-left:1.25rem} }
 @media (max-width:30em){ .a11yq{padding:.5rem} .a11yq-sheet{padding:1.2rem 1.1rem 1.1rem} .a11yq-d{margin-left:0} }`;
   let open = null;
@@ -777,6 +779,8 @@ html[data-contrast=more] .a11yq button:focus-visible,html[data-contrast=more] .a
       store.set(ER.A11Y_ASKED, keep ? "continue" : "skip");
       window.removeEventListener("keydown", keys, true);
       el.remove();
+      const ex = doc.getElementById("examine"), pa = doc.getElementById("pause");
+      if ((!ex || ex.hidden) && (!pa || pa.hidden)) delete doc.documentElement.dataset.overlay;
       if (opts.modal && handle) opts.modal.close(handle);
       else { behind.forEach(n => { n.inert = false; }); if (back && back.isConnected && back.focus) back.focus(); }
       if (opts.onClose) opts.onClose(keep);
@@ -789,6 +793,7 @@ html[data-contrast=more] .a11yq button:focus-visible,html[data-contrast=more] .a
       set(o.id, !get(o.id)); paint();
     });
     doc.body.appendChild(el); paint();
+    doc.documentElement.dataset.overlay = "on";
     if (opts.modal) handle = opts.modal.open(el, () => close(false), back);
     else [...doc.body.children].forEach(n => { if (n !== el && !n.inert && n.tagName !== "SCRIPT" && n.tagName !== "STYLE" && !n.hasAttribute("aria-live") /* the live region stays live */) { n.inert = true; behind.push(n); } });
     window.addEventListener("keydown", keys, true);
