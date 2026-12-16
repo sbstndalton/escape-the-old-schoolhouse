@@ -32,11 +32,11 @@
 /* Cast brass: four slotted screws, the key light, the cast tile; a bevel lit on its top-left edge. */
 .dlock .lbody{isolation:isolate;
   background:var(--screw) .65rem .65rem/.6rem .6rem no-repeat,var(--screw) calc(100% - .65rem) .65rem/.6rem .6rem no-repeat,var(--screw) 1.1rem calc(100% - 1rem)/.6rem .6rem no-repeat,var(--screw) calc(100% - 1.1rem) calc(100% - 1rem)/.6rem .6rem no-repeat,
-    linear-gradient(var(--key-angle),rgba(255,244,205,.42),rgba(255,244,205,0) 34%,rgba(80,52,8,0) 64%,rgba(80,52,8,.34)),
+    linear-gradient(var(--key-angle),rgba(255,244,205,.48),rgba(255,244,205,0) 34%,rgba(80,52,8,0) 62%,rgba(80,52,8,.38)),
     var(--tx-brass) 0 0/8rem 8rem,var(--mustard);
   box-shadow:inset 0 0 0 3px var(--line),
-    inset calc(3px + .16rem) calc(3px + .16rem) 0 0 rgba(255,240,190,.6),inset calc(-3px - .16rem) calc(-3px - .16rem) 0 0 rgba(107,76,20,.5),
-    .06rem .08rem 0 rgba(8,6,4,.62),.32rem .4rem .1rem rgba(8,8,22,.55)}
+    inset calc(3px + .16rem) calc(3px + .16rem) 0 0 rgba(255,246,204,.74),inset calc(-3px - .16rem) calc(-3px - .16rem) 0 0 rgba(96,66,14,.58),
+    .06rem .08rem 0 rgba(8,6,4,.62),.32rem .4rem .12rem rgba(8,8,22,.56)}
 /* Engraved scrollwork in the four corners, under everything in the body (z-index -1 inside the isolated body). */
 .lbody > .filigree{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
 .lbody > .filigree .fl{position:absolute;width:1.75rem;height:1.75rem;overflow:visible}
@@ -76,6 +76,27 @@
     linear-gradient(180deg,var(--mustard-hi),var(--mustard) 55%,#c99a3a);
   box-shadow:inset 0 0 0 1.5px var(--line),.06rem .1rem 0 rgba(0,0,0,.45)}
 .dial .nub svg{position:relative;z-index:1}
+[data-motion=on] .dial .nub:active::before{box-shadow:inset 0 0 0 1.5px var(--line);transform:translateY(.06rem)}
+
+/* ---------- The cipher wheel: high-clarity outer brass ring, prominent pointer & tactile turn plates ---------- */
+.cw .rim{stroke-width:2.6}
+.cw .disc{stroke-width:2.2}
+.cw .mark{fill:var(--oxblood);stroke:var(--line);stroke-width:1.6;filter:drop-shadow(0 1px 0 rgba(255,244,205,.55))}
+.cw .hub{fill:var(--mustard);stroke:var(--line);stroke-width:2.2}
+.cw .lo{font-weight:700}
+.cw .li{font-weight:700}
+.cwheel .turn{box-shadow:inset 0 0 0 2px var(--line),var(--brass-bevel),var(--pop-s)}
+.cwheel .turn:active{box-shadow:inset 0 0 0 2px var(--line),var(--brass-bevel)}
+@media (hover: hover) and (pointer: fine){
+  [data-motion=on] .dial .nub:hover::before{background:repeating-linear-gradient(90deg,rgba(80,52,8,.42) 0 1.5px,rgba(255,244,205,.45) 1.5px 3px) 0 0/100% .26rem no-repeat,
+    repeating-linear-gradient(90deg,rgba(80,52,8,.42) 0 1.5px,rgba(255,244,205,.45) 1.5px 3px) 0 100%/100% .26rem no-repeat,
+    linear-gradient(180deg,#fae6a8,var(--mustard-hi) 55%,#d4a442)}
+  [data-motion=on] .cwheel .turn:hover{background:var(--mustard-hi);transform:translate(-.05rem,-.06rem)}
+}
+[data-motion=off] :is(.dial .nub,.dial .nub::before,.cwheel .turn,.dlock .shackle){transition:none!important}
+@media (prefers-reduced-motion:reduce){
+  .dial .nub,.dial .nub::before,.cwheel .turn,.dlock .shackle{transition:none!important}
+}
 
 /* ---------- "Type the whole code instead": an archival luggage tag on a cord from the padlock ---------- */
 /* The cord runs in the tag's own top padding (1rem), from the lock body down to a brass eyelet; the tag itself is
@@ -148,10 +169,14 @@
 /* The two dial pointers in bright brass, so they read on the dark dial bed. */
 [data-contrast=more] .dials::before{border-left-color:#ffd966}
 [data-contrast=more] .dials::after{border-right-color:#ffd966}
+html[data-contrast=more] .cw .mark{filter:none}
+html[data-contrast=more] .cwheel .turn{background:#ffd966;color:#000;border:2px solid #000;box-shadow:var(--pop-s)}
 
 /* ---------- Forced colours: the system draws the controls; decoration goes ---------- */
 @media (forced-colors:active){
   .dlock .hasp,.lbody > .filigree,.dial > .prev,.dial > .next,.dial .nub::before,.dlock .tag::after,.klock-clipboard::before,.sbox > .rivets{display:none}
   .dlock .tag{margin-top:.55rem;padding:.55rem 1.2rem .6rem}
   .klock-clipboard{border:1px solid CanvasText}
+  .cw .mark{filter:none}
+  .cwheel .turn{border:2px solid ButtonText;background:ButtonFace;color:ButtonText;box-shadow:none}
 }

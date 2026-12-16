@@ -31,6 +31,13 @@ export const canFocus = el => el && el.isConnected && !el.disabled && !el.closes
 /* Where the keyboard goes when a layer closes: back to what opened it, or the nearest sensible place if that is gone. */
 export function backTarget(el){
   if (canFocus(el)) return el;
+  const openLayers = layers.filter(x => !x.closing);
+  const topLayer = openLayers[openLayers.length - 1];
+  if (topLayer) {
+    const node = document.querySelector(`[data-layer="${topLayer.key}"]`);
+    const target = node && node.querySelector("#overlay-close,#preview-exit,#ask-cancel,button:not(:disabled)");
+    if (canFocus(target)) return target;
+  }
   const top = modals[modals.length - 1];
   if (top) return top.el.querySelector("#overlay-close,#cabinet-close,button") || top.el;
   const more = document.getElementById("btn-more");
@@ -93,7 +100,7 @@ function AskSlip({ L }){
   return <AlertDialog defaultOpen controller={L.ctl} persistentElements={KEEP}
     onOpenChange={onClose(L, d => L.resolve(d.returnValue === "ok"))}
     onOpenChangeComplete={open => { if (!open) drop(L); }}>
-    <AlertDialogContent className="modal" data-layer={L.key} finalFocus={() => backTarget(L.opener)} aria-labelledby={id + "t"} aria-describedby={id + "d"}
+    <AlertDialogContent className="modal" data-layer={L.key} initialFocus={opts.info ? "#ask-ok" : "#ask-cancel"} finalFocus={() => backTarget(L.opener)} aria-labelledby={id + "t"} aria-describedby={id + "d"}
       onClick={e => { if (e.target === e.currentTarget) L.ctl.close(); }}>
       <div className="slipbox"><AlertDialogTitle id={id + "t"}>{L.title}</AlertDialogTitle>
         <AlertDialogDescription id={id + "d"} render={<div />}>{L.lines.map((l, i) => <p key={i}>{l}</p>)}</AlertDialogDescription>
@@ -128,7 +135,7 @@ function PasswordSlip({ L }){
           <p className="ferr" id="ask-password-err" hidden={!L.err}><span className="sr">Error: </span>Enter an exit password</p>
           <input type="text" id="ask-password" value={L.value} autoComplete="off" spellCheck="false" aria-invalid={L.err ? "true" : undefined}
             aria-describedby={L.err ? "ask-password-err ask-password-hint" : "ask-password-hint"}
-            onChange={e => { L.value = e.target.value; rerender(); }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); ok(); } }} />
+            onChange={e => { L.value = e.target.value; if (L.err && L.value.trim()) L.err = false; rerender(); }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); ok(); } }} />
         </div>
         <div className="actions"><DialogClose type="button" className="stamp" id="ask-cancel" value="cancel">Go back</DialogClose>
           <button type="button" className="stamp" id="ask-ok" onClick={ok}>Use this password</button></div>
@@ -156,8 +163,8 @@ function Folder({ L }){
       onFocus={e => { if (e.target && e.target !== e.currentTarget) e.target.scrollIntoView({ block: "nearest" }); }}
       onClick={e => { if (e.target === e.currentTarget) L.ctl.close(); }}>
       <div className={"folder" + (L.wide ? " wide" : "")}>
-        <div className="bar"><P.Title id={tid} render={<span />}>{L.title}</P.Title>{L.extra ? L.extra(L) : null}
-          <P.Close className="inkline" id="overlay-close"><Icon name="x" />Close</P.Close></div>
+        <div className="bar"><P.Title id={tid} render={<span />}>{L.title}</P.Title>
+          <div className="bar-acts">{L.extra ? L.extra(L) : null}<P.Close className="inkline" id="overlay-close"><Icon name="x" />Close</P.Close></div></div>
         {L.body(L)}
       </div>
     </P.Content>

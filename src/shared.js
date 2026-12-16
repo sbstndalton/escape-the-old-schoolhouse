@@ -296,7 +296,89 @@ const ER = (() => {
   const scorm = (gameHtml, title, date) => zip([{ name: "imsmanifest.xml", data: manifest(title) }, { name: "index.html", data: gameHtml }], date);
   const fileSlug = s => String(s || "escape-room").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "escape-room";
 
-  return { esc, fmt, paras, norm, accepted, hash, scramble, matching, cipherShift, caesar, LOOKS, look, initials, answerKey, recap, HINT_ROOMS, hintRules, hintWarnings, reviewItems, reviewStatus, validate,
+  // ---------- realistic classroom playtime & workload estimator ----------
+  function estimateTime(cfg){
+    const c = cfg && typeof cfg === "object" ? cfg : {};
+    const list = a => Array.isArray(a) ? a : [];
+    const countWords = s => (String(s == null ? "" : s).replace(/\*+/g, " ").trim().match(/\S+/g) || []).length;
+    let words = countWords(c.intro?.heading) + countWords(c.intro?.story);
+    let tasks = 0, solvingSec = 0;
+    const roomsList = list(c.rooms);
+    for (const room of roomsList) {
+      if (!room || typeof room !== "object") continue;
+      words += countWords(room.title) + countWords(room.story) + countWords(room.reference) + countWords(room.debrief);
+      const t = room.type;
+      if (t === "matching") {
+        const cards = list(room.cards);
+        let clues = 0;
+        for (const card of cards) {
+          if (!card || typeof card !== "object") continue;
+          words += countWords(card.term) + countWords(card.detail) + countWords(card.clue);
+          if (String(card.clue || "").trim()) clues++;
+        }
+        tasks += clues;
+        if (clues > 0) solvingSec += clues * 35 + 30;
+      } else if (t === "quiz") {
+        const qs = list(room.questions);
+        tasks += qs.length;
+        solvingSec += qs.length * 35;
+        for (const q of qs) {
+          if (!q || typeof q !== "object") continue;
+          words += countWords(q.prompt) + countWords(q.explain);
+          if (q.kind === "choice") for (const ch of list(q.choices)) words += countWords(ch);
+        }
+      } else if (t === "ordering") {
+        const items = list(room.items);
+        tasks += items.length;
+        solvingSec += items.length * 20;
+        for (const it of items) {
+          if (!it || typeof it !== "object") continue;
+          words += countWords(it.text) + countWords(it.label);
+        }
+      } else if (t === "sorting") {
+        const items = list(room.items);
+        tasks += items.length;
+        solvingSec += items.length * 15;
+        for (const cat of list(room.categories)) words += countWords(cat);
+        for (const it of items) {
+          if (!it || typeof it !== "object") continue;
+          words += countWords(it.text);
+        }
+      } else if (t === "cipher") {
+        const msgs = list(room.messages);
+        tasks += msgs.length;
+        if (msgs.length > 0) solvingSec += msgs.length * 45 + 40;
+        for (const m of msgs) {
+          if (!m || typeof m !== "object") continue;
+          words += countWords(m.text);
+        }
+      } else if (t === "reflection") {
+        const qs = list(room.questions);
+        tasks += qs.length;
+        solvingSec += qs.length * 25;
+        words += countWords(room.resultNote);
+        for (const q of qs) {
+          if (!q || typeof q !== "object") continue;
+          words += countWords(q.prompt);
+          for (const o of list(q.options)) words += countWords(o && o.text);
+        }
+      }
+    }
+    const readingSec = (words / 150) * 60;
+    const baseMin = (readingSec + solvingSec) / 60;
+    const minMinutes = Math.max(2, Math.round(baseMin * 0.85));
+    const maxMinutes = Math.max(minMinutes + 2, Math.round(baseMin * 1.15));
+    const mid = Math.round((minMinutes + maxMinutes) / 2);
+    const pacing = mid <= 8 ? "Quick bell-ringer"
+      : mid <= 20 ? "Half-class activity"
+      : mid <= 40 ? "Full class period"
+      : "Multi-session / homework";
+    const rooms = roomsList.length;
+    const label = `About ${minMinutes}–${maxMinutes} min · ${rooms} ${rooms === 1 ? "room" : "rooms"} · ${tasks} ${tasks === 1 ? "task" : "tasks"}`;
+    return { minMinutes, maxMinutes, rooms, tasks, words, label, pacing };
+  }
+
+  return { esc, fmt, paras, norm, accepted, hash, scramble, matching, cipherShift, caesar, LOOKS, look, initials, answerKey, recap, HINT_ROOMS, hintRules, hintWarnings, reviewItems, reviewStatus, validate, estimateTime,
     encodeConfig, decodeConfig, buildGame, configFromHtml, zip, crc32, manifest, scorm, fileSlug };
 })();
 /* ---------- accessibility helpers (ER.a11y…) ----------
@@ -503,6 +585,7 @@ ER.a11yCheck = cfg => {
   const TEXTS = new Set(["hints", "categories", "choices"]);
   const GROUPS = new Set(["meta", "intro", "scoring", "finish", "hintRules"]);
   const NUMBERS = new Set(["correct", "category", "hintPenalty", "wrongPenalty", "minScore", "first", "second", "schema", "shift"]);
+  const PRESETS = new Set(["standard", "supportive", "review"]);
   const MAX_TEXT = 50000, MAX_LIST = 500;
   function cleanConfig(input){
     if (!input || typeof input !== "object" || Array.isArray(input)) throw fail("invalid", ["This isn't an escape room."]);
@@ -515,7 +598,11 @@ ER.a11yCheck = cfg => {
       for (const k of Object.keys(o).slice(0, 200)) {
         if (/^__|^(constructor|prototype)$/.test(k)) continue;
         const v = o[k];
-        if (LISTS.has(k)) out[k] = Array.isArray(v) ? v.slice(0, MAX_LIST).filter(x => x && typeof x === "object" && !Array.isArray(x)).map(x => obj(x, depth + 1)) : [];
+        if (depth === 0 && k === "classroomPreset") {
+          if (typeof v === "string" && PRESETS.has(v)) out.classroomPreset = v;
+        } else if (depth === 0 && k === "defaults") {
+          if (v && typeof v === "object" && !Array.isArray(v)) out.defaults = { clockHidden: Boolean(v.clockHidden) };
+        } else if (LISTS.has(k)) out[k] = Array.isArray(v) ? v.slice(0, MAX_LIST).filter(x => x && typeof x === "object" && !Array.isArray(x)).map(x => obj(x, depth + 1)) : [];
         else if (TEXTS.has(k)) out[k] = Array.isArray(v) ? v.slice(0, MAX_LIST).map(text) : [];
         else if (GROUPS.has(k)) out[k] = obj(v, depth + 1);
         else if (NUMBERS.has(k)) { const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN; if (isFinite(n)) out[k] = n; }

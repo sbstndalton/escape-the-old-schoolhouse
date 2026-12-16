@@ -6,6 +6,7 @@ import { TYPES, blankQuestion, blankCard, blankMessage } from "./rooms.jsx";
 import { openPreview, needsPassword } from "./actions.jsx";
 import { wizGo, hashFor } from "./wizard.jsx";
 import { choose } from "./workshop.jsx";
+import { parseStudyGuideToRooms, CLASSROOM_PRESETS, applyClassroomPreset, searchEscapeRoom, nextUncheckedLocation } from "./classroom.js";
 
 const VERIFY_RE = /i checked (this is correct|these \d+ items)|mark \d+ checked/i;
 const CONFIRM_PRESS_RE = /\b(delete|remove|reset|start over|export|download|make (the |a )?class link)\b/i;
@@ -165,6 +166,7 @@ function buildReport(){
   return {
     readyForStudents: validationErrors.length === 0 && review.unverified === 0 && !needsPassword(),
     needsExitPassword: needsPassword(),
+    playtime: ER.estimateTime(cfg),
     reviewStatus: review,
     validationErrors,
     hintWarnings,
@@ -349,6 +351,154 @@ const DOMAIN_TOOLS = [
     annotations: { readOnlyHint: true, untrustedContentHint: true },
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: async () => buildReport()
+  },
+  {
+    name: "estimate_playtime",
+    description: "Estimate realistic student playtime, room count, task count, word count, and classroom pacing category for the current escape room.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: async () => ER.estimateTime(S.cfg)
+  },
+  {
+    name: "preview_study_guide_import",
+    description: "Parse pasted lecture notes or a study guide into a proposed multi-room draft without modifying the current escape room. Every proposed item has verified: false so the teacher can inspect before importing.",
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    inputSchema: {
+      type: "object",
+      required: ["text"],
+      properties: {
+        text: { type: "string", description: "Pasted study guide, lecture notes, glossary, timeline, category lists, or Q&A text." }
+      },
+      additionalProperties: false
+    },
+    execute: async (input = {}) => {
+      const draft = parseStudyGuideToRooms(String(input.text || ""));
+      const estimate = ER.estimateTime({ meta: S.cfg?.meta, intro: S.cfg?.intro, rooms: draft.rooms });
+      return {
+        ...draft,
+        estimate,
+        applied: false,
+        reminder: "Preview only — nothing was changed yet. Every proposed item starts unchecked (verified: false)."
+      };
+    }
+  },
+  {
+    name: "search_escape_room",
+    description: "Search across settings, intro, finish, and all rooms by text query or filter ('all', 'unchecked', or 'a11y'), and report the next room with unchecked items.",
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Optional search text." },
+        filter: { type: "string", enum: ["all", "unchecked", "a11y"], default: "all" }
+      },
+      additionalProperties: false
+    },
+    execute: async (input = {}) => {
+      const filter = ["all", "unchecked", "a11y"].includes(input.filter) ? input.filter : "all";
+      const res = searchEscapeRoom(S.cfg, {
+        query: String(input.query || ""),
+        filter,
+        a11yNotes: filter === "a11y" ? a11yCheck(S.cfg) : []
+      });
+      return {
+        ...res,
+        filter,
+        nextUnchecked: nextUncheckedLocation(S.cfg, S.sel)
+      };
+    }
+  },
+  {
+    name: "list_classroom_presets",
+    description: "List the built-in classroom preset profiles (Standard classroom, Supportive / UDL mode, Exam review / accuracy) and show the active preset and defaults.",
+    annotations: { readOnlyHint: true },
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: async () => ({
+      currentPreset: S.cfg?.classroomPreset || "standard",
+      defaults: { clockHidden: Boolean(S.cfg?.defaults?.clockHidden) },
+      presets: CLASSROOM_PRESETS
+    })
+  },
+  {
+    name: "apply_classroom_preset",
+    description: "Apply a built-in classroom preset ('standard', 'supportive', or 'review') to configure grading, hint timing, default clock visibility, and (in supportive mode) zero-spoiler starter hints in blank slots. Never marks any item as verified and is fully reversible via undo_assistant_draft.",
+    annotations: { consequentialHint: true },
+    inputSchema: {
+      type: "object",
+      required: ["presetId"],
+      properties: {
+        presetId: { type: "string", enum: ["standard", "supportive", "review"], description: "Classroom preset ID to apply." }
+      },
+      additionalProperties: false
+    },
+    execute: async (input = {}) => {
+      captureBeforeFirstEdit();
+      const res = applyClassroomPreset(S.cfg, input.presetId);
+      if (!res.changed) return { ok: false, error: res.summary };
+      markAgentDraft(`Assistant applied ${res.preset.name}.`);
+      return {
+        ok: true,
+        preset: res.preset,
+        summary: res.summary,
+        defaults: clone(S.cfg.defaults),
+        scoring: clone(S.cfg.scoring),
+        hintRules: clone(S.cfg.hintRules),
+        report: buildReport()
+      };
+    }
+  },
+  {
+    name: "import_study_guide_rooms",
+    description: "Parse pasted lecture notes or a study guide into validated puzzle rooms, append them with every item forced to verified: false, and hand off to 'Check your facts' so the teacher can review every item. Fully reversible via undo_assistant_draft.",
+    annotations: { consequentialHint: true },
+    inputSchema: {
+      type: "object",
+      required: ["text"],
+      properties: {
+        text: { type: "string", description: "Pasted study guide, lecture notes, glossary, timeline, category lists, or Q&A text." },
+        roomIndices: {
+          type: "array",
+          items: { type: "integer", minimum: 0 },
+          description: "Optional 0-based indexes of parsed rooms to import. Omit to import all parsed rooms."
+        },
+        openReview: { type: "boolean", default: true, description: "Open 'Check your facts' after importing so the teacher can review every item." }
+      },
+      additionalProperties: false
+    },
+    execute: async (input = {}) => {
+      const draft = parseStudyGuideToRooms(String(input.text || ""));
+      if (!draft.rooms.length) {
+        return { ok: false, error: draft.summary, warnings: draft.warnings };
+      }
+      const wanted = Array.isArray(input.roomIndices)
+        ? [...new Set(input.roomIndices.filter(i => Number.isInteger(i) && i >= 0 && i < draft.rooms.length))].map(i => draft.rooms[i])
+        : draft.rooms;
+      if (!wanted.length) {
+        return { ok: false, error: "No matching room indices were selected for import.", availableCount: draft.rooms.length };
+      }
+      const cleaned = wanted.map(r => stripVerified(clone(r)));
+      const errs = ER.validate({ meta: { title: S.cfg?.meta?.title || "Draft" }, rooms: cleaned });
+      if (errs.length) {
+        return { ok: false, error: "Parsed rooms did not pass validation.", validationErrors: errs };
+      }
+      captureBeforeFirstEdit();
+      S.cfg.rooms = Array.isArray(S.cfg.rooms) ? S.cfg.rooms : [];
+      S.cfg.rooms.push(...cleaned);
+      markAgentDraft(`Assistant imported ${cleaned.length} ${cleaned.length === 1 ? "room" : "rooms"} from study notes.`);
+      if (input.openReview !== false) {
+        wizGo(hashFor("facts"));
+      }
+      return {
+        ok: true,
+        importedCount: cleaned.length,
+        roomCount: S.cfg.rooms.length,
+        importedTitles: cleaned.map(r => r.title),
+        summary: draft.summary,
+        warnings: draft.warnings,
+        report: buildReport(),
+        nextStep: "Every imported item starts unchecked (verified: false). Review them in 'Check your facts' before sharing."
+      };
+    }
   },
   {
     name: "open_teacher_review",

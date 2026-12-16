@@ -123,6 +123,20 @@ input[type=text][aria-invalid=true]{border-color:var(--red);border-width:2.5px;b
 #play-sample.btn{color:var(--ink);background:#fffdf8;border:var(--stroke) solid var(--line);box-shadow:var(--pop-s)}
 .btn svg{width:1.3rem;height:1.3rem;flex:none}
 .btn.wide{width:100%}
+/* Calm archival ribbon for the last opened class link (zero height when absent) */
+#recent-link-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem .75rem;margin-top:.72rem;padding:.5rem .72rem;
+  color:var(--ink);background:var(--cream2);border:var(--stroke) solid var(--line);border-left:4px solid var(--oxblood);border-radius:.3rem}
+#recent-link-bar[hidden]{display:none}
+.recent-copy{margin:0!important;flex:1 1 11rem;min-width:0;font-size:.93rem;line-height:1.38;color:var(--ink);overflow-wrap:anywhere}
+.recent-k{font-weight:600;color:var(--ink2)}
+.recent-title{font-weight:700;color:var(--ink)}
+.recent-acts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem;flex:none;max-width:100%}
+#reopen-last-link,#clear-last-link{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.32rem .78rem;
+  font:700 .92rem/1.2 var(--f-r);text-decoration:none;cursor:pointer;color:var(--ink);border:var(--stroke) solid var(--line);border-radius:.35rem;
+  transition:background .15s var(--ease-out),border-color .15s var(--ease-out),color .15s var(--ease-out),transform .15s var(--ease-out),box-shadow .15s var(--ease-out)}
+#reopen-last-link{background:var(--mustard);box-shadow:var(--pop-s)}
+#clear-last-link{background:#fffdf8;box-shadow:var(--pop-s)}
+#reopen-last-link:active,#clear-last-link:active{transform:translate(.12rem,.15rem);box-shadow:none}
 /* Keep the sample-room option grouped cleanly right below the class-link form (no awkward middle gap) */
 .sample-block{margin-top:1.15rem}
 .or{margin:0 0 .55rem!important;padding-top:.95rem;font-weight:700;color:var(--ink);
@@ -164,6 +178,8 @@ footer a{font-weight:700;text-underline-offset:.22em;text-decoration-color:var(-
   input[type=text]:hover{border-color:#000}
   .btn:hover{background:var(--mustard-hi);transform:translate(-.06rem,-.08rem)}
   #play-sample.btn:hover{background:#fff0c8}
+  #reopen-last-link:hover{background:var(--mustard-hi);transform:translate(-.05rem,-.06rem)}
+  #clear-last-link:hover{background:#fdf4f2;border-color:var(--red);color:var(--red)}
   .alt:hover{color:var(--red);text-decoration-thickness:3px}
   .switch:hover{border-color:var(--mustard-hi);background:#1c2546}
 }
@@ -197,6 +213,10 @@ html[data-contrast=more] .sheet .lead,html[data-contrast=more] .small,html[data-
 html[data-contrast=more] .placard{background:#7a0f08;color:#ffffff;border:2.5px solid #ffd966;box-shadow:2px 3px 0 #000;text-shadow:none}
 html[data-contrast=more] .door h2,html[data-contrast=more] .btn{background:#ffd966;color:#000000;border:2.5px solid #000000;box-shadow:2px 3px 0 #000;text-shadow:none}
 html[data-contrast=more] #play-sample.btn{background:#fffdf6;color:#000000;border:2.5px solid #000000;box-shadow:2px 3px 0 #000}
+html[data-contrast=more] #recent-link-bar{background:#fffdf6;color:#000000;border:2.5px solid #000000;border-left:5px solid #7a0f08;box-shadow:2px 3px 0 #000}
+html[data-contrast=more] .recent-k,html[data-contrast=more] .recent-title{color:#000000}
+html[data-contrast=more] #reopen-last-link{background:#ffd966;color:#000000;border:2.5px solid #000000;box-shadow:2px 3px 0 #000}
+html[data-contrast=more] #clear-last-link{background:#fffdf6;color:#000000;border:2.5px solid #000000;box-shadow:2px 3px 0 #000}
 html[data-contrast=more] .how li{border-top:2px solid #000000}
 html[data-contrast=more] .how li:first-child{border-top:0}
 html[data-contrast=more] .how svg,html[data-contrast=more] .how svg *{stroke:#000000!important}
@@ -210,13 +230,14 @@ html[data-contrast=more] input[type=text]{background:#fffdf6;color:#000000;borde
 html[data-contrast=more] .err{color:#7a0f08;background:#fffdf6;border:2.5px solid #7a0f08}
 html[data-contrast=more] .skip{background:#ffd966;color:#000000;border:3px solid #000000}
 html[data-contrast=more] :focus-visible{outline-color:#000000!important;box-shadow:0 0 0 3px #ffffff,0 0 0 9px #000000!important}
-html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;box-shadow:0 0 0 3px #000000,0 0 0 9px #ffffff!important}
+html[data-contrast=more] footer :focus-visible,html[data-contrast=more] .skip:focus-visible{outline-color:#ffffff!important;box-shadow:0 0 0 3px #000000,0 0 0 9px #ffffff!important}
 
 /* ---------- forced colours (Windows High Contrast and the like) ---------- */
 @media (forced-colors: active){
-  .door,.sheet,.placard,.door h2,.btn,.switch,input[type=text]{border:2px solid CanvasText;forced-color-adjust:auto}
+  .door,.sheet,.placard,.door h2,.btn,.switch,input[type=text],#recent-link-bar{border:2px solid CanvasText;forced-color-adjust:auto}
   .how li{border-top:1px solid CanvasText}
-  .btn{border-color:ButtonText;background:ButtonFace;color:ButtonText}
+  .btn,#reopen-last-link,#clear-last-link{border:2px solid ButtonText;background:ButtonFace;color:ButtonText;box-shadow:none}
+  #recent-link-bar{background:Canvas;color:CanvasText;box-shadow:none}
   .switch{background:ButtonFace;color:ButtonText}
   .switch[aria-checked=true]{border-color:Highlight;border-width:4px}
   body,footer,h1,.intro,.tagline,.door,.sheet{background:Canvas;color:CanvasText}
@@ -247,6 +268,9 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
   html:not([data-readable=on]) .fhint{margin-bottom:.3rem!important;font-size:.88rem;line-height:1.35}
   html:not([data-readable=on]) input[type=text]{min-height:2.75rem;margin-bottom:.5rem;padding:.38rem .7rem;font-size:.96rem}
   html:not([data-readable=on]) .btn{min-height:2.75rem;padding:.45rem 1.1rem .42rem;font-size:.98rem}
+  html:not([data-readable=on]) #recent-link-bar{margin-top:.5rem;padding:.34rem .58rem;gap:.35rem .6rem}
+  html:not([data-readable=on]) .recent-copy{font-size:.88rem;line-height:1.32}
+  html:not([data-readable=on]) #reopen-last-link,html:not([data-readable=on]) #clear-last-link{min-height:2.75rem;padding:.24rem .68rem;font-size:.88rem}
   html:not([data-readable=on]) .sample-block{margin-top:.68rem}
   html:not([data-readable=on]) .or{margin-bottom:.38rem!important;padding-top:.55rem;font-size:.96rem}
   html:not([data-readable=on]) .small{font-size:.88rem;line-height:1.38}
@@ -279,6 +303,8 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
   html:not([data-readable=on]) label.big{margin:.32rem 0 .08rem;font-size:.9rem}
   html:not([data-readable=on]) .fhint{font-size:.84rem;margin-bottom:.22rem!important}
   html:not([data-readable=on]) input[type=text]{margin-bottom:.38rem;font-size:.9rem}
+  html:not([data-readable=on]) #recent-link-bar{margin-top:.38rem;padding:.26rem .5rem}
+  html:not([data-readable=on]) .recent-copy{font-size:.84rem;line-height:1.28}
   html:not([data-readable=on]) .sample-block{margin-top:.48rem}
   html:not([data-readable=on]) .or{padding-top:.42rem;margin-bottom:.28rem!important;font-size:.9rem}
   html:not([data-readable=on]) .small{font-size:.84rem;line-height:1.3;margin-top:.35rem!important}
@@ -296,9 +322,14 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
   .lamp,.door .knob{display:none}
   .intro,.tagline{grid-column:1}
   .door{padding:.75rem .65rem 1rem}
+  .door h2{padding:.3rem 1.25rem .28rem;font-size:1.32rem}
   .sheet{margin:0;padding:1.15rem 1rem 1.25rem}
+  #recent-link-bar{padding:.48rem .6rem;gap:.45rem}
+  .recent-acts{width:100%}
+  #reopen-last-link{flex:1 1 auto}
+  .alts{gap:.15rem 1.25rem}
 }
-@media print{ body{background:#fff;color:#000} .door{background:none;box-shadow:none} #display-toggles{display:none} }
+@media print{ body{background:#fff;color:#000} .door{background:none;box-shadow:none} #display-toggles,#recent-link-bar{display:none} }
 </style>
 </head>
 <body>
@@ -492,6 +523,7 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
           <input id="class-link" name="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="link-hint">
           <button class="btn wide" id="open-link" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5.5 20.5V8a6.5 6.5 0 0 1 13 0v12.5" fill="currentColor" fill-opacity=".14"/><path d="M3.5 20.5h17M8.5 20.5V8.3l7 2v10.2"/><circle cx="13.2" cy="14" r=".9" fill="currentColor" stroke="none"/></svg>Open my escape room</button>
         </form>
+        <div id="recent-link-bar" hidden></div>
         <div class="sample-block">
           <p class="or">No link? Try the sample</p>
           <a class="btn wide" id="play-sample" href="play.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".12"/><path d="M10 8.5 16 12l-6 3.5z" fill="currentColor"/></svg>Play the sample escape room</a>
@@ -549,15 +581,53 @@ function problem(text){
   input.focus();
 }
 function clear(){ err.hidden = true; err.textContent = ""; input.removeAttribute("aria-invalid"); input.setAttribute("aria-describedby", "link-hint"); document.title = document.title.replace(/^Error: /, ""); }
+const LAST_LINK_KEY = "escape-room-last-link";
+function renderRecentLink(){
+  const bar = $("#recent-link-bar");
+  if (!bar) return;
+  bar.textContent = ""; bar.hidden = true;
+  let saved = null;
+  try { saved = JSON.parse(store.get(LAST_LINK_KEY) || "null"); } catch (e) { saved = null; }
+  if (!saved || typeof saved !== "object") return;
+  const c = ER.linkCode(String(saved.url || ""));
+  if (!c || !c.version || c.data.length < 8) return;
+  const href = "play.html#play=" + c.version + "." + c.data;
+  const title = String(saved.title || "Class escape room").trim().slice(0, 120) || "Class escape room";
+  const copy = document.createElement("p");
+  copy.className = "recent-copy";
+  const k = document.createElement("span"); k.className = "recent-k"; k.textContent = "Last class link: ";
+  const t = document.createElement("strong"); t.className = "recent-title"; t.textContent = title;
+  copy.append(k, t);
+  const acts = document.createElement("div");
+  acts.className = "recent-acts";
+  const reopen = document.createElement("a");
+  reopen.id = "reopen-last-link"; reopen.href = href; reopen.textContent = "Open again";
+  const forget = document.createElement("button");
+  forget.type = "button"; forget.id = "clear-last-link"; forget.textContent = "Forget";
+  forget.addEventListener("click", () => {
+    try { localStorage.removeItem(LAST_LINK_KEY); } catch (e) {}
+    bar.textContent = ""; bar.hidden = true;
+    input.focus();
+    say("Cleared saved class link.");
+  });
+  acts.append(reopen, forget);
+  bar.append(copy, acts);
+  bar.hidden = false;
+}
+renderRecentLink();
 form.addEventListener("submit", async e => {
   e.preventDefault();
   const text = input.value.trim();
   if (!text) return problem("Paste your class link in the box first.");
   if (!ER.hasLink(text)) return problem(ER.LINK_WORDS["not-link"]);
-  try { await ER.fromLink(text); }
+  let cfg;
+  try { cfg = await ER.fromLink(text); }
   catch (x) { return problem(ER.LINK_WORDS[x.kind] || ER.LINK_WORDS.incomplete); }
   const c = ER.linkCode(text);
-  clear(); location.href = "play.html#play=" + c.version + "." + c.data;
+  const hash = "#play=" + c.version + "." + c.data;
+  const title = String((cfg && cfg.meta && cfg.meta.title) || "Class escape room").trim().slice(0, 120) || "Class escape room";
+  store.set(LAST_LINK_KEY, JSON.stringify({ url: hash, title, at: Date.now() }));
+  clear(); location.href = "play.html" + hash;
 });
 input.addEventListener("input", () => { if (!err.hidden && !input.value.trim()) clear(); });
 

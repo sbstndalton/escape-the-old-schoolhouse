@@ -55,6 +55,79 @@ S.cfg = load(cur0) || clone(SAMPLE);
 S.meta = readMeta(cur0);
 S.stored = !!load(cur0);
 
+/* ---------- 40-step undo / redo history ----------
+   Snapshots of S.cfg live in memory (cleared when switching to or starting another escape room).
+   Rapid typing in the same text field coalesces within 650 ms so typing one word doesn't burn 20 undo steps;
+   switching fields, structural edits, or explicit pushUndoPoint() push immediately. */
+const MAX_UNDO = 40, COALESCE_MS = 650;
+const hist = { past: [], future: [], cur: JSON.stringify(S.cfg), lastAt: 0, lastKey: null };
+function activeTextKey(){
+  const el = document.activeElement;
+  if (!el) return null;
+  if (el.tagName === "TEXTAREA") return el.id || el.name || "TEXTAREA";
+  if (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file)$/i.test(el.type)) return el.id || el.name || "INPUT";
+  return null;
+}
+function recordHistory(immediate = false){
+  const snap = JSON.stringify(S.cfg);
+  if (snap === hist.cur) return;
+  const now = Date.now(), key = activeTextKey();
+  if (!immediate && key && key === hist.lastKey && hist.past.length > 0 && (now - hist.lastAt) < COALESCE_MS) {
+    hist.cur = snap; hist.lastAt = now; hist.future.length = 0;
+    return;
+  }
+  hist.past.push(hist.cur);
+  if (hist.past.length > MAX_UNDO) hist.past.shift();
+  hist.future.length = 0;
+  hist.cur = snap;
+  hist.lastAt = now;
+  hist.lastKey = immediate ? null : key;
+}
+export function pushUndoPoint(){
+  recordHistory(true);
+  hist.lastAt = 0;
+  hist.lastKey = null;
+}
+export function resetHistory(){
+  hist.past.length = 0;
+  hist.future.length = 0;
+  hist.cur = JSON.stringify(S.cfg);
+  hist.lastAt = 0;
+  hist.lastKey = null;
+}
+export const canUndo = () => hist.past.length > 0;
+export const canRedo = () => hist.future.length > 0;
+function applySnapshot(snap, msg){
+  const prevTab = typeof S.sel === "number" ? S.tabOf.get(S.cfg.rooms[S.sel]) : S.tabOf.get(S.sel);
+  S.cfg = JSON.parse(snap);
+  hist.cur = snap;
+  hist.lastAt = 0;
+  hist.lastKey = null;
+  if (typeof S.sel === "number" && !S.cfg.rooms[S.sel]) S.sel = S.cfg.rooms.length ? Math.min(S.sel, S.cfg.rooms.length - 1) : "settings";
+  if (typeof S.sel === "number" && prevTab && S.cfg.rooms[S.sel]) S.tabOf.set(S.cfg.rooms[S.sel], prevTab);
+  S.meta.rev++;
+  clearTimeout(S.saveTimer); S.saveTimer = setTimeout(saveNow, 300);
+  rerender();
+  say(msg);
+  return true;
+}
+export function undo(){
+  if (!hist.past.length) return false;
+  const cur = JSON.stringify(S.cfg);
+  const prev = hist.past.pop();
+  hist.future.push(cur);
+  if (hist.future.length > MAX_UNDO) hist.future.shift();
+  return applySnapshot(prev, "Undid last change.");
+}
+export function redo(){
+  if (!hist.future.length) return false;
+  const cur = JSON.stringify(S.cfg);
+  const next = hist.future.pop();
+  hist.past.push(cur);
+  if (hist.past.length > MAX_UNDO) hist.past.shift();
+  return applySnapshot(next, "Redid change.");
+}
+
 /* ---------- drawing ---------- */
 let version = 0;
 const subs = new Set();
@@ -118,8 +191,8 @@ export function saveNow(){
   writeLib(); saveMeta();
   rerender();
 }
-/* Something in the content changed: count it, save it shortly, and redraw what depends on it. */
-export function changed(){ S.meta.rev++; clearTimeout(S.saveTimer); S.saveTimer = setTimeout(saveNow, 300); rerender(); }
+/* Something in the content changed: count it, record undo history, save it shortly, and redraw what depends on it. */
+export function changed(opts){ recordHistory(!!(opts && opts.immediate)); S.meta.rev++; clearTimeout(S.saveTimer); S.saveTimer = setTimeout(saveNow, 300); rerender(); }
 // Changes that are only in this browser: nothing has been backed up since they were made.
 export const unbacked = () => S.meta.rev > S.meta.backupRev;
 export const when = t => { const d = new Date(t), now = new Date(), time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -138,7 +211,7 @@ export function switchTo(id){
   if (S.saveTimer) saveNow();
   const next = load(id); if (!next) return false;
   S.curId = id; S.lib.current = id; writeLib(); S.cfg = next; S.meta = readMeta(id); S.stored = true;
-  S.sel = "settings"; S.tabOf.clear(); rerender(); return true;
+  S.sel = "settings"; S.tabOf.clear(); resetHistory(); rerender(); return true;
 }
 export const fileName = s => String(s || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Escape room";
 export function backedUp(){ S.meta.backupRev = S.meta.rev; S.meta.backupAt = Date.now(); saveNow(); }

@@ -142,3 +142,86 @@ export function a11yGroups(notes){
   notes.forEach(n => { const k = typeof n.page === "number" ? `Room ${n.page + 1}: ${S.cfg.rooms[n.page]?.title || "Untitled"}` : ({ settings: "Settings", intro: "Story & intro", finish: "Finish & grading" })[n.page]; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); });
   return groups;
 }
+
+/* ---------- smart pedagogical hint suggester ----------
+   Generates two tailored, zero-spoiler nudges for a room (always guaranteed to pass ER.hintWarnings with 0 warnings
+   and avoid sensory/spatial/device wording flagged by a11yCheck). */
+export function suggestRoomHints(room){
+  const r = room || {};
+  const refRaw = String(r.reference || "").trim().replace(/[.]+$/, "");
+  const ref = refRaw && refRaw.length <= 80 ? refRaw : "";
+  const type = r.type;
+  let h1 = "", h2 = "", safe1 = "", safe2 = "";
+
+  if (type === "matching") {
+    const m = ER.matching(r);
+    const clueCount = m.answerCards.length;
+    const total = m.display.length;
+    const decoys = Math.max(0, total - clueCount);
+    const look = ER.look(r);
+    const plural = look === "books" ? "books" : look === "portraits" ? "portraits" : "cards";
+    const singular = look === "books" ? "book" : look === "portraits" ? "portrait" : "card";
+    const codeKind = m.numbers ? "numbers" : "letters";
+    const hasDetail = (r.cards || []).some(c => String(c.detail || "").trim());
+    safe1 = `Read each clue for one defining idea or key phrase, then scan the ${plural}${hasDetail ? " and their short notes" : ""} to find the best match.`;
+    h1 = ref ? `${safe1} Your reading reference (${ref}) can help narrow it down.` : safe1;
+    safe2 = decoys > 0
+      ? `Start with the ${clueCount === 1 ? "clue" : "clues"} you feel surest about and rule out the ${decoys} extra ${decoys === 1 ? singular : plural} that no clue describes. Remember the ${clueCount || "lock"} ${codeKind} follow the order of the clues.`
+      : `Start with the ${clueCount === 1 ? "clue" : "clues"} you feel surest about to narrow down the remaining ${plural}. Check that your ${clueCount || "lock"} ${codeKind} follow the exact order of the clues.`;
+    h2 = safe2;
+  } else if (type === "quiz") {
+    const qs = r.questions || [];
+    const total = qs.length;
+    const hasShort = qs.some(q => q.kind !== "choice");
+    const hasChoice = qs.some(q => q.kind === "choice");
+    safe1 = "Focus on the key concept or person each question asks about, and check how many answers the counter shows are already right.";
+    h1 = ref ? `${safe1} Look back at ${ref} for any you are unsure of.` : safe1;
+    if (hasShort && hasChoice) {
+      safe2 = "For typed answers, use the simplest core term or surname—capitals and punctuation do not matter. For multiple choice, eliminate options that do not fit, then change one uncertain answer at a time and watch the counter.";
+    } else if (hasChoice) {
+      safe2 = `Eliminate any choices that clearly do not fit, then lock in the questions you feel surest about. If the counter is still short of ${total || "all"}, test one uncertain choice at a time to see if the count rises.`;
+    } else {
+      safe2 = "Use the clearest keyword or surname for each answer—capitals, accents, and punctuation do not matter. Change one uncertain answer at a time and watch whether the counter goes up.";
+    }
+    h2 = safe2;
+  } else if (type === "ordering") {
+    const n = (r.items || []).length;
+    safe1 = `Anchor the sequence by placing the earliest and latest ${n ? `${n} ` : ""}entries where they belong, then group the remaining ones around them.`;
+    h1 = ref ? `${safe1} Review ${ref} to check the chronology.` : safe1;
+    safe2 = "Look for cause-and-effect clues—what had to happen before something else could follow? Swap one uncertain pair at a time and watch whether the counter of correctly placed entries increases.";
+    h2 = safe2;
+  } else if (type === "sorting") {
+    const cats = (r.categories || []).map(c => String(c || "").trim()).filter(Boolean);
+    const catList = cats.length >= 2 && cats.length <= 4 && cats.join(" vs. ").length <= 70 ? cats.join(" vs. ") : `${cats.length || 2} groups`;
+    safe1 = "Ask what core principle separates the groups, then match each slip by its main focus rather than a single word.";
+    h1 = `Ask what core principle separates ${catList}, then match each slip by its main focus rather than a single word.${ref ? ` Check ${ref} if two slips feel close.` : ""}`;
+    safe2 = "Sort the slips you feel most confident about as anchors, then compare the tricky ones against them. Change one borderline slip at a time and check whether the counter goes up.";
+    h2 = safe2;
+  } else if (type === "cipher") {
+    const n = (r.messages || []).length;
+    safe1 = "Turn the cipher wheel step by step while watching the decoded preview—when common short words like “the”, “and”, or “of” appear, you have found the right setting.";
+    h1 = safe1;
+    safe2 = `Once the ${n === 1 ? "message reads" : `${n || "coded"} messages read`} as plain words, answer the clue using a clear keyword or surname—capitals and punctuation do not matter.`;
+    h2 = ref ? `${safe2} Review ${ref} if you need to check the clue.` : safe2;
+  } else {
+    safe1 = "Read the instructions carefully and start with the part you feel surest about.";
+    h1 = ref ? `${safe1} Check ${ref} for support.` : safe1;
+    safe2 = "Test one uncertain answer at a time and use the feedback after each try to guide your next step.";
+    h2 = safe2;
+  }
+
+  const isClean = pair => {
+    const testRoom = { ...r, hintsEnabled: true, hints: pair };
+    if (ER.hintWarnings(testRoom).length) return false;
+    return pair.every(h => {
+      if (!h || h.length > A11Y_LIMITS.hint) return false;
+      return !Object.values(A11Y_WORDS).some(list => list.some(re => re.test(h)));
+    });
+  };
+  if (isClean([h1, h2])) return [h1, h2];
+  if (isClean([safe1, safe2])) return [safe1, safe2];
+  return [
+    "Read the instructions carefully and start with the part you feel surest about.",
+    "Adjust one uncertain answer at a time and use the feedback after each try to guide your next step."
+  ];
+}

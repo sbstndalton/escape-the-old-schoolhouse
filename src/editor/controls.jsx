@@ -43,9 +43,22 @@ export const ICONS = {
   cards: '<rect x="3.5" y="4.5" width="7.2" height="6.2" rx="1" fill="currentColor" fill-opacity=".12"/><rect x="13.3" y="4.5" width="7.2" height="6.2" rx="1" fill="currentColor" fill-opacity=".12"/><rect x="3.5" y="13.3" width="7.2" height="6.2" rx="1" fill="currentColor" fill-opacity=".12"/><rect x="13.3" y="13.3" width="7.2" height="6.2" rx="1" fill="currentColor" fill-opacity=".12"/>',
   books: '<path d="M4.5 5h3.8v14.5H4.5zM8.3 7h3.4v12.5H8.3zM11.7 5h3.8v14.5h-3.8z" fill="currentColor" fill-opacity=".12"/><path d="M16.2 7.5l3-.8 2.1 12-3 .8zM3.5 19.5h17"/>',
   wheel: '<circle cx="12" cy="13" r="7.5" fill="currentColor" fill-opacity=".1"/><circle cx="12" cy="13" r="4"/><path d="M12 5.5v2M12 18.5v2M4.5 13h2M17.5 13h2M10.2 2h3.6L12 4.3z"/><circle cx="12" cy="13" r="1" fill="currentColor" stroke="none"/>',
-  portraits: '<path d="M9 4l3-2 3 2"/><rect x="4.5" y="4" width="15" height="14.5" rx="1.2" fill="currentColor" fill-opacity=".12"/><circle cx="12" cy="9.5" r="2"/><path d="M8.2 16c.6-2.2 1.9-3.2 3.8-3.2s3.2 1 3.8 3.2M9.5 21h5"/>'
+  portraits: '<path d="M9 4l3-2 3 2"/><rect x="4.5" y="4" width="15" height="14.5" rx="1.2" fill="currentColor" fill-opacity=".12"/><circle cx="12" cy="9.5" r="2"/><path d="M8.2 16c.6-2.2 1.9-3.2 3.8-3.2s3.2 1 3.8 3.2M9.5 21h5"/>',
+  undo: '<path d="M8.5 6.5 4.5 10.5l4 4"/><path d="M5 10.5h9a4.75 4.75 0 0 1 0 9.5h-3.5"/>',
+  redo: '<path d="M15.5 6.5 19.5 10.5l-4 4"/><path d="M19 10.5h-9a4.75 4.75 0 0 0 0 9.5h3.5"/>',
+  copy: '<rect x="9" y="8.5" width="11" height="12" rx="1.4" fill="currentColor" fill-opacity=".12"/><path d="M15 8.5V5.2A1.2 1.2 0 0 0 13.8 4H5.2A1.2 1.2 0 0 0 4 5.2v9.6A1.2 1.2 0 0 0 5.2 16H9"/><path d="M12 13h5M12 16.5h3.5"/>',
+  spark: '<path d="M12 3.5c.8 4.6 3.9 7.7 8.5 8.5-4.6.8-7.7 3.9-8.5 8.5-.8-4.6-3.9-7.7-8.5-8.5 4.6-.8 7.7-3.9 8.5-8.5z" fill="currentColor" fill-opacity=".16"/><path d="M18.6 4.2v3M17.1 5.7h3M5.4 17v2.4M4.2 18.2h2.4"/>',
+  upload: '<path d="M4.5 15.5v4h15v-4" fill="currentColor" fill-opacity=".12"/><path d="M12 14.5v-10M8 8.5l4-4 4 4M4.5 15.5v4h15v-4"/>',
+  clock: '<path d="M9.8 3h4.4M12 3v2.4M17.6 6.8l1.2-1.2"/><circle cx="12" cy="13.2" r="7.3" fill="currentColor" fill-opacity=".12"/><path d="M12 9.2v4l2.8 1.8"/>',
+  packet: '<path d="M7 3.5h8.5L19 7v11.5H7z" fill="currentColor" fill-opacity=".12"/><path d="M15.5 3.5V7H19M10 10.5h6M10 13.8h4.5M5 7v13.5h11.5"/>',
+  wrench: '<path d="M19.8 6.8a4.5 4.5 0 0 1-5.9 5.6l-6.6 6.6a2 2 0 1 1-2.8-2.8l6.6-6.6a4.5 4.5 0 0 1 5.7-5.8L14.3 6.3l3 3z" fill="currentColor" fill-opacity=".14"/><circle cx="6" cy="17.6" r=".7" fill="currentColor" stroke="none"/>',
+  library: '<rect x="4" y="3.5" width="16" height="17" rx="1.4" fill="currentColor" fill-opacity=".1"/><path d="M4 12h16M8 3.5V12M12 3.5V12M15.8 5.2l1.8 6.8M8 12v8.5M12.5 12v8.5M16 12v8.5"/>',
+  search: '<circle cx="10.6" cy="10.6" r="6.3" fill="currentColor" fill-opacity=".12"/><path d="M15.2 15.2 20 20M8.2 8.2a3.4 3.4 0 0 1 4.2-.5"/>'
 };
-export const Icon = ({ name }) => <span className="icw" aria-hidden="true"><svg className="ic" viewBox="0 0 24 24" focusable="false" dangerouslySetInnerHTML={{ __html: ICONS[name] || "" }} /></span>;
+export const Icon = ({ name }) => {
+  const svg = typeof name === "string" && Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : "";
+  return svg ? <span className="icw" aria-hidden="true"><svg className="ic" viewBox="0 0 24 24" focusable="false" dangerouslySetInnerHTML={{ __html: svg }} /></span> : null;
+};
 
 /* A small ⓘ that shows a slip of help: a ui-sdk tooltip. It opens on hover and on keyboard focus, stays while the
    pointer is on the mark or on the slip itself, pins on a press (toggleable), and Esc puts it away without moving the

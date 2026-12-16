@@ -26,8 +26,16 @@
    rim inside the 2px ink border. */
 .door h2{box-shadow:var(--brass-bevel),var(--pop-s)}
 .btn{box-shadow:var(--brass-bevel),var(--pop-s)}
+.btn:active{box-shadow:var(--brass-bevel)}
 /* "Play the sample": a warm vellum card button (the sheet's own cream, not web white), with a paper bevel. */
 #play-sample.btn{background:var(--cream);box-shadow:inset .1rem .1rem 0 0 rgba(255,255,255,.75),inset -.1rem -.1rem 0 0 rgba(150,120,70,.28),var(--pop-s)}
+#play-sample.btn:active{box-shadow:inset .1rem .1rem 0 0 rgba(255,255,255,.75),inset -.1rem -.1rem 0 0 rgba(150,120,70,.28)}
+/* Last opened class link ribbon: warm archival slip with subtle brass/paper bevels. */
+#recent-link-bar{box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(150,120,70,.22)}
+#reopen-last-link{box-shadow:var(--brass-bevel),var(--pop-s)}
+#reopen-last-link:active{box-shadow:var(--brass-bevel)}
+#clear-last-link{box-shadow:inset .08rem .08rem 0 0 rgba(255,255,255,.7),inset -.08rem -.08rem 0 0 rgba(150,120,70,.24),var(--pop-s)}
+#clear-last-link:active{box-shadow:inset .08rem .08rem 0 0 rgba(255,255,255,.7),inset -.08rem -.08rem 0 0 rgba(150,120,70,.24)}
 
 /* The class-link field: a ledger entry line pressed into the vellum. Warm vellum face, the same 2px ink edge, a
    soft recess along the top and a faint ruled baseline; typed text stays ink on #fffdf8. */
@@ -39,6 +47,7 @@
 .switch{box-shadow:inset 0 0 0 2px #10162b,inset 0 0 0 3px rgba(228,182,83,.6),.1rem .13rem 0 rgba(0,0,0,.55)}
 .switch[aria-checked=true]{box-shadow:inset 0 0 0 2px #17645d,inset 0 0 0 3px rgba(241,206,122,.75),.1rem .13rem 0 rgba(0,0,0,.55)}
 .switch:active{box-shadow:inset 0 0 0 2px #10162b,inset 0 0 0 3px rgba(228,182,83,.6)}
+.switch[aria-checked=true]:active{box-shadow:inset 0 0 0 2px #17645d,inset 0 0 0 3px rgba(241,206,122,.75)}
 
 /* The lantern's warm glow on the wallpaper behind it, kept in the left margin (it ends before the header's words,
    so no text sits on it). */
@@ -55,9 +64,9 @@
 
 /* High contrast and forced colours: no glow, no inlays, no recess. */
 html[data-contrast=more] header::before{display:none}
-html[data-contrast=more] #class-link,html[data-contrast=more] .switch,html[data-contrast=more] #play-sample.btn{box-shadow:none}
+html[data-contrast=more] #class-link,html[data-contrast=more] .switch,html[data-contrast=more] #play-sample.btn,html[data-contrast=more] #recent-link-bar,html[data-contrast=more] #reopen-last-link,html[data-contrast=more] #clear-last-link{box-shadow:none}
 html[data-contrast=more] #class-link{background:#ffffff}
 @media (forced-colors:active){
   header::before{display:none}
-  #class-link,.switch,#play-sample.btn{box-shadow:none}
+  #class-link,.switch,#play-sample.btn,#recent-link-bar,#reopen-last-link,#clear-last-link{box-shadow:none}
 }

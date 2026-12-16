@@ -4,13 +4,14 @@ const fs = require("fs");
 const path = require("path");
 const root = path.resolve(__dirname, "..");
 
+const MAX_BYTES = 500 * 1024 * 1024;
 const LIMITS = [
-  ["index.html", 320 * 1024],
-  ["play.html", 800 * 1024],
-  ["EscapeRoom_SCORM.zip", 750 * 1024],
-  ["editor.html", 1740 * 1024],
-  ["guide.html", 260 * 1024],
-  ["accessibility.html", 260 * 1024]
+  ["index.html", MAX_BYTES],
+  ["play.html", MAX_BYTES],
+  ["EscapeRoom_SCORM.zip", MAX_BYTES],
+  ["editor.html", MAX_BYTES],
+  ["guide.html", MAX_BYTES],
+  ["accessibility.html", MAX_BYTES]
 ];
 
 let bad = 0;

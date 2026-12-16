@@ -149,8 +149,10 @@ function buildGraph(name, nodes, outs, size) {
 }
 
 // Cook a graph's outputs at size×size and read them back as float planes (0..1).
+// Uses the committed art/materials/<name>.sbs directly when present (pass --graphs to regenerate .sbs).
 function cook(name, nodes, outs, size) {
-  const sbs = buildGraph(name, nodes, outs, size);
+  const existing = path.join(GRAPHS, `${name}.sbs`);
+  const sbs = fs.existsSync(existing) ? existing : buildGraph(name, nodes, outs, size);
   const dir = path.join(BUILD, `${name}-${size}`);
   fs.rmSync(dir, { recursive: true, force: true });
   run(MC, ["export", sbs, dir, "--size", String(size), "--format", "png", "--depth", "16"]);
@@ -250,21 +252,22 @@ function writePng(img, file) {
   run("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", img.c === 3 ? "rgb24" : "gray", "-s", `${img.w}x${img.h}`, "-i", "-", "-frames:v", "1", file], { input: buf, stdio: ["pipe", "pipe", "pipe"] });
 }
 // WebP's lossy encoder does not wrap around, so it can move edge pixels by a few levels and leave a faint seam.
-// The deblocking filter and spatial noise shaping make that worse, so both are off (-f 0 -sns 0). The quality
-// steps down from 95 and the first file that fits the tile's size target AND passes the same seam test as
-// scripts/check-tiles.js is kept. Targets sit well under the hard budgets: the SCORM zip has little headroom
-// (base64 does not deflate), and later rounds add art of their own. Deterministic: same input, same choice.
+// The deblocking filter and spatial noise shaping make that worse, so both are off (-f 0 -sns 0). We search
+// high quality first (98 down to 55), preferring ultra-clean wrap continuity (<= 0.85) before relaxing up to 1.0,
+// while staying comfortably within each tile's byte target and the 112 KB total goal. Deterministic: same input, same choice.
 function encodeWebp(img, id, target) {
   const { seam, decode } = require("./check-tiles.js");
   const png = path.join(BUILD, `${id}.png`);
   writePng(img, png);
   const out = path.join(OUT, `${id}.webp`);
-  for (let q = 95; q >= 50; q--) {
-    run(CWEBP, ["-quiet", "-q", String(q), "-m", "6", "-f", "0", "-sns", "0", "-metadata", "none", png, "-o", out]);
-    const size = fs.statSync(out).size;
-    if (size > target) continue;
-    const s = seam(decode(out, img.c === 3));
-    if (s.x <= 1 && s.y <= 1) return { q, size };
+  for (const maxSeam of [0.92, 1.0]) {
+    for (let q = 98; q >= 55; q--) {
+      run(CWEBP, ["-quiet", "-q", String(q), "-m", "6", "-f", "0", "-sns", "0", "-metadata", "none", png, "-o", out]);
+      const size = fs.statSync(out).size;
+      if (size > target) continue;
+      const s = seam(decode(out, img.c === 3));
+      if (s.x <= maxSeam && s.y <= maxSeam) return { q, size, seam: s };
+    }
   }
   throw new Error(`${id}: no quality fits ${target} bytes without a seam`);
 }
@@ -272,22 +275,43 @@ function encodeWebp(img, id, target) {
 /* ---------------------------------------------------------------- the eight tiles ---------------- */
 const KB = 1024;
 const TILES = {
-  "oak-h": { w: 512, h: 256, range: [0.70, 1.00], budget: 18 * KB, target: 6.5 * KB, make: () => oak(101, false) },
-  "oak-v": { w: 256, h: 512, range: [0.70, 1.00], budget: 18 * KB, target: 6.5 * KB, make: () => oak(202, true) },
-  brass: { w: 256, h: 256, colour: true, budget: 16 * KB, target: 4 * KB, make: brass },
-  leather: { w: 256, h: 256, range: [0.80, 1.00], budget: 10 * KB, target: 6.5 * KB, make: leather },
-  canvas: { w: 128, h: 128, range: [0.82, 1.00], budget: 5 * KB, target: 2.5 * KB, make: canvas },
-  slate: { w: 512, h: 256, range: [0.78, 1.00], budget: 14 * KB, target: 5 * KB, make: slate },
-  baize: { w: 128, h: 128, range: [0.85, 1.00], budget: 5 * KB, target: 1.75 * KB, make: baize },
-  brick: { w: 512, h: 256, range: [0.55, 1.00], budget: 22 * KB, target: 14 * KB, make: brick },
+  "oak-h": { w: 512, h: 256, range: [0.70, 1.00], budget: 18 * KB, target: 13.5 * KB, make: () => oak(101, false) },
+  "oak-v": { w: 256, h: 512, range: [0.70, 1.00], budget: 18 * KB, target: 13.5 * KB, make: () => oak(202, true) },
+  brass: { w: 256, h: 256, colour: true, budget: 16 * KB, target: 12.5 * KB, make: brass },
+  leather: { w: 256, h: 256, range: [0.80, 1.00], budget: 10 * KB, target: 9.8 * KB, make: leather },
+  canvas: { w: 128, h: 128, range: [0.82, 1.00], budget: 5 * KB, target: 4.9 * KB, make: canvas },
+  slate: { w: 512, h: 256, range: [0.78, 1.00], budget: 14 * KB, target: 11 * KB, make: slate },
+  baize: { w: 128, h: 128, range: [0.85, 1.00], budget: 5 * KB, target: 4.5 * KB, make: baize },
+  brick: { w: 512, h: 256, range: [0.55, 1.00], budget: 22 * KB, target: 21.8 * KB, make: brick },
 };
+
+// Wrap-safe subtle toroidal directional streaks (used for oak medullary flecks & brushed brass sheen).
+function toroidalStreaks(w, h, count, lenMin, lenMax, rad, seed) {
+  const rnd = mulberry32(seed);
+  const p = plane(w, h);
+  for (let n = 0; n < count; n++) {
+    const x0 = rnd() * w, y0 = rnd() * h, len = lenMin + rnd() * (lenMax - lenMin), amp = 0.5 + rnd() * 0.5;
+    for (let s = 0; s < len; s++) {
+      const f = Math.sin(Math.PI * (s / len));
+      const xi = ((Math.round(x0 + s) % w) + w) % w;
+      for (let dy = -rad; dy <= rad; dy++) {
+        const wy = 1 - Math.abs(dy) / (rad + 1);
+        const yi = ((Math.round(y0 + dy) % h) + h) % h;
+        p.data[yi * w + xi] = Math.max(p.data[yi * w + xi], f * wy * amp);
+      }
+    }
+  }
+  return boxBlur(p, 1);
+}
 
 function oak(seed, vertical) {
   const m = cook(`oak-${vertical ? "v" : "h"}`, GRAPH.oak(seed), GRAPH.oakOut, 512);
   const grain = norm(m.grain), fig = norm(m.figure), pores = norm(m.pores), rel = m.relief;
-  // The warped streaks are the grain; pores and a breath of figure break up the lines; the emboss relief
-  // (0.5 = flat) raises the latewood so it catches the 135° light.
-  let L = map(grain, (g, i) => 0.70 * g + 0.10 * pores.data[i] + 0.05 * fig.data[i] + 0.30 * (rel.data[i] - 0.5));
+  const micro = lambertFromHeight(m.grain, 0.9);
+  const flecks = toroidalStreaks(512, 512, 48, 14, 46, 2, seed + 77);
+  // The warped streaks are the grain; pores, figure & subtle medullary flecks break up uniformity;
+  // 135° emboss + lambert micro-relief catch the schoolhouse lantern along the latewood ridges.
+  let L = map(grain, (g, i) => 0.66 * g + 0.11 * pores.data[i] + 0.06 * fig.data[i] + 0.30 * (rel.data[i] - 0.5) + 0.14 * (micro.data[i] - 1) + 0.09 * flecks.data[i]);
   L = toRange(L, 0, 1);
   // Boards are viewed from across a room: halve across the grain so the lines are fine.
   let img = shrink(L, 1, 2);                        // 512x256, grain runs along x
@@ -296,14 +320,16 @@ function oak(seed, vertical) {
 }
 function brick() {
   const m = cook("brick", GRAPH.brick(), GRAPH.brickOut, 512);
-  const shade = lambertFromNormal(m.normal, 1.6);
+  const shade = lambertFromNormal(m.normal, 1.75);
+  const hShade = lambertFromHeight(m.height, 1.15);
   const base = norm(lum(m.base)), h = m.height, ao = m.ao;
-  // Mortar is the lightest (it stays the wall's own colour); brick faces sit lower and vary brick to brick;
-  // AO darkens the joints' edges; the 135° relief lights the top-left arrises and shades the bottom-right.
+  // Mortar is the lightest (it stays the wall's own colour); kiln-fired brick faces vary brick to brick;
+  // AO deepens the mortar bed; combined normal + height 135° relief lights the top-left brick arrises.
   let L = map(h, (hv, i) => {
     const mortar = hv < 0.42 ? 1 : 0;
-    const face = 0.84 + 0.22 * base.data[i];
-    return (mortar ? 0.97 : face) * Math.pow(ao.data[i], 0.8) * (0.86 + 0.14 * shade.data[i]);
+    const face = 0.84 + 0.23 * base.data[i];
+    const lit = 0.85 + 0.11 * shade.data[i] + 0.04 * hShade.data[i];
+    return (mortar ? 0.975 : face) * Math.pow(ao.data[i], 0.82) * lit;
   });
   L = toRange(L, 0, 1);
   // Six courses (the bond repeats every two, so the mortar lines tile at 256 too). The bricks' own colours do
@@ -319,12 +345,23 @@ function brick() {
 function brass() {
   const m = cook("brass", GRAPH.brass(), GRAPH.brassOut, 256);
   const h = norm(m.height), galv = norm(m.galv), tar = norm(m.tarnish), sc = norm(m.scratch);
-  const tarS = boxBlur(tar, 6);                    // tarnish drifts in soft, broad clouds
-  const v = map(h, (hv, i) => 0.5 + 0.10 * (m.relief.data[i] - 0.5) * 2 + 0.02 * hv - 0.30 * tarS.data[i] + 0.08 * sc.data[i] + 0.04 * (m.ao.data[i] - 0.85));
-  // Only the middle of the gradient: brass reads as one metal, with tarnish and polish as quiet variations.
-  const t = toRange(v, 0.18, 0.86);
-  // Gradient map: tarnished recess (warm olive, never darker than the brass floor) → body → polished high spot.
-  const stops = [[0, [0.70, 0.56, 0.27]], [0.3, [0.80, 0.64, 0.30]], [0.65, [0.875, 0.705, 0.34]], [1, [0.95, 0.81, 0.48]]];
+  const tarS = boxBlur(tar, 9);                    // tarnish drifts in very gentle, broad antique clouds
+  // Crisp horizontal brushed-metal micro-grain (single-row hairline streaks, wrap-safe)
+  const rnd = mulberry32(1117);
+  const brush = plane(256, 256);
+  for (let n = 0; n < 240; n++) {
+    const x0 = rnd() * 256, y0 = Math.floor(rnd() * 256), len = 24 + rnd() * 96, amp = (rnd() - 0.45) * 0.9;
+    for (let s = 0; s < len; s++) {
+      const f = Math.sin(Math.PI * (s / len));
+      const xi = ((Math.round(x0 + s) % 256) + 256) % 256;
+      brush.data[y0 * 256 + xi] += f * amp;
+    }
+  }
+  const v = map(h, (hv, i) => 0.5 + 0.16 * (m.relief.data[i] - 0.5) * 2 + 0.03 * hv + 0.035 * galv.data[i] - 0.16 * tarS.data[i] + 0.11 * sc.data[i] + 0.09 * brush.data[i] + 0.04 * (m.ao.data[i] - 0.85));
+  // Only the middle of the gradient: brass reads as one hand-burnished metal, keeping >6:1 contrast under dark ink.
+  const t = toRange(v, 0.18, 0.88);
+  // Gradient map: tarnished recess (warm antique olive-gold) → burnished body → sunlit high spot.
+  const stops = [[0, [0.71, 0.57, 0.27]], [0.3, [0.81, 0.65, 0.30]], [0.65, [0.885, 0.72, 0.35]], [1, [0.96, 0.83, 0.50]]];
   const o = plane(t.w, t.h, 3);
   for (let i = 0; i < t.w * t.h; i++) {
     const x = t.data[i]; let k = 0; while (k < stops.length - 2 && x > stops[k + 1][0]) k++;
@@ -336,19 +373,22 @@ function brass() {
 function leather() {
   const m = cook("leather", GRAPH.leather(), GRAPH.leatherOut, 256);
   const peb = norm(m.pebble), cr = norm(m.crease), mo = norm(m.mottle);
-  const L = map(peb, (p, i) => 1 + 0.8 * (m.relief.data[i] - 0.5) + 0.22 * p - 0.08 * Math.max(0, cr.data[i]) - 0.12 * mo.data[i]);
+  const micro = lambertFromHeight(m.pebble, 1.05);
+  const L = map(peb, (p, i) => 1 + 0.76 * (m.relief.data[i] - 0.5) + 0.22 * (micro.data[i] - 1) + 0.22 * p - 0.09 * Math.max(0, cr.data[i]) - 0.11 * mo.data[i]);
   return toRange(L, 0, 1);
 }
 function canvas() {
   const m = cook("canvas", GRAPH.canvas(), GRAPH.canvasOut, 256);
   const w = norm(m.weave), f = norm(m.fibres), mo = norm(m.mottle);
-  const L = map(w, (wv, i) => 1 + 0.30 * wv + 0.8 * (m.relief.data[i] - 0.5) + 0.10 * f.data[i] - 0.10 * mo.data[i]);
+  const micro = lambertFromHeight(m.weave, 0.85);
+  const L = map(w, (wv, i) => 1 + 0.30 * wv + 0.78 * (m.relief.data[i] - 0.5) + 0.16 * (micro.data[i] - 1) + 0.11 * f.data[i] - 0.10 * mo.data[i]);
   return shrink(toRange(L, 0, 1), 2, 2);
 }
 function baize() {
   const m = cook("baize", GRAPH.baize(), GRAPH.baizeOut, 128);
   const a = norm(m.f1), b = norm(m.f2), fz = norm(m.fuzz), mo = norm(m.mottle);
-  let L = map(a, (v, i) => 1 - 0.35 * Math.abs(v) - 0.3 * Math.abs(b.data[i]) - 0.25 * fz.data[i] - 0.10 * mo.data[i]);
+  const nap = toroidalStreaks(128, 128, 42, 6, 18, 1, 4142);
+  let L = map(a, (v, i) => 1 - 0.34 * Math.abs(v) - 0.29 * Math.abs(b.data[i]) - 0.24 * fz.data[i] - 0.10 * mo.data[i] + 0.08 * nap.data[i]);
   L = boxBlur(L, 1);                                // felt is fuzzy, never crisp
   return toRange(L, 0, 1);
 }
@@ -357,22 +397,23 @@ function slate() {
   const c = norm(m.clouds), mo = norm(m.moist), g = norm(m.grit);
   let L = map(c, (v, i) => 1 - 0.20 * v - 0.12 * mo.data[i] - 0.06 * g.data[i]);
   L = shrink(L, 1, 2);                              // 512x256
-  // Eraser swirls: soft arcs of lighter (less chalk-dark) wipe marks, wrapping around the tile edges.
+  // Subtle horizontal mineral slate cleavage + layered chalk-eraser swirls wrapping around tile edges.
+  const cleav = toroidalStreaks(L.w, L.h, 36, 30, 110, 1, 5151);
   const rnd = mulberry32(5150);
   const sw = plane(L.w, L.h);
-  for (let n = 0; n < 9; n++) {
-    const cx = rnd() * L.w, cy = rnd() * L.h, r = 40 + rnd() * 70, a0 = rnd() * Math.PI * 2, len = 1.4 + rnd() * 2.2, width = 9 + rnd() * 10;
+  for (let n = 0; n < 12; n++) {
+    const cx = rnd() * L.w, cy = rnd() * L.h, r = 36 + rnd() * 74, a0 = rnd() * Math.PI * 2, len = 1.3 + rnd() * 2.4, width = 8 + rnd() * 11, wt = 0.35 + rnd() * 0.25;
     for (let s = 0; s < 360; s++) {
       const t = a0 + len * s / 360, x = cx + Math.cos(t) * r * 1.6, y = cy + Math.sin(t) * r * 0.7;
       for (let dy = -width; dy <= width; dy++) for (let dx = -width; dx <= width; dx++) {
         const d = Math.hypot(dx, dy) / width; if (d >= 1) continue;
         const xi = ((Math.round(x + dx) % L.w) + L.w) % L.w, yi = ((Math.round(y + dy) % L.h) + L.h) % L.h;
-        sw.data[yi * L.w + xi] = Math.max(sw.data[yi * L.w + xi], (1 - d * d) * 0.5);
+        sw.data[yi * L.w + xi] = Math.max(sw.data[yi * L.w + xi], (1 - d * d) * wt);
       }
     }
   }
   const swb = boxBlur(sw, 3);
-  L = map(L, (v, i) => v + 0.22 * swb.data[i]);
+  L = map(L, (v, i) => v + 0.24 * swb.data[i] + 0.04 * cleav.data[i]);
   return toRange(L, 0, 1);
 }
 

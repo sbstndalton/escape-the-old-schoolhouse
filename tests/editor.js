@@ -568,7 +568,7 @@ async function makeQuizRoom(page) {
     assert.match(await page.textContent("#answer-key .keycard"), /Lock combination: 9154/);
     await page.screenshot({ path: path.join(SHOTS, "editor-answer-key.png") });
     await page.click("#add-room");
-    assert.equal(await page.locator("#add-menu button").count(), 6);
+    assert.equal(await page.locator("#add-menu button[data-type]").count(), 6);
     await page.click("#add-menu button[data-type=ordering]");
     assert.equal(await page.locator("#nav .item:has-text('6.')").count(), 1);
     assert.match(await page.textContent("main h2"), /New timeline room/);
@@ -754,6 +754,338 @@ async function makeQuizRoom(page) {
     assert.match(await page.inputValue("#quiz-text"), /Explain: Published in 1762\./);
     await page.click("text=Use this text");
     assert.equal(await page.inputValue("#panel .entry [data-key=explain] textarea"), "Published in 1762.");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("universal 40-step Undo / Redo: toolbar buttons, keyboard shortcut, and history reset on new escape room", async () => {
+    const page = await openEditor(browser, base);
+    assert.equal(await page.isDisabled("#btn-undo"), true, "Undo starts disabled");
+    assert.equal(await page.isDisabled("#btn-redo"), true, "Redo starts disabled");
+    await page.click("#nav .item:has-text('1.')");
+    await page.click("#tab-text");
+    const titleInput = page.locator("text=Room title >> xpath=.. >> input");
+    await titleInput.fill("Renamed Library");
+    assert.equal(await page.textContent("#page-title"), "Renamed Library");
+    assert.equal(await page.isDisabled("#btn-undo"), false);
+    await page.click("#btn-undo");
+    assert.equal(await page.textContent("#page-title"), "The Library");
+    assert.equal(await page.isDisabled("#btn-redo"), false);
+    await page.waitForFunction(() => /Undid last change\./.test(document.getElementById("live").textContent));
+    await page.click("#btn-redo");
+    assert.equal(await page.textContent("#page-title"), "Renamed Library");
+    await page.waitForFunction(() => /Redid change\./.test(document.getElementById("live").textContent));
+    // Structural edit + Ctrl+Z / Ctrl+Shift+Z when not inside a text field
+    await page.click("#add-room");
+    await page.click("#add-menu button[data-type=quiz]");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), 6);
+    await page.focus("#page-title");
+    await page.keyboard.press("Control+z");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), 5);
+    await page.keyboard.press("Control+Shift+z");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), 6);
+    // Starting a new escape room clears undo history cleanly
+    await page.click("#btn-new"); await page.click("#new-blank");
+    assert.equal(await page.isDisabled("#btn-undo"), true, "new escape room starts with clean undo history");
+    assert.equal(await page.isDisabled("#btn-redo"), true);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("duplicate room resets every copied item to unchecked, and Move room up / down reorders rooms", async () => {
+    const page = await openEditor(browser, base);
+    await page.click("#nav .item:has-text('1.')");
+    assert.equal(await page.isDisabled("#room-up"), true, "first room cannot move up");
+    assert.equal(await page.isDisabled("#room-down"), false);
+    // Check two cards in Room 1 before duplicating
+    const boxes = page.locator(".entry .verify label.chk");
+    await boxes.nth(0).click();
+    await boxes.nth(1).click();
+    assert.match(await page.textContent("#meter"), /2 \/ 45 checked/);
+    // Duplicate Room 1
+    await page.click("#room-dup");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), 6);
+    assert.equal(await page.textContent("#page-title"), "The Library (copy)");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "page-title");
+    assert.equal(await page.evaluate(() => cfg.rooms[1].cards.every(c => c.verified === false)), true, "every copied card starts unchecked");
+    assert.match(await page.textContent("#meter"), /2 \/ 55 checked/);
+    await page.waitForFunction(() => /Duplicated room\. Every copied item starts unchecked\./.test(document.getElementById("live").textContent));
+    // Move Room 2 down to Room 3, then back up to Room 2
+    await page.click("#room-down");
+    assert.equal(await page.evaluate(() => cfg.rooms[2].title), "The Library (copy)");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "room-down");
+    await page.waitForFunction(() => /Moved The Library \(copy\) to Room 3 of 6\./.test(document.getElementById("live").textContent));
+    await page.click("#room-up");
+    assert.equal(await page.evaluate(() => cfg.rooms[1].title), "The Library (copy)");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "room-up");
+    await page.waitForFunction(() => /Moved The Library \(copy\) to Room 2 of 6\./.test(document.getElementById("live").textContent));
+    // Undo removes the moves and duplication cleanly
+    await page.click("#btn-undo");
+    assert.equal(await page.evaluate(() => cfg.rooms[2].title), "The Library (copy)");
+    await page.click("#btn-undo");
+    await page.click("#btn-undo");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), 5);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Suggest gentle hints generates zero-spoiler nudges with 0 hintWarnings and confirms before replacing", async () => {
+    const page = await openEditor(browser, base);
+    await page.click("#nav .item:has-text('1.')");
+    await page.click("#tab-hints");
+    // Room 1 already has saved sample hints, so Suggest gentle hints asks before replacing
+    await page.click("#suggest-hints");
+    await page.locator(".modal[role=alertdialog]").waitFor();
+    assert.match(await page.textContent(".modal h2"), /Replace current hints\?/);
+    await page.click("#ask-ok");
+    assert.equal(await page.isChecked("#hints-toggle"), true);
+    const h1 = await page.inputValue("text=Hint 1: a gentle nudge >> xpath=.. >> textarea");
+    const h2 = await page.inputValue("text=Hint 2: a stronger nudge >> xpath=.. >> textarea");
+    assert.ok(h1.length > 20 && h2.length > 20, "both hints populated");
+    assert.equal((await page.textContent("#hint-warnings")).trim(), "", "zero hint warnings in UI");
+    assert.deepEqual(await page.evaluate(() => ER.hintWarnings(cfg.rooms[0])), [], "ER.hintWarnings returns 0 warnings");
+    await page.waitForFunction(() => /Suggested two gentle hints/.test(document.getElementById("live").textContent));
+    // On a blank quiz room (no existing hints), Suggest gentle hints fills immediately with no dialog
+    await page.click("#add-room");
+    await page.click("#add-menu button[data-type=quiz]");
+    await page.fill("#panel .entry textarea >> nth=0", "Who wrote Democracy and Education?");
+    await page.fill("#panel .entry [data-key=answers] input", "John Dewey | Dewey");
+    await page.click("#tab-hints");
+    await page.click("#suggest-hints");
+    assert.equal(await page.locator(".modal").count(), 0, "no confirm dialog when hints are blank");
+    assert.equal(await page.isChecked("#hints-toggle"), true);
+    assert.deepEqual(await page.evaluate(() => ER.hintWarnings(cfg.rooms[cfg.rooms.length - 1])), []);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Export: Copy LMS student post (no password leaked) and Download Moodle GIFT quiz (.txt)", async () => {
+    const page = await openEditor(browser, base);
+    await makeQuizRoom(page);
+    await page.evaluate(() => { meta.pwOld = "OLDPASS7"; saveMeta(); });
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.click("#btn-export");
+    await page.click("#copy-lms-post");
+    await page.waitForFunction(() => /Copied\./.test(document.querySelector(".lms-pack .done").textContent));
+    const post = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(post, /Chapter 3 Review/);
+    assert.match(post, /1 room/);
+    assert.match(post, /\[Paste your class link or attach the game file here\]/);
+    assert.match(post, /Works with keyboard, screen readers, high contrast, and read aloud; no account required\./);
+    assert.doesNotMatch(post, /MANN1837/, "LMS student post must never reveal the exit password");
+    assert.doesNotMatch(post, /OLDPASS7/, "LMS student post must never reveal an old password");
+    // Once a class link is made, Copy LMS student post includes it automatically
+    await page.click("#export-link");
+    await page.locator("#export-link-text").waitFor();
+    await page.click("#copy-lms-post");
+    const postWithLink = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(postWithLink, /play\.html#play=1\./);
+    // Download Moodle GIFT quiz (.txt)
+    const giftFile = await download(page, "#download-gift");
+    assert.equal(path.basename(giftFile), "Chapter-3-Review-exit-quiz.gift.txt");
+    const gift = fs.readFileSync(giftFile, "utf8");
+    assert.match(gift, /::Chapter 3 Review - Exit password::/);
+    assert.match(gift, /Type the exit password from the certificate at the end of the escape room\./);
+    assert.match(gift, /=MANN1837/);
+    assert.match(gift, /=OLDPASS7/, "old password included as a second accepted answer");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Printable paper packet is 100% student-safe (zero answers, passwords, or cipher plaintexts)", async () => {
+    const page = await openEditor(browser, base);
+    // Add a quiz room and a cipher room alongside the 5 sample rooms so every room type is tested in the packet
+    await page.evaluate(() => {
+      cfg.finish.exitPassword = "TOPSECRET99";
+      meta.pwOld = "OLDPW88";
+      cfg.rooms.push({
+        type: "quiz", title: "The Strongbox", story: "Answer every slip.", reference: "",
+        questions: [
+          { prompt: "Who wrote Emile?", kind: "short", answers: "Jean-Jacques Rousseau | UNIQUEANS7", explain: "SECRETEXPLAIN1", choices: ["", "", "", ""], correct: 0, source: "", verified: false },
+          { prompt: "Great Books philosophy?", kind: "choice", answers: "", explain: "SECRETEXPLAIN2", choices: ["Essentialism", "Perennialism", "Progressivism"], correct: 1, source: "", verified: false }
+        ]
+      });
+      cfg.rooms.push({
+        type: "cipher", title: "Telegraph Desk", story: "Decode the wire.", shift: 4, reference: "",
+        messages: [{ text: "SECRETPLAINTEXTMESSAGE", answers: "CIPHERANS42", source: "", verified: false }]
+      });
+      changed({ immediate: true });
+    });
+    await page.click("#btn-export");
+    await page.click("#btn-paper-packet");
+    const frame = page.frameLocator(".overlay iframe");
+    await frame.locator("h1").waitFor();
+    const html = await page.locator(".overlay iframe").evaluate(f => f.srcdoc);
+    const text = await frame.locator("body").textContent();
+    // Must contain student-facing content
+    assert.match(text, /Escape the Old Schoolhouse/);
+    assert.match(text, /Name:/);
+    assert.match(text, /The Library/);
+    assert.match(text, /Who wrote Emile\?/);
+    assert.match(text, new RegExp(ER.caesar("SECRETPLAINTEXTMESSAGE", 4)));
+    // Must NEVER reveal exit password, old password, answers, lock codes, explanations, or cipher plaintext
+    for (const secret of ["TOPSECRET99", "OLDPW88", "UNIQUEANS7", "SECRETEXPLAIN1", "SECRETEXPLAIN2", "SECRETPLAINTEXTMESSAGE", "CIPHERANS42", "Lock combination: LEARN", "Lock combination: 9154"]) {
+      assert.equal(html.includes(secret), false, `paper packet leaked: ${secret}`);
+    }
+    assert.equal(await page.locator("#paper-print").count(), 1);
+    await page.keyboard.press("Escape");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("live playtime badge updates when a room is added or removed", async () => {
+    const page = await openEditor(browser, base);
+    const before = await page.textContent("#adv-time-badge");
+    assert.match(before, /About \d+–\d+ min · 5 rooms/);
+    await page.click("#add-room");
+    await page.click("#add-menu button[data-type=quiz]");
+    const afterAdd = await page.textContent("#adv-time-badge");
+    assert.match(afterAdd, /6 rooms/);
+    assert.notEqual(afterAdd, before);
+    await page.click("#btn-undo");
+    assert.match(await page.textContent("#adv-time-badge"), /5 rooms/);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Accessibility check one-click Auto-Fix fixes look-alike, caps, and device notes cleanly with Undo", async () => {
+    const page = await openEditor(browser, base);
+    await page.evaluate(() => {
+      cfg.finish.exitPassword = "ROOM101";
+      cfg.rooms[0].story = "Click on the card carefully. DO NOT OPEN THIS DOOR YET.";
+      cfg.rooms[0].cards[0].clue = "Click the book to begin.";
+      cfg.rooms[0].cards[0].verified = true;
+      changed({ immediate: true });
+    });
+    await page.click("#nav .item:has-text('Accessibility check')");
+    assert.ok(await page.locator(".notes .a11y-fix").count() >= 3, "fixable notes show one-click fix buttons");
+    assert.equal(await page.locator("#a11y-fix-all").count(), 1, "Fix all button shown for 2+ safe notes");
+    // Single fix on look-alike exit password first
+    await page.locator(".notes li[data-rule='look-alike'] .a11y-fix").click();
+    assert.notEqual(await page.evaluate(() => cfg.finish.exitPassword), "ROOM101");
+    assert.equal(await page.locator(".notes li[data-rule='look-alike']").count(), 0);
+    // Batch fix remaining caps & device notes
+    await page.click("#a11y-fix-all");
+    assert.equal(await page.locator(".notes .a11y-fix").count(), 0, "all safe notes fixed");
+    assert.equal(await page.evaluate(() => cfg.rooms[0].cards[0].verified), false, "edited item reset to unchecked");
+    assert.doesNotMatch(await page.evaluate(() => cfg.rooms[0].story), /\bClick on\b/);
+    assert.doesNotMatch(await page.evaluate(() => cfg.rooms[0].story), /DO NOT OPEN THIS DOOR/);
+    // Undo restores the batch fix cleanly
+    await page.click("#btn-undo");
+    assert.match(await page.evaluate(() => cfg.rooms[0].story), /Click on/);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Copy a room from another escape room copies rooms with every item unchecked", async () => {
+    const page = await openEditor(browser, base);
+    // Save a second escape room in localStorage library with a verified question
+    await page.evaluate(() => {
+      saveNow();
+      const id = newId();
+      const other = {
+        schema: 1, meta: { title: "Biology Unit 2" }, intro: { heading: "Lab", story: "Solve it." },
+        scoring: { mode: "completion" }, finish: { exitPassword: "CELL24" },
+        rooms: [{ type: "quiz", title: "Cell Organelles", story: "Answer all.", questions: [{ prompt: "Powerhouse of the cell?", kind: "short", answers: "Mitochondria", source: "Ch. 2", verified: true }] }]
+      };
+      lsSet(keyOf(id), JSON.stringify(other));
+      lib.list.push({ id, title: "Biology Unit 2", created: Date.now(), updated: Date.now() });
+      writeLib();
+      render();
+    });
+    const before = await page.evaluate(() => cfg.rooms.length);
+    await page.click("#add-room");
+    await page.click("#btn-import-room");
+    await page.locator(".overlay h2:has-text('Copy a room from another escape room')").waitFor();
+    assert.match(await page.textContent(".overlay"), /Biology Unit 2/);
+    assert.match(await page.textContent(".overlay"), /Escape the Old Schoolhouse/);
+    await page.locator(".overlay button:has-text('Copy room')").first().click();
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before + 1);
+    assert.equal(await page.textContent("#page-title"), "Cell Organelles");
+    assert.equal(await page.evaluate(() => cfg.rooms[cfg.rooms.length - 1].questions[0].verified), false, "copied items always start unchecked");
+    await page.waitForFunction(() => /Copied Cell Organelles\. Every item starts unchecked\./.test(document.getElementById("live").textContent));
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Classroom presets (Supportive / UDL and Exam review) configure hints, timer, and grading with Undo", async () => {
+    const page = await openEditor(browser, base);
+    assert.equal(await page.locator("#preset-standard, #preset-supportive, #preset-review").count(), 3);
+    assert.equal(await page.getAttribute("#preset-standard", "aria-pressed"), "true");
+    await page.click("#preset-supportive");
+    assert.equal(await page.getAttribute("#preset-supportive", "aria-pressed"), "true");
+    assert.equal(await page.evaluate(() => cfg.defaults?.clockHidden), true, "Supportive mode hides clock by default");
+    assert.equal(await page.evaluate(() => cfg.rooms.filter(r => ER.HINT_ROOMS.includes(r.type)).every(r => r.hintsEnabled && ER.hintWarnings(r).length === 0)), true, "every hintable room has hints on with 0 hintWarnings");
+    assert.equal(await page.evaluate(() => ER.reviewStatus(cfg).verified), 0, "presets never auto-verify items");
+    // Undo restores previous state cleanly
+    await page.click("#btn-undo");
+    assert.notEqual(await page.evaluate(() => cfg.defaults?.clockHidden), true);
+    // Exam review preset switches to accuracy grading
+    await page.click("#preset-review");
+    assert.equal(await page.getAttribute("#preset-review", "aria-pressed"), "true");
+    assert.equal(await page.evaluate(() => cfg.scoring.mode), "deductions");
+    assert.equal(await page.evaluate(() => cfg.scoring.wrongPenalty), 2);
+    assert.equal(await page.evaluate(() => cfg.scoring.hintPenalty), 5);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Study Guide → Multi-Room Generator drafts and imports multiple unchecked rooms with Undo", async () => {
+    const page = await openEditor(browser, base);
+    const before = await page.evaluate(() => cfg.rooms.length);
+    await page.click("#add-room");
+    await page.click("#btn-study-guide");
+    await page.locator("#adv-sg-ta").waitFor();
+    const notes = [
+      "# Key Theories",
+      "Pragmatism: Learning grows from solving real problems in experience.",
+      "Humanism: Education nurtures personal growth and self-actualization.",
+      "",
+      "## Timeline",
+      "1762: Rousseau publishes Emile.",
+      "1916: Dewey publishes Democracy and Education.",
+      "",
+      "## Review Questions",
+      "Q: Who wrote Emile?",
+      "A: Jean-Jacques Rousseau | Rousseau"
+    ].join("\n");
+    await page.fill("#adv-sg-ta", notes);
+    await page.locator("#adv-sg-preview").waitFor();
+    assert.match(await page.textContent("#adv-sg-preview"), /Drafted 3 rooms/);
+    await page.click("#adv-sg-add");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before + 3);
+    assert.equal(await page.evaluate(b => cfg.rooms.slice(b).every(r => ER.reviewItems({ rooms: [r] }).every(x => x.item.verified === false)), before), true, "every imported item starts unchecked");
+    // One Undo removes the entire imported batch
+    await page.click("#btn-undo");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Global Find & Jump (#btn-find + Ctrl+K) and Next unchecked room (#btn-next-unchecked)", async () => {
+    const page = await openEditor(browser, base);
+    // Next unchecked cycles through rooms with unchecked items
+    await page.click("#btn-next-unchecked");
+    assert.equal(await page.textContent("#page-title"), "The Library");
+    await page.click("#btn-next-unchecked");
+    assert.equal(await page.textContent("#page-title"), "The Portrait Gallery");
+    // Open Global Find via #btn-find, search for a thinker, and jump straight to that room
+    await page.click("#btn-find");
+    await page.locator("#find-query").waitFor();
+    await page.fill("#find-query", "Freire");
+    await page.locator(".find-results button").first().waitFor();
+    assert.ok(await page.locator(".find-results button").count() >= 1);
+    await page.locator(".find-results button").first().click();
+    assert.equal(await page.locator(".overlay").count(), 0, "clicking a result closes the Find folder");
+    assert.match(await page.textContent("#page-title"), /The Library|The History Hall/);
+    // Open Global Find via Ctrl+K and filter by Unchecked
+    await page.keyboard.press("Control+k");
+    await page.locator("#find-query").waitFor();
+    await page.click("#find-filter-unchecked");
+    assert.equal(await page.getAttribute("#find-filter-unchecked", "aria-pressed"), "true");
+    assert.ok(await page.locator(".find-results button").count() >= 1);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".overlay").count(), 0);
     assert.deepEqual(page.errors, []);
     await page.close();
   });

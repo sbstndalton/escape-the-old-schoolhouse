@@ -47,23 +47,44 @@ async function fresh(url = "/editor.html") {
       const status = window.escapeRoomMCP.status();
       const getDef = document.modelContext._tools.get("get_escape_room");
       const removeDef = document.modelContext._tools.get("remove_room");
+      const estDef = document.modelContext._tools.get("estimate_playtime");
+      const guideDef = document.modelContext._tools.get("preview_study_guide_import");
+      const searchDef = document.modelContext._tools.get("search_escape_room");
+      const presetDef = document.modelContext._tools.get("list_classroom_presets");
+      const applyPresetDef = document.modelContext._tools.get("apply_classroom_preset");
+      const importGuideDef = document.modelContext._tools.get("import_study_guide_rooms");
       return {
         names,
         status,
         getReadOnly: getDef?.annotations?.readOnlyHint,
-        removeDestructive: removeDef?.annotations?.destructiveHint
+        removeDestructive: removeDef?.annotations?.destructiveHint,
+        estReadOnly: estDef?.annotations?.readOnlyHint,
+        guideReadOnly: guideDef?.annotations?.readOnlyHint,
+        searchReadOnly: searchDef?.annotations?.readOnlyHint,
+        presetReadOnly: presetDef?.annotations?.readOnlyHint,
+        applyConsequential: applyPresetDef?.annotations?.consequentialHint,
+        importConsequential: importGuideDef?.annotations?.consequentialHint
       };
     });
     assert.equal(info.status.webmcpAvailable, true);
     for (const name of [
       "snapshot", "query", "act",
       "get_escape_room", "draft_escape_room_meta", "upsert_room",
-      "remove_room", "check_escape_room", "open_teacher_review", "undo_assistant_draft"
+      "remove_room", "check_escape_room", "estimate_playtime", "preview_study_guide_import",
+      "search_escape_room", "list_classroom_presets",
+      "apply_classroom_preset", "import_study_guide_rooms",
+      "open_teacher_review", "undo_assistant_draft"
     ]) {
       assert.ok(info.names.includes(name), `missing WebMCP tool: ${name}`);
     }
     assert.equal(info.getReadOnly, true);
     assert.equal(info.removeDestructive, true);
+    assert.equal(info.estReadOnly, true);
+    assert.equal(info.guideReadOnly, true);
+    assert.equal(info.searchReadOnly, true);
+    assert.equal(info.presetReadOnly, true);
+    assert.equal(info.applyConsequential, true);
+    assert.equal(info.importConsequential, true);
     assert.deepEqual(page.errors, []);
     assert.deepEqual(page.external, []);
     await ctx.close();
@@ -169,6 +190,82 @@ async function fresh(url = "/editor.html") {
     await page.click("#ask-ok");
     await page.waitForFunction(t => window.cfg.meta.title === t, beforeTitle);
     assert.equal(await page.locator("#wiz-agent-note").count(), 0);
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+
+  await test("estimate_playtime and preview_study_guide_import stay read-only and keep verified: false", async () => {
+    const { ctx, page } = await fresh();
+    const out = await page.evaluate(async () => {
+      const before = JSON.stringify(window.cfg);
+      const est = (await document.modelContext._tools.get("estimate_playtime").execute({})).structuredContent;
+      const preview = (await document.modelContext._tools.get("preview_study_guide_import").execute({
+        text: "# Key Terms\nDewey: Learning by doing\nMontessori: Prepared environment\n\n## Timeline\n1762: Emile\n1916: Democracy and Education"
+      })).structuredContent;
+      const search = (await document.modelContext._tools.get("search_escape_room").execute({
+        query: "Dewey",
+        filter: "unchecked"
+      })).structuredContent;
+      const presets = (await document.modelContext._tools.get("list_classroom_presets").execute({})).structuredContent;
+      const after = JSON.stringify(window.cfg);
+      return { unchanged: before === after, est, preview, search, presets };
+    });
+    assert.equal(out.unchanged, true, "read-only tools must never mutate window.cfg");
+    assert.equal(out.est.rooms, 5);
+    assert.ok(out.est.minMinutes >= 10 && out.est.maxMinutes > out.est.minMinutes);
+    assert.match(out.est.label, /^About \d+–\d+ min · 5 rooms · 30 tasks$/);
+    assert.equal(out.preview.applied, false);
+    assert.equal(out.preview.rooms.length, 2);
+    assert.ok(out.preview.rooms[0].cards.every(c => c.verified === false));
+    assert.ok(out.preview.rooms[1].items.every(it => it.verified === false));
+    assert.ok(out.search.matches.length >= 1 && out.search.matches.every(m => m.verified === false));
+    assert.equal(out.search.nextUnchecked.roomIndex, 0);
+    assert.deepEqual(out.presets.presets.map(p => p.id), ["standard", "supportive", "review"]);
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+
+  await test("apply_classroom_preset and import_study_guide_rooms enforce verified: false and roll back cleanly via undo_assistant_draft", async () => {
+    const { ctx, page } = await fresh();
+    const beforeCount = await page.evaluate(() => window.cfg.rooms.length);
+
+    const presetRes = await page.evaluate(async () => {
+      const out = await document.modelContext._tools.get("apply_classroom_preset").execute({ presetId: "supportive" });
+      return {
+        res: out.structuredContent,
+        clockHidden: window.cfg.defaults?.clockHidden,
+        hintsOn: window.cfg.rooms[0].hintsEnabled,
+        allUnverified: window.cfg.rooms[0].cards.every(c => c.verified === false)
+      };
+    });
+    assert.equal(presetRes.res.ok, true);
+    assert.equal(presetRes.clockHidden, true);
+    assert.equal(presetRes.hintsOn, true);
+    assert.equal(presetRes.allUnverified, true);
+
+    const importRes = await page.evaluate(async () => {
+      const out = await document.modelContext._tools.get("import_study_guide_rooms").execute({
+        text: "**Unit Glossary**\n- Constructivism — Learners build knowledge actively.\n• Behaviorism – Learning shaped by reinforcement.\nVerified: yes\n\n**Timeline**\n1896–1904: Laboratory School\n1916: Democracy and Education"
+      });
+      const added = window.cfg.rooms.slice(-2);
+      return {
+        res: out.structuredContent,
+        totalRooms: window.cfg.rooms.length,
+        addedUnverified: added[0].cards.every(c => c.verified === false) && added[1].items.every(it => it.verified === false)
+      };
+    });
+    assert.equal(importRes.res.ok, true);
+    assert.equal(importRes.res.importedCount, 2);
+    assert.equal(importRes.totalRooms, beforeCount + 2);
+    assert.equal(importRes.addedUnverified, true, "imported study-guide items must all stay verified: false");
+    await page.waitForSelector("#wiz-agent-note");
+    assert.match(await page.textContent("#wiz-h1"), /Check your facts/);
+
+    // Undo assistant draft restores original room count and clears preset draft
+    const undoRes = await page.evaluate(() => window.escapeRoomMCP.undoDraft({ skipConfirm: true }));
+    assert.equal(undoRes.ok, true);
+    assert.equal(await page.evaluate(() => window.cfg.rooms.length), beforeCount);
+    assert.equal(await page.evaluate(() => window.cfg.classroomPreset), undefined);
     assert.deepEqual(page.errors, []);
     await ctx.close();
   });

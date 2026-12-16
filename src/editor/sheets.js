@@ -97,3 +97,178 @@ export function teacherCardHtml(){
     <p>All the steps: the quick-start guide at ${site}guide.html</p>
     </main></body></html>`;
 }
+
+/* ---------- LMS ready-to-paste student assignment post ----------
+   Builds a clean, classroom-ready blurb for Canvas, Moodle, or Google Classroom. Never reveals the exit password. */
+export function lmsAssignmentText({ linkUrl } = {}){
+  const cfg = S.cfg || {}, meta = cfg.meta || {}, rooms = cfg.rooms || [];
+  const title = String(meta.title || "Escape Room").trim() || "Escape Room";
+  const course = String(meta.course || "").trim();
+  const outcome = String(meta.learningOutcome || "").trim();
+  const n = rooms.length;
+  const est = ER.estimateTime(cfg);
+  const url = String(linkUrl || "").trim();
+  const header = course ? `${title} (${course})` : title;
+  const lines = [
+    header,
+    `${n} ${n === 1 ? "room" : "rooms"} · Estimated time: about ${est.minMinutes}–${est.maxMinutes} minutes (${est.pacing}, no time limit)`
+  ];
+  if (outcome) lines.push("", `Learning goal: ${outcome}`);
+  lines.push(
+    "",
+    "How to complete this activity:",
+    url ? `1. Open the escape room: ${url}` : "1. Open the escape room: [Paste your class link or attach the game file here]",
+    `2. Work through all ${n} ${n === 1 ? "room" : "rooms"}. You can try as many times as you need.`,
+    "3. When you escape, copy the exit password shown on your certificate.",
+    "4. Submit that exit password in the one-question exit-password quiz in this course to record your grade.",
+    "",
+    "Accessibility & privacy: Works with keyboard, screen readers, high contrast, and read aloud; no account required."
+  );
+  return lines.join("\n");
+}
+
+/* ---------- Moodle GIFT 1-question exit-password quiz (.txt) ----------
+   Valid UTF-8 Moodle GIFT Short Answer question (case-insensitive by default in Moodle).
+   Automatically includes S.meta.pwOld as a second accepted answer when the teacher changed the password. */
+const giftEsc = s => String(s ?? "").replace(/([\\~=#{}:])/g, "\\$1");
+export function moodleGiftQuiz(){
+  const title = String(S.cfg.meta?.title || "Escape Room").replace(/\s+/g, " ").trim() || "Escape Room";
+  const pw = String(S.cfg.finish?.exitPassword || "").trim();
+  const old = String(S.meta.pwOld || "").trim();
+  const answers = [];
+  if (pw) answers.push(pw);
+  if (old && old.toLowerCase() !== pw.toLowerCase()) answers.push(old);
+  const answerLines = answers.map(a => `  =${giftEsc(a)}`).join("\n");
+  return [
+    `// Moodle GIFT exit-password quiz: ${title}`,
+    "// Import in Moodle: Question bank -> Import -> GIFT format",
+    "// Moodle Short Answer questions imported from GIFT ignore capital letters by default.",
+    "",
+    `::${giftEsc(title + " - Exit password")}::${giftEsc(QUIZ_Q)} {`,
+    answerLines || "  =PASSWORD",
+    "}",
+    ""
+  ].join("\n");
+}
+
+/* ---------- Printable paper escape room / offline station packet ----------
+   100% student-safe: NEVER prints answers, exit passwords, old passwords, correct-choice marks,
+   cipher plaintexts, quiz explanations, ordering reveal labels, or teacher accessibility notes. */
+export function paperPacketHtml(){
+  const E = ER.esc, F = ER.fmt, P = ER.paras;
+  const cfg = S.cfg || {}, meta = cfg.meta || {}, intro = cfg.intro || {}, rooms = cfg.rooms || [];
+  const title = String(meta.title || "Escape Room").trim() || "Escape Room";
+  const course = String(meta.course || "").trim();
+  const outcome = String(meta.learningOutcome || "").trim();
+  const est = ER.estimateTime(cfg);
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+  const roomsHtml = rooms.map((r, i) => {
+    let body = "";
+    if (r.type === "matching") {
+      const m = ER.matching(r);
+      const clueLabel = j => m.numbers ? String.fromCharCode(65 + j) : String(j + 1);
+      const cardsGrid = `<ul class="cardgrid">${m.display.map(c =>
+        `<li><span class="code">${E(m.code[c.k])}</span> <strong>${F(c.term)}</strong>${c.detail ? ` <span class="det">(${F(c.detail)})</span>` : ""}</li>`).join("")}</ul>`;
+      const cluesList = `<ol class="clues">${m.answerCards.map((c, j) =>
+        `<li><span class="clbl">Clue ${clueLabel(j)}:</span> ${F(c.clue)}</li>`).join("")}</ol>`;
+      const boxes = `<div class="lockrow" aria-label="Lock combination: ${m.answer.length} blank spaces"><span class="ltag">${E(r.lockLabel || "Lock combination")}:</span>${Array.from({ length: m.answer.length }, () => `<span class="lbox" aria-hidden="true"></span>`).join("")}</div>`;
+      body = `<h3>Cards &amp; codes</h3>${cardsGrid}<h3>${E(r.cluesHeading || "Clues")}</h3><p class="dir">Match each clue to one card above. Write the matching codes in clue order to unlock the door.</p>${cluesList}${boxes}`;
+    } else if (r.type === "quiz") {
+      body = `<ol class="qlist">${(r.questions || []).map(q => {
+        if (q.kind === "choice") {
+          const choices = (q.choices || []).filter(c => String(c || "").trim());
+          return `<li><div class="qp">${F(q.prompt)}</div><ul class="opts">${choices.map(c =>
+            `<li><span class="circ" aria-hidden="true">○</span> ${F(c)}</li>`).join("")}</ul></li>`;
+        }
+        return `<li><div class="qp">${F(q.prompt)}</div><div class="wline">Answer: <span class="rule" aria-hidden="true"></span></div></li>`;
+      }).join("")}</ol>`;
+    } else if (r.type === "ordering") {
+      const items = r.items || [];
+      const order = ER.scramble(items.length, (r.title || "") + items.map(it => it.text).join("|"));
+      body = `<p class="dir">Number each item from 1 (first) to ${items.length} (last) in the boxes below.</p><ul class="ordlist">${order.map(idx => {
+        const it = items[idx] || {};
+        return `<li><span class="rbox" aria-hidden="true"></span><span>${F(it.text)}</span></li>`;
+      }).join("")}</ul>`;
+    } else if (r.type === "sorting") {
+      const cats = (r.categories || []).map(c => String(c || "").trim()).filter(Boolean);
+      body = `<p class="dir">Check the right category for each item below. Categories: <strong>${cats.map(E).join(" · ")}</strong>.</p><ol class="sortlist">${(r.items || []).map(it =>
+        `<li><div class="stxt">${F(it.text)}</div><div class="sopts">${cats.map(c =>
+          `<span class="sopt"><span class="sq" aria-hidden="true">☐</span> ${E(c)}</span>`).join("")}</div></li>`).join("")}</ol>`;
+    } else if (r.type === "cipher") {
+      const shift = ER.cipherShift(r);
+      const strip = `<div class="alpha" aria-label="Reference alphabet A to Z">${ALPHABET.map(ch => `<span>${ch}</span>`).join("")}</div>`;
+      body = `<p class="dir">Each message below is written in a Caesar cipher (every letter A–Z is shifted by the same number of places). Decode the message, then write the answer it points to.</p>${strip}<ol class="clist">${(r.messages || []).map(m =>
+        `<li><div class="codeblock">${E(ER.caesar(m.text, shift))}</div><div class="wline">Decoded message: <span class="rule" aria-hidden="true"></span></div><div class="wline">Answer: <span class="rule" aria-hidden="true"></span></div></li>`).join("")}</ol>`;
+    } else if (r.type === "reflection") {
+      body = `<p class="dir">There are no wrong answers. Circle the option that fits your view best for each question.</p><ol class="qlist">${(r.questions || []).map(q =>
+        `<li><div class="qp">${F(q.prompt)}</div><ul class="opts">${(q.options || []).map(o =>
+          `<li><span class="circ" aria-hidden="true">○</span> ${F(o.text)}</li>`).join("")}</ul></li>`).join("")}</ol>`;
+    }
+    return `<section class="room"><h2><span>Room ${i + 1}</span> ${E(r.title || "Untitled")}</h2>${r.story ? P(r.story, "story") : ""}${r.reference ? `<p class="ref"><strong>Reading reference:</strong> ${F(r.reference)}</p>` : ""}${body}</section>`;
+  }).join("");
+
+  const fonts = document.getElementById("fonts")?.textContent || "";
+  const hc = contrastOn(), big = readableOn();
+  const READ = `"Atkinson Hyperlegible",Verdana,"Segoe UI","Helvetica Neue","DejaVu Sans",Arial,sans-serif`;
+  const HEAD = big ? READ : `"Fraunces Soft",Georgia,serif`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Paper packet: ${E(title)}</title><style>${fonts}</style><style>
+    html{color-scheme:light}
+    body{font-family:${READ};max-width:46rem;margin:1.8rem auto 3rem;padding:0 1.5rem;color:${hc ? "#000" : "#1b140d"};background:${hc ? "#fff" : "#f4ecd8"};line-height:${big ? 1.7 : 1.55};font-size:${big ? "1.14rem" : "1.02rem"}${big ? ";letter-spacing:.02em;word-spacing:.06em" : ""}}
+    .cover{padding-bottom:1rem;border-bottom:3px double currentColor;margin-bottom:1.5rem}
+    h1{font-family:${HEAD};font-weight:700;font-size:1.9rem;line-height:1.2;margin:0 0 .35rem}
+    .meta{margin:0 0 .8rem;font-size:.95rem;color:${hc ? "#000" : "#3d3124"}}
+    .student{display:flex;flex-wrap:wrap;gap:.75rem 1.8rem;margin:.8rem 0 1rem;font-weight:700}
+    .student span{flex:1 1 13rem;display:flex;align-items:baseline;gap:.4rem}
+    .student .fill{flex:1;border-bottom:1.5px solid currentColor;min-width:8rem;height:1.1em}
+    .outcome{margin:.6rem 0;padding:.55rem .8rem;border:1.5px solid currentColor;background:${hc ? "#fff" : "#fbf8f1"}}
+    .intro h2{margin:.9rem 0 .3rem;font-size:1.2rem;border:0;padding:0}
+    .room{margin:1.8rem 0 0;padding-top:.4rem;break-inside:avoid-page}
+    h2{font-family:${HEAD};font-weight:700;font-size:1.4rem;line-height:1.25;margin:0 0 .5rem;padding-bottom:.25rem;border-bottom:1.5px solid currentColor;break-after:avoid}
+    h2 span{font-family:${READ};font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;display:block}
+    h3{font-family:${READ};font-weight:700;font-size:1rem;letter-spacing:.04em;text-transform:uppercase;margin:1.1rem 0 .4rem;break-after:avoid}
+    .story{font-style:italic;color:${hc ? "#000" : "#3d3124"}}
+    .ref{font-size:.94rem;color:${hc ? "#000" : "#3d3124"}}
+    .dir{margin:.4rem 0 .65rem;font-size:.95rem;color:${hc ? "#000" : "#3d3124"}}
+    .cardgrid{list-style:none;padding:0;margin:.4rem 0 .9rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(13.5rem,1fr));gap:.45rem .8rem}
+    .cardgrid li{padding:.4rem .55rem;border:1.5px solid currentColor;border-radius:3px;background:${hc ? "#fff" : "#fbf8f1"};break-inside:avoid}
+    .code{display:inline-block;min-width:1.45em;text-align:center;font-weight:700;padding:.05em .3em;margin-right:.35rem;border:1.5px solid currentColor;font-family:ui-monospace,Menlo,Consolas,monospace}
+    .det{font-size:.92rem;color:${hc ? "#000" : "#3d3124"}}
+    .clues,.qlist,.sortlist,.clist{padding-left:1.5rem;margin:.4rem 0 .9rem}
+    .clues li,.qlist li,.sortlist li,.clist li{margin:.65rem 0;break-inside:avoid}
+    .clbl{font-weight:700}
+    .lockrow{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.85rem 0 .4rem;padding:.55rem .75rem;border:1.5px solid currentColor;background:${hc ? "#fff" : "#fbf8f1"};break-inside:avoid}
+    .ltag{font-weight:700;margin-right:.3rem}
+    .lbox{display:inline-block;width:2rem;height:2.1rem;border:2px solid currentColor;background:#fff}
+    .qp{margin-bottom:.35rem}
+    .opts{list-style:none;padding-left:.4rem;margin:.25rem 0 .4rem}
+    .opts li{margin:.25rem 0}
+    .circ{display:inline-block;width:1.15em;font-weight:700}
+    .wline{display:flex;align-items:baseline;gap:.5rem;margin:.55rem 0 .25rem;font-size:.95rem}
+    .wline .rule{flex:1;border-bottom:1.5px solid currentColor;height:1.1em}
+    .ordlist{list-style:none;padding:0;margin:.5rem 0 .9rem}
+    .ordlist li{display:flex;align-items:flex-start;gap:.65rem;margin:.55rem 0;break-inside:avoid}
+    .rbox{flex:none;width:1.9rem;height:1.9rem;border:2px solid currentColor;background:#fff;margin-top:.05rem}
+    .stxt{margin-bottom:.3rem}
+    .sopts{display:flex;flex-wrap:wrap;gap:.35rem 1.2rem;font-size:.95rem}
+    .sopt{display:inline-flex;align-items:center;gap:.3rem}
+    .sq{font-size:1.1em}
+    .alpha{display:grid;grid-template-columns:repeat(13,1fr);gap:.2rem;margin:.5rem 0 .9rem;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:.92rem}
+    .alpha span{border:1px solid currentColor;padding:.2rem 0;background:#fff}
+    .codeblock{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.02rem;letter-spacing:.05em;padding:.45rem .65rem;border:1.5px solid currentColor;background:#fff;margin-bottom:.4rem;overflow-wrap:anywhere}
+    .donebox{margin:2rem 0 0;padding:.8rem 1rem;border:2px solid currentColor;background:${hc ? "#fff" : "#fbf8f1"};font-weight:700;break-inside:avoid}
+    :focus-visible{outline:3px solid currentColor;outline-offset:2px}
+    @page{margin:14mm}
+    @media print{body{margin:0;max-width:none;padding:0;font-size:10.5pt;background:none}.cardgrid li,.outcome,.lockrow,.donebox{background:#fff}}</style></head><body><main>
+    <header class="cover">
+      <h1>${E(title)}</h1>
+      <p class="meta">${course ? E(course) + " · " : ""}${E(est.label)} · Student paper packet</p>
+      <div class="student"><span>Name: <span class="fill" aria-hidden="true"></span></span><span>Date: <span class="fill" aria-hidden="true"></span></span></div>
+      ${outcome ? `<p class="outcome"><strong>Learning goal:</strong> ${F(outcome)}</p>` : ""}
+      ${intro.heading || intro.story ? `<div class="intro">${intro.heading ? `<h2>${E(intro.heading)}</h2>` : ""}${intro.story ? P(intro.story) : ""}</div>` : ""}
+      <p class="dir">Work through each room in order. Write your answers directly on this packet and check your work with your teacher when you finish.</p>
+    </header>
+    ${roomsHtml}
+    <div class="donebox">Finished all ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}? Bring this completed packet to your teacher for your exit credit.</div>
+    </main></body></html>`;
+}

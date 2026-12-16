@@ -447,6 +447,180 @@ async function playThrough(page, shotPrefix) {
     }
   });
 
+  await test("progress auto-saves after solving Room 1 and resumes cleanly across reloads", async () => {
+    const page = await newPage(browser, base);
+    assert.equal(await page.locator("#resume-bar").count(), 0, "no resume bar on a fresh visit");
+    await page.fill("#pname", "Ada Lovelace");
+    await page.click("#begin");
+    await page.locator("#stage h2:has-text('Room 1')").waitFor();
+    await page.fill("#answer", "wrong"); await page.click("#try");
+    await page.fill("#answer", "learn"); await page.click("#try");
+    await page.locator("#onward").waitFor();
+    await page.reload();
+    await page.locator("#resume-bar").waitFor();
+    assert.match(await page.textContent("#resume-bar"), /Saved progress:\s*Room 2 of 5/);
+    assert.equal(await page.inputValue("#pname"), "Ada Lovelace", "student name is preserved");
+    await page.click("#resume-continue");
+    await page.locator("#stage h2:has-text('Room 2')").waitFor();
+    assert.equal(await page.locator("#doors .door.open").count(), 1, "Room 1 key shows solved");
+    assert.equal(await page.locator("#doors .door.current").count(), 1, "Room 2 key is current");
+    assert.equal(await page.evaluate(() => S.player), "Ada Lovelace");
+    assert.equal(await page.evaluate(() => S.wrong), 1, "wrong try count is restored");
+    await page.waitForFunction(() => /Resumed at Room 2 of 5/.test(document.querySelector("#live").textContent));
+    // Start over clears saved progress, removes #resume-bar, and focuses #begin
+    await page.reload();
+    await page.locator("#resume-bar").waitFor();
+    await page.click("#resume-fresh");
+    assert.equal(await page.locator("#resume-bar").count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "begin");
+    await page.waitForFunction(() => /Saved progress cleared/.test(document.querySelector("#live").textContent));
+    await page.reload();
+    assert.equal(await page.locator("#resume-bar").count(), 0, "cleared progress stays gone");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("matching clue check-off toggles state without opening the examine view, and ? opens the notebook outside inputs", async () => {
+    const page = await newPage(browser, base);
+    await page.click("#begin");
+    await page.locator("#stage h2:has-text('Room 1')").waitFor();
+    const card = page.locator(".icard").first();
+    const btn = card.locator(".clue-done");
+    assert.equal(await btn.getAttribute("aria-pressed"), "false");
+    assert.equal(await card.getAttribute("data-done"), null);
+    await btn.click();
+    assert.equal(await btn.getAttribute("aria-pressed"), "true");
+    assert.equal(await card.getAttribute("data-done"), "true");
+    assert.equal(await btn.textContent(), "Done");
+    assert.equal(await page.isHidden("#examine"), true, "checking off a clue never opens examine view");
+    await page.waitForFunction(() => /Clue 1 marked done/.test(document.querySelector("#live").textContent));
+    await btn.click();
+    assert.equal(await btn.getAttribute("aria-pressed"), "false");
+    assert.equal(await card.getAttribute("data-done"), null);
+    assert.equal(await btn.textContent(), "Mark done");
+    assert.equal(await page.isHidden("#examine"), true);
+    await page.waitForFunction(() => /Clue 1 unmarked/.test(document.querySelector("#live").textContent));
+    // ? shortcut: ignored while typing in an input, opens Notebook otherwise
+    await page.focus("#answer");
+    await page.keyboard.press("?");
+    assert.equal(await page.isHidden("#pause"), true, "? inside a text field does not open the notebook");
+    await page.focus("#describe");
+    await page.keyboard.press("?");
+    assert.equal(await page.isVisible("#pause"), true, "? outside an input opens the notebook");
+    assert.match(await page.textContent("#pause"), /Press \? for notebook/);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.isHidden("#pause"), true);
+    // Partial progress feedback marks right vs try again with text + icon and clears when edited
+    await page.evaluate(() => go(4));
+    await page.locator("#stage h2:has-text('Room 4')").waitFor();
+    for (let i = 0; i < 8; i++) await page.click(`.seg button[data-i="${i}"][data-v="0"]`);
+    await page.click("#try");
+    assert.match(await page.textContent("#msg"), /4 of 8 are in the correct category — look again at the slips marked to try again/);
+    assert.equal(await page.locator(".ev[data-check='ok'] .chk-tag[data-state='ok']").count(), 4);
+    assert.equal(await page.locator(".ev[data-check='no'] .chk-tag[data-state='no']").count(), 4);
+    await page.click(`.seg button[data-i="1"][data-v="1"]`);
+    assert.equal(await page.locator(".ev[data-i='1'] .chk-tag").count(), 0, "editing a slip clears its stale check tag");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("notebook scratchpad persists across rooms and reloads, and clears on Start over", async () => {
+    const page = await newPage(browser, base);
+    await page.click("#begin");
+    await page.locator("#stage h2:has-text('Room 1')").waitFor();
+    await page.click("#watch");
+    assert.equal(await page.evaluate(() => document.querySelector("#scratch-box").open), false, "scratchpad starts closed");
+    await page.click("#scratch-box summary");
+    assert.equal(await page.evaluate(() => document.querySelector("#scratch-box").open), true);
+    await page.fill("#scratchpad", "Essentialism = L; check Dewey later");
+    await page.keyboard.press("Escape");
+    await page.fill("#answer", "learn"); await page.click("#try");
+    await door(page, "Room 2");
+    await page.click("#watch");
+    assert.equal(await page.inputValue("#scratchpad"), "Essentialism = L; check Dewey later", "notes stay across rooms");
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await page.locator("#resume-bar").waitFor();
+    await page.click("#resume-continue");
+    await page.locator("#stage h2:has-text('Room 2')").waitFor();
+    await page.click("#watch");
+    assert.equal(await page.inputValue("#scratchpad"), "Essentialism = L; check Dewey later", "notes survive reload and resume");
+    // Restart clears notes and saved progress
+    await page.click("#restart");
+    await page.click("#restart");
+    await page.locator("#begin").waitFor();
+    assert.equal(await page.locator("#resume-bar").count(), 0);
+    await page.click("#watch");
+    assert.equal(await page.inputValue("#scratchpad"), "", "notes are cleared after Start over");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("certificate study sheet, print button, cipher keyboard jumps, and default hidden clock", async () => {
+    const page = await newPage(browser, base);
+    // Cipher wheel PageUp / PageDown / End / Home shortcuts
+    await page.evaluate(() => {
+      ROOMS[0] = { type: "cipher", title: "Telegraph", story: "Decode.", shift: 5, messages: [{ text: "Children learn by doing.", answers: "Dewey" }] };
+      go(1);
+    });
+    await page.locator("#wheel").waitFor();
+    await page.focus("#wheel");
+    await page.keyboard.press("PageUp");
+    assert.equal(await page.textContent("#turned"), "5");
+    assert.equal(await page.getAttribute("#wheel", "aria-valuenow"), "5");
+    await page.keyboard.press("End");
+    assert.equal(await page.textContent("#turned"), "25");
+    await page.keyboard.press("PageDown");
+    assert.equal(await page.textContent("#turned"), "20");
+    await page.keyboard.press("Home");
+    assert.equal(await page.textContent("#turned"), "0");
+    await page.close();
+
+    // Certificate study sheet, #print-cert, #copy-pw, and #journey-line
+    const cert = await newPage(browser, base, { init: () => {
+      window.__copied = null;
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => { window.__copied = t; return Promise.resolve(); } } });
+    } });
+    await playThrough(cert);
+    assert.equal(await cert.textContent("#exit-password"), "DEWEY1916");
+    assert.equal(await cert.isVisible("#copy-pw"), true, "Copy exit password button is shown");
+    await cert.click("#copy-pw");
+    assert.equal(await cert.evaluate(() => window.__copied), "DEWEY1916", "copies plain exit password");
+    assert.equal(await cert.textContent("#copy-pw-st"), "Copied.");
+    await cert.waitForFunction(() => /Exit password copied\./.test(document.querySelector("#live").textContent));
+    // Your journey summary shows solved rooms, hints, and elapsed time when clock is visible, and omits time when clock is hidden
+    const jOn = await cert.textContent("#journey-line");
+    assert.match(jOn, /Your journey:\s*All 5 rooms unlocked · no hints used · \d{2}:\d{2}/);
+    await cert.click("#watch");
+    await cert.click("#clock-toggle");
+    await cert.keyboard.press("Escape");
+    const jOff = await cert.textContent("#journey-line");
+    assert.equal(jOff.trim(), "Your journey: All 5 rooms unlocked · no hints used", "elapsed time is omitted when clock is hidden");
+    assert.equal(await cert.isVisible("#print-cert"), true, "Print certificate & study sheet button is shown");
+    assert.match(await cert.textContent("#print-cert"), /Print certificate & study sheet/);
+    assert.equal(await cert.evaluate(() => document.querySelector("#study-review").open), false, "study sheet starts closed");
+    await cert.click("#study-review summary");
+    const studyText = await cert.textContent("#study-review");
+    for (const kw of ["Room 1: The Library", "Essentialism", "Room 2: The Portrait Gallery", "John Dewey", "Room 3: The History Hall", "Plato", "Room 4: The Observation Room", "Traditional", "Room 5: The Mirror", "Progressivism", "Why it matters."]) {
+      assert.ok(studyText.includes(kw), `study sheet should include "${kw}"`);
+    }
+    assert.deepEqual(cert.errors, []);
+    await cert.close();
+
+    // Teacher-configured default clockHidden hides clock unless student overrides
+    const hiddenClock = await newPage(browser, base);
+    await hiddenClock.evaluate(() => { CFG.defaults = { clockHidden: true }; renderPref(PREF.clock); });
+    assert.equal(await hiddenClock.getAttribute("html", "data-clock"), "off", "clock defaults to hidden when teacher sets clockHidden");
+    assert.equal(await hiddenClock.isHidden("#timer"), true);
+    await hiddenClock.click("#watch");
+    assert.equal(await hiddenClock.getAttribute("#clock-toggle", "aria-checked"), "true");
+    await hiddenClock.click("#clock-toggle");
+    assert.equal(await hiddenClock.getAttribute("html", "data-clock"), "on", "student can turn clock back on");
+    assert.equal(await hiddenClock.isVisible("#timer"), true);
+    assert.deepEqual(hiddenClock.errors, []);
+    await hiddenClock.close();
+  });
+
   await browser.close();
   server.close();
   console.log(`\n${passed} passed, ${failed} failed. Screenshots: tests/screenshots/`);

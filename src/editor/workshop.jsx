@@ -1,14 +1,17 @@
 /* Advanced mode ("the Curator's workshop"): the top rail, the cabinet of drawers, and the page on the blotter. */
-import { useRef, useLayoutEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { Tabs, TabsList, TabsTab, TabsPanel } from "@ui-sdk/react/tabs";
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/react/collapsible";
-import { S, ER, SAMPLE, clone, changed, rerender, say, saveWords, download, gameHtml, slug, backedUp, prefSet, PREF, contrastOn, readableOn, applyDisplay,
+import { S, ER, SAMPLE, clone, load, changed, pushUndoPoint, undo, redo, canUndo, canRedo, rerender, say, saveWords, download, gameHtml, slug, backedUp, prefSet, PREF, contrastOn, readableOn, applyDisplay,
   sampleUnchecked, isHttp } from "./store.js";
 import { Icon, Tip, Toggle } from "./controls.jsx";
 import { ask, tell, toast, overlay, closeFolder, modalOpen, modalClose, modals, openDialog } from "./layers.jsx";
 import { a11yCheck } from "./check.js";
+import { searchEscapeRoom, nextUncheckedLocation } from "./classroom.js";
+import { StudyGuideImporter } from "./automate.jsx";
+import { lmsAssignmentText, moodleGiftQuiz } from "./sheets.js";
 import { TYPES, pageFor, roomStatus } from "./rooms.jsx";
-import { backup, blankConfig, startEscapeRoom, openPreview, openAnswerSheet, readyToDownload, makeClassLink, copyText, LinkNotes, askA11y } from "./actions.jsx";
+import { backup, blankConfig, startEscapeRoom, openPreview, openAnswerSheet, openPaperPacket, readyToDownload, makeClassLink, linkFresh, copyText, LinkNotes, askA11y } from "./actions.jsx";
 import { wizGo, hashFor, guideLink } from "./wizard.jsx";
 
 /* ---------- the save line: where the work is (the cabinet's foot, and the guided steps' top bar) ---------- */
@@ -85,6 +88,16 @@ function exportFolder(){
       <div className="slip"><div className="to">To: anywhere, as one file</div><h3>Web page<Tip text="Double-click it, upload it as a Moodle or Canvas file, or put it on a website. Pair it with the exit password and an LMS quiz for credit. You can also reopen this file in the editor later." about="Web page" /></h3>
         <button id="export-html" className="stamp" onClick={async () => { if (await readyToDownload()) { download(`${slug()}.html`, gameHtml(), "text/html"); backedUp(); toast("Game file downloaded. It is also your backup: open it here to keep working."); } }}><Icon name="save" />Download game .html</button></div>
     </div>
+    <section className="lms-pack" aria-labelledby="export-lms-h">
+      <h3 id="export-lms-h">Classroom shortcuts</h3>
+      <p className="typed">Copy ready-made student instructions for Canvas, Moodle, or Google Classroom, download a one-question Moodle GIFT quiz, or print an offline student paper packet.</p>
+      <div className="copy">
+        <button type="button" className="stamp" id="copy-lms-post" onClick={e => copyText(lmsAssignmentText({ linkUrl: L.link || (linkFresh() ? S.meta.link.url : "") }), e.currentTarget, "The LMS student post")}><Icon name="copy" />Copy LMS student post</button>
+        <button type="button" className="stamp" id="download-gift" onClick={async () => { if (await readyToDownload("gift")) { download(`${slug()}-exit-quiz.gift.txt`, moodleGiftQuiz(), "text/plain;charset=utf-8"); toast("Moodle GIFT quiz downloaded. Import it in your Moodle Question bank."); } }}><Icon name="save" />Download Moodle GIFT quiz (.txt)</button>
+        <button type="button" className="stamp" id="btn-paper-packet" onClick={openPaperPacket}><Icon name="print" />Print paper packet (no answers)</button>
+        <span className="done" />
+      </div>
+    </section>
     <p className="typed" id="export-a11y">{notes ? `The accessibility check has ${notes} ${notes === 1 ? "note" : "notes"} on what you wrote. ` : "The accessibility check has nothing to flag. "}
       {notes ? <button className="inkline" onClick={() => { closeFolder(); setTimeout(() => choose("a11y")); }}>Read the notes</button> : null}</p>
   </div> });
@@ -111,9 +124,86 @@ async function openFile(e){
     if (S.mode === "wizard") wizGo(hashFor("hub")); else { rerender(); document.getElementById("page-title").focus(); }
   } catch (err) { tell("That file couldn't be opened", [err.message, "Choose a project file (.json) saved from this editor, or a game file (.html) exported from it."]); }
 }
+function FindSheet(){
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const inputRef = useRef(null);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const a11yNotes = filter === "a11y" ? a11yCheck(S.cfg) : [];
+  const { matches, total } = searchEscapeRoom(S.cfg, { query, filter, a11yNotes });
+  const jump = m => {
+    const target = typeof m.page === "number" ? S.cfg.rooms[m.page] : m.page;
+    const tab = m.tab === "profiles" ? "items" : m.tab;
+    if (target != null && tab) S.tabOf.set(target, tab);
+    closeFolder();
+    choose(m.page);
+    setTimeout(() => document.getElementById("page-title")?.focus({ preventScroll: true }));
+    say(`Opened ${m.where}.`);
+  };
+  const filters = [["all", "All"], ["unchecked", "Unchecked"], ["a11y", "Accessibility notes"]];
+  return <div className="sheet" style={{ overflow: "auto", flex: 1, minHeight: 0 }}>
+    <h2>Find in this escape room</h2>
+    <div className="find-bar">
+      <label htmlFor="find-query" className="sr">Search escape room</label>
+      <input ref={inputRef} id="find-query" type="search" value={query} autoComplete="off"
+        placeholder="Search titles, clues, questions, answers, or sources…"
+        onChange={e => setQuery(e.target.value)} />
+      <span className="find-count" role="status" aria-live="polite">{total === 1 ? "1 match" : `${total} matches`}</span>
+    </div>
+    <div className="inline-act" role="group" aria-label="Filter results" style={{ marginTop: ".35rem", marginBottom: ".65rem" }}>
+      {filters.map(([k, lbl]) => <button key={k} type="button" id={"find-filter-" + k} className={filter === k ? "plate" : "stamp"}
+        aria-pressed={filter === k ? "true" : "false"} onClick={() => setFilter(k)}>{lbl}</button>)}
+    </div>
+    {matches.length ? <ul className="wlist find-results" aria-label="Search results">{matches.map(m => <li key={m.id} style={{ padding: ".45rem 0" }}>
+      <button type="button" className="inkline" style={{ textAlign: "left", whiteSpace: "normal", display: "inline-flex", flexWrap: "wrap", gap: ".25rem .45rem" }} onClick={() => jump(m)}>
+        <Icon name="right" /><b>{m.where}</b>
+        {m.verified === false ? <span className="rpill">Unchecked</span> : m.verified === true ? <span className="rpill ok">Checked</span> : null}
+      </button>
+      {m.excerpt ? <p className="typed" style={{ margin: ".18rem 0 0 1.4rem", fontSize: ".9rem" }}>{m.excerpt}</p> : null}
+    </li>)}</ul>
+      : <p className="typed" id="find-empty">No matching items found.</p>}
+  </div>;
+}
+export function findFolder(){
+  overlay({ title: "Find in this escape room", wide: true, body: () => <FindSheet /> });
+}
+function studyGuideFolder(){
+  const onImport = rooms => {
+    if (!Array.isArray(rooms) || !rooms.length) return;
+    pushUndoPoint();
+    const firstIdx = S.cfg.rooms.length;
+    const clean = rooms.map(r => {
+      const copy = clone(r);
+      for (const listKey of ["cards", "questions", "items", "messages", "profiles"]) {
+        if (Array.isArray(copy[listKey])) copy[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
+      }
+      ER.reviewItems({ rooms: [copy] }).forEach(x => { x.item.verified = false; });
+      return copy;
+    });
+    S.cfg.rooms.push(...clean);
+    changed({ immediate: true });
+    closeFolder();
+    choose(firstIdx);
+    setTimeout(() => document.getElementById("page-title")?.focus({ preventScroll: true }));
+    say(`Added ${clean.length} ${clean.length === 1 ? "room" : "rooms"} from your notes. Every item starts unchecked.`);
+  };
+  overlay({
+    title: "Build rooms from a study guide",
+    wide: true,
+    body: () => <div className="sheet" style={{ overflow: "auto", flex: 1, minHeight: 0 }}>
+      <h2>Build rooms from a study guide</h2>
+      <StudyGuideImporter id="adv-sg" onImport={onImport} />
+    </div>
+  });
+}
 function Header(){
   const st = ER.reviewStatus(S.cfg);
-  const tool = (id, ic, label, onClick, title) => <button className="cut" id={id} title={title} onClick={() => { closeTools(); onClick(); }}><Icon name={ic} />{label}</button>;
+  const tool = (id, ic, label, onClick, title, disabled) => <button type="button" className="cut" id={id} title={title} disabled={disabled} onClick={() => { closeTools(); onClick(); }}><Icon name={ic} />{label}</button>;
+  const doUndo = () => { if (!undo()) return; if (!canUndo() && canRedo()) document.getElementById("btn-redo")?.focus(); };
+  const doRedo = () => { if (!redo()) return; if (!canRedo() && canUndo()) document.getElementById("btn-undo")?.focus(); };
   return <header>
     <button id="cabinet-handle" aria-controls="nav" aria-expanded={String(S.cabOpen)} aria-haspopup="dialog" aria-label="Rooms: open the cabinet of rooms"
       onClick={() => S.cabOpen ? closeCabinet(true) : openCabinet()}>Rooms</button>
@@ -122,7 +212,10 @@ function Header(){
     <span className="spacer" />
     <div className={"tools" + (S.toolsOpen ? " open" : "")} id="tools"
       onBlur={e => { if (S.toolsOpen && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && e.relatedTarget.id !== "btn-more") closeTools(); }}>
+      {tool("btn-undo", "undo", "Undo", doUndo, "Undo last change (Ctrl+Z)", !canUndo())}
+      {tool("btn-redo", "redo", "Redo", doRedo, "Redo change (Ctrl+Shift+Z)", !canRedo())}
       {tool("btn-new", "page", "New…", newFolder)}
+      {tool("btn-find", "search", "Find…", findFolder, "Find in this escape room (Ctrl+K)")}
       {tool("btn-open", "folder", "Open…", () => document.getElementById("file").click())}
       {tool("btn-save", "save", "Save project", () => { download(`${slug()}-project.json`, JSON.stringify(S.cfg, null, 2), "application/json"); toast("Project saved. Open it again with Open…"); })}
       {tool("btn-review", "sheet", "Answer sheet", openAnswerSheet, "Every room with its answers, for checking against your sources")}
@@ -131,8 +224,8 @@ function Header(){
     <div className="run">
       <button className="plate" id="btn-preview" title="Preview as student" onClick={() => openPreview(typeof S.sel === "number" ? S.sel + 1 : 0)}><Icon name="play" /><span className="w">Preview as student</span></button>
       <button className="plate" id="btn-export" title="Export" onClick={exportFolder}><Icon name="export" /><span className="w">Export</span></button>
-      <button id="btn-more" aria-controls="tools" aria-expanded={String(S.toolsOpen)} aria-label="File: new, open, save, answer sheet"
-        onClick={() => { S.toolsOpen = !S.toolsOpen; rerender(); if (S.toolsOpen) document.querySelector("#tools button").focus(); }}><Icon name="more" /></button>
+      <button id="btn-more" aria-controls="tools" aria-expanded={String(S.toolsOpen)} aria-label="File: undo, redo, new, open, save, answer sheet"
+        onClick={() => { S.toolsOpen = !S.toolsOpen; rerender(); if (S.toolsOpen) document.querySelector("#tools button:not(:disabled)")?.focus(); }}><Icon name="more" /></button>
     </div>
     <input type="file" id="file" accept=".json,.html,.htm" hidden aria-label="Open a project or an exported game" onChange={openFile} />
   </header>;
@@ -146,19 +239,74 @@ function Drawer({ k, ic, label, mark, acts }){
     {acts || <span className="knob" aria-hidden="true" />}
   </div>;
 }
+function importRoomFolder(){
+  const sources = [];
+  const others = [...(S.lib.list || [])].filter(e => e.id !== S.curId).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  for (const e of others) {
+    const c = load(e.id);
+    if (c && Array.isArray(c.rooms) && c.rooms.length) {
+      sources.push({ key: "lib:" + e.id, title: c.meta?.title || e.title || "Untitled", kind: "Saved in this browser", rooms: c.rooms });
+    }
+  }
+  if (Array.isArray(SAMPLE.rooms) && SAMPLE.rooms.length) {
+    sources.push({ key: "sample", title: SAMPLE.meta?.title || "Escape the Old Schoolhouse", kind: "Built-in sample", rooms: SAMPLE.rooms });
+  }
+  const copyIn = orig => {
+    if (!orig) return;
+    pushUndoPoint();
+    const copy = clone(orig);
+    for (const listKey of ["cards", "questions", "items", "messages", "profiles"]) {
+      if (Array.isArray(copy[listKey])) copy[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
+    }
+    ER.reviewItems({ rooms: [copy] }).forEach(x => { x.item.verified = false; });
+    S.cfg.rooms.push(copy);
+    changed({ immediate: true });
+    closeFolder();
+    choose(S.cfg.rooms.length - 1);
+    setTimeout(() => document.getElementById("page-title")?.focus({ preventScroll: true }));
+    say(`Copied ${copy.title || "Untitled"}. Every item starts unchecked.`);
+  };
+  overlay({
+    title: "Copy a room",
+    body: () => <div className="sheet">
+      <h2>Copy a room from another escape room</h2>
+      <p className="typed">Pick a room below to add a copy to this escape room. Every copied item starts unchecked so you can verify it for this class.</p>
+      {sources.map(src => <section key={src.key} style={{ marginTop: "1rem", paddingTop: ".8rem", borderTop: "1px solid var(--rule)" }}>
+        <h3 style={{ margin: "0 0 .45rem", fontSize: "1.02rem" }}>{src.title} <span style={{ fontWeight: 400, fontSize: ".88rem", color: "var(--ink-2)" }}>({src.kind})</span></h3>
+        <ul className="wlist" style={{ marginTop: ".35rem" }}>{src.rooms.map((rm, idx) => {
+          const t = TYPES[rm.type], count = ER.reviewItems({ rooms: [rm] }).length;
+          return <li key={idx} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: ".45rem .85rem", padding: ".55rem 0" }}>
+            <div><b>{rm.title || "Untitled"}</b> <span className="kind">({t ? t.name : rm.type}{count ? ` · ${count} ${count === 1 ? "item" : "items"}` : ""})</span></div>
+            <button type="button" className="stamp" data-import-room={`${src.key}:${idx}`} onClick={() => copyIn(rm)}><Icon name="copy" />Copy room<span className="sr">{`: ${rm.title || "Untitled"} from ${src.title}`}</span></button>
+          </li>;
+        })}</ul>
+      </section>)}
+    </div>
+  });
+}
 function Cabinet(){
-  const cfg = S.cfg, notes = a11yCheck(cfg).length;
-  const moveUp = r => { [cfg.rooms[r-1], cfg.rooms[r]] = [cfg.rooms[r], cfg.rooms[r-1]]; if (S.sel === r) S.sel = r - 1; else if (S.sel === r - 1) S.sel = r; changed();
+  const cfg = S.cfg, notes = a11yCheck(cfg).length, est = ER.estimateTime(cfg), reviewSt = ER.reviewStatus(cfg);
+  const moveUp = r => { pushUndoPoint(); [cfg.rooms[r-1], cfg.rooms[r]] = [cfg.rooms[r], cfg.rooms[r-1]]; if (S.sel === r) S.sel = r - 1; else if (S.sel === r - 1) S.sel = r; changed({ immediate: true });
     const b = document.querySelector(`#nav [aria-label="Move room ${r} up"]`); (b && !b.disabled ? b : document.querySelectorAll("#nav .item .pull")[r + 1])?.focus(); say(`Room ${r+1} moved up. It is now room ${r}.`); };
   const del = async (room, r) => {
-    if (!(await ask(`Delete room ${r+1}?`, [`“${room.title || "Untitled"}” and everything in it will be removed.`, "This can't be undone."], { ok: "Delete room", danger: true }))) return;
-    cfg.rooms.splice(r, 1); S.sel = "settings"; changed();
+    if (!(await ask(`Delete room ${r+1}?`, [`“${room.title || "Untitled"}” and everything in it will be removed.`, "You can undo this with Undo."], { ok: "Delete room", danger: true }))) return;
+    pushUndoPoint(); cfg.rooms.splice(r, 1); S.sel = "settings"; changed({ immediate: true });
     (S.cabOpen ? document.getElementById("add-room") : document.getElementById("page-title")).focus(); say(`Room ${r+1} deleted.`);
+  };
+  const jumpUnchecked = () => {
+    const loc = nextUncheckedLocation(S.cfg, S.sel);
+    if (!loc) { say("Every item is checked."); return; }
+    const targetRoom = S.cfg.rooms[loc.roomIndex];
+    if (targetRoom) S.tabOf.set(targetRoom, "items");
+    choose(loc.roomIndex);
+    say(`Room ${loc.roomIndex + 1}: ${loc.roomTitle} has ${loc.uncheckedCount} unchecked ${loc.uncheckedCount === 1 ? "item" : "items"}.`);
   };
   return <nav id="nav" aria-label="Cabinet of rooms"><div id="cab" {...(S.cabOpen ? { role: "dialog", "aria-modal": "true", "aria-label": "Cabinet of rooms" } : {})}>
     <button id="cabinet-close" className="cut" onClick={() => closeCabinet(true)}><Icon name="x" />Close the cabinet</button>
     <Drawer k="settings" ic="gear" label="Settings" /><Drawer k="intro" ic="page" label="Story & intro" />
     <h2 className="bay">Rooms</h2>
+    <p className="time-badge" id="adv-time-badge" style={{ whiteSpace: "normal", maxWidth: "100%", margin: ".25rem 0 .2rem" }}><Icon name="clock" /><span style={{ minWidth: 0 }}>{`${est.label} (${est.pacing})`}</span></p>
+    {reviewSt.unverified > 0 ? <button type="button" className="stamp" id="btn-next-unchecked" style={{ whiteSpace: "normal", width: "100%", justifyContent: "center", fontSize: ".88rem", padding: ".26rem .65rem", margin: ".05rem 0 .25rem" }} onClick={jumpUnchecked}><Icon name="right" />Next unchecked room</button> : null}
     {cfg.rooms.map((room, r) => {
       const st = roomStatus(r);
       const mark = st.total ? <span className={"mark" + (st.left ? "" : " ok")} title={`${st.total - st.left} of ${st.total} checked`}>
@@ -171,7 +319,9 @@ function Cabinet(){
       S.addOpen = !S.addOpen; rerender();
       if (S.addOpen) { document.getElementById("add-menu").scrollIntoView({ block: "nearest" }); document.querySelector("#add-menu button").focus(); } else document.getElementById("add-room").focus(); }}><Icon name="plus" />Add a room</button>
     {S.addOpen ? <div className="addmenu" id="add-menu" role="group" aria-label="Kinds of room">{Object.entries(TYPES).map(([k, t]) =>
-      <button key={k} data-type={k} onClick={() => { S.addOpen = false; cfg.rooms.push(t.blank()); changed(); choose(cfg.rooms.length - 1); say(`Room ${cfg.rooms.length} added: ${t.name}.`); }}><Icon name={t.icon} /><b>{t.name}</b><span>{t.desc}</span></button>)}</div> : null}
+      <button key={k} data-type={k} onClick={() => { pushUndoPoint(); S.addOpen = false; cfg.rooms.push(t.blank()); changed({ immediate: true }); choose(cfg.rooms.length - 1); say(`Room ${cfg.rooms.length} added: ${t.name}.`); }}><Icon name={t.icon} /><b>{t.name}</b><span>{t.desc}</span></button>)}
+      <button type="button" id="btn-import-room" onClick={() => { S.addOpen = false; closeCabinet(false); rerender(); importRoomFolder(); }}><Icon name="library" /><b>Copy a room from another escape room…</b><span>Reuse a room from your saved escape rooms or the sample. Every copied item starts unchecked.</span></button>
+      <button type="button" id="btn-study-guide" onClick={() => { S.addOpen = false; closeCabinet(false); rerender(); studyGuideFolder(); }}><Icon name="type" /><b>Build rooms from a study guide…</b><span>Paste lecture notes, glossaries, timelines, or Q&amp;A blocks to draft multiple rooms at once.</span></button></div> : null}
     <h2 className="bay">End</h2><Drawer k="finish" ic="rosette" label="Finish & grading" />
     <Drawer k="a11y" ic="eye" label="Accessibility check" mark={<span className={"mark adv" + (notes ? "" : " ok")} title={notes ? `${notes} ${notes === 1 ? "note" : "notes"} to read` : "Nothing flagged"}>
       {notes ? <><span aria-hidden="true">{String(notes)}</span><span className="sr">{` ${notes} ${notes === 1 ? "note" : "notes"}`}</span></> : <><Icon name="tick" /><span className="sr"> nothing flagged</span></>}</span>} />
@@ -213,6 +363,34 @@ export const pageTitle = () => {
   const page = { title: typeof S.sel === "number" ? S.cfg.rooms[S.sel].title || "Untitled" : TITLES[S.sel] };
   return `${page.title}${typeof S.sel === "number" ? ` (room ${S.sel + 1})` : ""} · ${S.cfg.meta?.title || "Untitled"} · Escape Room Editor`;
 };
+function moveRoom(r, dir){
+  const rooms = S.cfg.rooms, next = r + dir;
+  if (next < 0 || next >= rooms.length) return;
+  pushUndoPoint();
+  [rooms[r], rooms[next]] = [rooms[next], rooms[r]];
+  S.sel = next;
+  changed({ immediate: true });
+  const pref = dir < 0 ? ["room-up", "room-down", "room-dup"] : ["room-down", "room-up", "room-dup"];
+  const target = pref.map(id => document.getElementById(id)).find(el => el && !el.disabled);
+  target?.focus();
+  say(`Moved ${rooms[next].title || "Untitled"} to Room ${next + 1} of ${rooms.length}.`);
+}
+function duplicateRoom(r){
+  const rooms = S.cfg.rooms, orig = rooms[r];
+  if (!orig) return;
+  pushUndoPoint();
+  const copy = clone(orig);
+  copy.title = `${String(orig.title || "Untitled").trim()} (copy)`;
+  for (const listKey of ["cards", "questions", "items", "messages", "profiles"]) {
+    if (Array.isArray(copy[listKey])) copy[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
+  }
+  ER.reviewItems({ rooms: [copy] }).forEach(x => { x.item.verified = false; });
+  rooms.splice(r + 1, 0, copy);
+  S.sel = r + 1;
+  changed({ immediate: true });
+  document.getElementById("page-title")?.focus({ preventScroll: true });
+  say("Duplicated room. Every copied item starts unchecked.");
+}
 function Page(){
   if (typeof S.sel === "number" && !S.cfg.rooms[S.sel]) S.sel = "settings";
   const st = ER.reviewStatus(S.cfg);
@@ -223,7 +401,12 @@ function Page(){
   return <main id="main" tabIndex={-1}><div className="blotter">
     <div className="head">
       <div className="kicker"><Icon name={page.icon} /><span id="page-kicker">{page.kicker}</span>{page.help ? <Tip text={page.help} about={page.title} /> : null}</div>
-      <h2 id="page-title" tabIndex={-1} aria-describedby="page-kicker">{page.title}</h2></div>
+      <h2 id="page-title" tabIndex={-1} aria-describedby="page-kicker">{page.title}</h2>
+      {page.room ? <div className="room-tools" role="group" aria-label="Room actions">
+        <button type="button" className="stamp" id="room-up" disabled={page.r === 0} onClick={() => moveRoom(page.r, -1)}><Icon name="up" />Move room up</button>
+        <button type="button" className="stamp" id="room-down" disabled={page.r === S.cfg.rooms.length - 1} onClick={() => moveRoom(page.r, 1)}><Icon name="down" />Move room down</button>
+        <button type="button" className="stamp" id="room-dup" onClick={() => duplicateRoom(page.r)}><Icon name="copy" />Duplicate room</button>
+      </div> : null}</div>
     <div className="loose"><DraftNote st={st} />{page.room ? <AnswerKey room={page.room} /> : null}
       {page.room ? <button className="plate" id="preview-room" onClick={() => openPreview(page.r + 1)}><Icon name="play" />Preview this room</button> : null}</div>
     {page.tabs.length > 1

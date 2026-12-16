@@ -1,10 +1,11 @@
 /* Advanced mode's pages: one per part of the escape room, each a set of index tabs { id, label, help?, body }. */
 import { useState, Fragment } from "react";
 import { RadioGroup, Radio } from "@ui-sdk/react/radio";
-import { S, ER, changed, rerender, say, grow, nextId } from "./store.js";
+import { S, ER, changed, pushUndoPoint, rerender, say, grow, nextId } from "./store.js";
 import { Icon, Tip, useTipId, Field, Select, Toggle, ListEditor, unverify, objKey } from "./controls.jsx";
 import { ask, toast } from "./layers.jsx";
-import { a11yCheck, a11yGroups, A11Y_BY_HAND } from "./check.js";
+import { a11yCheck, a11yGroups, A11Y_BY_HAND, suggestRoomHints } from "./check.js";
+import { canAutoFix, autoFixA11yNote, CLASSROOM_PRESETS, applyClassroomPreset } from "./classroom.js";
 import { choose } from "./workshop.jsx";
 import { parseCards, parseQuiz, parseMessages, parseOrdering, parseSorting, suggestFriendlyPassword, draftRoomStory } from "./paste.js";
 import { PasteFold, RoomSourceBar, BlueprintBar } from "./automate.jsx";
@@ -40,10 +41,21 @@ function hintsTab(room){
   if (room.hints.length > 2) room.hints.length = 2; while (room.hints.length < 2) room.hints.push("");
   const rules = ER.hintRules(S.cfg);
   const kept = (room.hints || []).some(x => String(x).trim());
+  const suggestHints = async () => {
+    if (kept && !(await ask("Replace current hints?", ["This will replace your current hint text with two gentle, spoiler-free nudges you can edit."], { ok: "Replace hints" }))) return;
+    pushUndoPoint();
+    const [h1, h2] = suggestRoomHints(room);
+    room.hintsEnabled = true;
+    room.hints[0] = h1;
+    room.hints[1] = h2;
+    changed({ immediate: true });
+    say("Suggested two gentle hints. Read and adjust them for your class.");
+  };
   return { id: "hints", label: "Hints",
     help: `Up to two hints. Hint 1 unlocks after ${rules.first} wrong ${rules.first === 1 ? "try" : "tries"} in this room, and hint 2 after ${Math.max(rules.first, rules.second)} (change this in Settings). Write hints that point students toward how to find the answer, not the answer itself.`,
     body: <>
-      <Toggle id="hints-toggle" label="Hints in this room" on={room.hintsEnabled} onChange={on => { room.hintsEnabled = on; changed(); say(on ? "Hints are on in this room." : "Hints are off in this room."); }} />
+      <Toggle id="hints-toggle" label="Hints in this room" on={room.hintsEnabled} onChange={on => { room.hintsEnabled = on; changed({ immediate: true }); say(on ? "Hints are on in this room." : "Hints are off in this room."); }} />
+      <div className="inline-act"><button type="button" className="stamp" id="suggest-hints" onClick={suggestHints}><Icon name="spark" />Suggest gentle hints</button></div>
       {room.hintsEnabled ? <>
         <Field label="Hint 1: a gentle nudge" obj={room.hints} k={0} type="textarea" rows={2} hint={`Unlocks after ${rules.first} wrong ${rules.first === 1 ? "try" : "tries"}. Point toward how to think, not the answer.`} placeholder="e.g. Look for one key idea in each description…" />
         <Field label="Hint 2: a stronger nudge" obj={room.hints} k={1} type="textarea" rows={2} hint={`Unlocks after ${Math.max(rules.first, rules.second)} wrong tries.`} placeholder="e.g. Start with the ones you're surest about…" />
@@ -312,12 +324,31 @@ function reflectionTabs(room){
 /* ===================== Pages ===================== */
 function pageSettings(){
   const cfg = S.cfg; cfg.meta = cfg.meta || {}; cfg.hintRules = cfg.hintRules || { first: 1, second: 3 };
+  const curPreset = cfg.classroomPreset || (cfg.scoring?.mode === "deductions" ? "review" : cfg.defaults?.clockHidden ? "supportive" : "standard");
+  const pickPreset = p => {
+    pushUndoPoint();
+    const res = applyClassroomPreset(cfg, p.id, { suggestHints: suggestRoomHints });
+    if (!res.changed) return;
+    changed({ immediate: true });
+    say(res.summary);
+  };
   return { key: "settings", icon: "gear", kicker: "Workshop ledger", title: "Settings", help: "Make one escape room per chapter or unit, and save each as its own file.", tabs: [
     { id: "about", label: "Particulars", body: <>
       <Field label="Escape room title" obj={cfg.meta} k="title" hint="Shown on the opening screen, the certificate, and downloaded file names." />
       <div className="row"><Field label="Course" obj={cfg.meta} k="course" placeholder="e.g. EDU 216" hint="Optional course number printed on the certificate." />
         <Field label="Completion code prefix" obj={cfg.meta} k="codePrefix" hint="Short letters or numbers placed at the start of each student's code." help="Letters or numbers. Starts each student's completion code." /></div>
-      <Field label="Learning outcome shown to students" obj={cfg.meta} k="learningOutcome" type="textarea" rows={2} hint="Optional — shown on the opening screen so students see what the activity covers." /></> },
+      <Field label="Learning outcome shown to students" obj={cfg.meta} k="learningOutcome" type="textarea" rows={2} hint="Optional — shown on the opening screen so students see what the activity covers." />
+      <h3>Classroom presets</h3>
+      <p className="typed">One-click defaults for grading, hints, and the timer. Existing teacher-written hints and checked seals are never overwritten.</p>
+      <div className="preset-grid" role="group" aria-label="Classroom presets">
+        {CLASSROOM_PRESETS.map(p => {
+          const on = curPreset === p.id;
+          return <button key={p.id} type="button" id={"preset-" + p.id} className={"preset-card" + (on ? " on" : "")} aria-pressed={on ? "true" : "false"} onClick={() => pickPreset(p)}>
+            <b>{p.name}{on ? " (Active)" : ""}</b>
+            <span>{p.summary}</span>
+          </button>;
+        })}
+      </div></> },
     { id: "hintrules", label: "Hint rules", help: "Hints are off unless you turn them on in a room. When they're on, students must try first: a hint stays locked until they've made this many wrong tries in that room, counted from entering the room.",
       body: <div className="row">
         <Field label="Hint 1 unlocks after … wrong tries" obj={cfg.hintRules} k="first" type="number" min={0} max={20} />
@@ -358,14 +389,43 @@ function pageRoom(r){
 function a11yGo(n){ const key = typeof n.page === "number" ? S.cfg.rooms[n.page] : n.page; if (key != null && n.tab) S.tabOf.set(key, n.tab); choose(n.page); }
 function pageA11y(){
   const notes = a11yCheck(S.cfg), groups = a11yGroups(notes);
+  const fixable = notes.filter(canAutoFix);
+  const fixOne = note => {
+    pushUndoPoint();
+    const res = autoFixA11yNote(S.cfg, note);
+    if (!res.changed) { say(res.summary); return; }
+    changed({ immediate: true });
+    say(res.summary);
+  };
+  const fixAll = () => {
+    pushUndoPoint();
+    let fixed = 0;
+    for (let pass = 0; pass < 3; pass++) {
+      const batch = a11yCheck(S.cfg).filter(canAutoFix);
+      if (!batch.length) break;
+      let any = false;
+      for (const n of batch) {
+        const res = autoFixA11yNote(S.cfg, n);
+        if (res.changed) { fixed++; any = true; }
+      }
+      if (!any) break;
+    }
+    if (!fixed) { say("No safe wording notes needed changing."); return; }
+    changed({ immediate: true });
+    say(`Fixed ${fixed} ${fixed === 1 ? "note" : "notes"}. Review the updated text and re-check any edited items.`);
+  };
   return { key: "a11y", icon: "eye", kicker: "Before you publish", title: "Accessibility check",
     help: "This reads what you wrote and points out things that often shut students out: directions that depend on colour or position, very long locks, missing instructions, heavy reading. It can't judge everything, and it never blocks you.",
     tabs: [ { id: "notes", label: "Notes", body: <>
         <p className="typed" id="a11y-summary">{notes.length
           ? `${notes.length} ${notes.length === 1 ? "note" : "notes"} on what you have written. These are advice, not errors: nothing here stops you previewing or exporting.`
           : "Nothing flagged in what you have written. This check only looks for common problems, so the By hand tab is still worth a read."}</p>
+        {fixable.length >= 2 ? <div className="inline-act"><button type="button" className="stamp" id="a11y-fix-all" onClick={fixAll}><Icon name="spark" />{`Fix all ${fixable.length} safe wording notes`}</button></div> : null}
         {[...groups].map(([title, items]) => <Fragment key={title}><h3>{title}</h3><ul className="notes">{items.map((n, i) => <li key={i} data-rule={n.rule}>
-          <button className="inkline where" onClick={() => a11yGo(n)}><Icon name="right" />{n.where.replace(/^Room \d+ · /, "")}</button>
+          <div className="inline-act" style={{ margin: 0 }}>
+            <button type="button" className="inkline where" onClick={() => a11yGo(n)}><Icon name="right" />{n.where.replace(/^Room \d+ · /, "")}</button>
+            {canAutoFix(n) ? <button type="button" className="inkline a11y-fix" onClick={() => fixOne(n)}><Icon name="spark" />{n.rule === "look-alike" ? "Fix characters" : "Fix wording"}<span className="sr">{` (${n.where})`}</span></button> : null}
+          </div>
           <p>{n.quote ? <span className="quote">{`“${n.quote}” `}</span> : null}{n.text}</p></li>)}</ul></Fragment>)}
       </> },
       { id: "byhand", label: "By hand", help: "Things no automatic check can see.", body: <><p className="typed">Worth a look before you share the game:</p><ul className="plain">{A11Y_BY_HAND.map((x, i) => <li key={i}>{x}</li>)}</ul></> } ] };

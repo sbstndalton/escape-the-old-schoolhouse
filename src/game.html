@@ -348,9 +348,30 @@ h2.bplate .rn{display:inline-block;margin-right:.32em;padding:0 .42em;border-rad
 .clues{list-style:none;margin:0;padding:.4rem .2rem .3rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13.2rem,100%),1fr));gap:1.05rem .88rem;flex:0 0 auto;align-content:start}
 .clues>li{min-width:0;max-width:none;display:flex}
 .icard{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere;padding:.52rem .75rem .6rem;text-align:left;min-height:6.6rem;transition:transform .2s var(--ease-out),box-shadow .2s var(--ease-out)}
-.icard .listen{margin-top:auto;padding-top:.28rem;align-self:flex-end}
+.icard-foot{margin-top:auto;padding-top:.34rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.38rem}
 .icard .no{display:block;font:700 1rem/1.28 var(--f-d);letter-spacing:.01em;color:var(--redink);margin-bottom:.32rem}
 .icard .p{font-size:1rem;line-height:1.5;color:var(--ink)}
+.clue-done{position:relative;z-index:3;display:inline-flex;align-items:center;gap:.36rem;width:max-content;max-width:100%;min-width:2.75rem;min-height:2.75rem;padding:.3rem .72rem .28rem .56rem;
+  font:700 .9rem/1.2 var(--f-r);letter-spacing:.02em;text-align:left;color:var(--ink);background:#fffaf0;border:2px solid var(--line);border-radius:2rem;box-shadow:.1rem .12rem 0 var(--line);cursor:pointer;
+  transition:background .15s var(--ease-out),color .15s var(--ease-out),transform .15s var(--ease-out)}
+.clue-done:active{transform:translate(.08rem,.1rem);box-shadow:none}
+.clue-done svg{flex:none;width:1rem;height:1rem}
+.clue-done .cd-chk{display:none}
+.clue-done[aria-pressed=true] .cd-box{display:none}
+.clue-done[aria-pressed=true] .cd-chk{display:block}
+.clue-done[aria-pressed=true]{color:#fff;background:var(--tealink);border-color:var(--line)}
+.icard[data-done=true]{box-shadow:inset 0 0 0 2px var(--line),inset .32rem 0 0 var(--tealink),var(--pop)}
+.icard[data-done=true] .p{text-decoration:line-through;text-decoration-color:rgba(20,77,70,.55);text-decoration-thickness:1.5px}
+/* ---------- Per-item check badges (quiz, cipher, ordering, sorting) ---------- */
+.chk-tag{display:inline-flex;align-items:center;gap:.32rem;width:max-content;max-width:100%;margin:.45rem 0 0;padding:.18rem .56rem;border-radius:.28rem;
+  font:700 .88rem/1.25 var(--f-r);letter-spacing:.01em;overflow-wrap:anywhere}
+.chk-tag svg{flex:none;width:.95rem;height:.95rem}
+.chk-tag[data-state=ok]{color:#0b4a36;background:#e4f5ee;border:1.5px solid #0b4a36}
+.chk-tag[data-state=no]{color:#7a140c;background:#fdeee9;border:1.5px solid #7a140c}
+.slip .chk-tag{clear:both}
+#order li .chk-tag,.ev .chk-tag{margin:0}
+.slip[data-check=ok],#order li[data-check=ok],.ev[data-check=ok]{box-shadow:inset 0 0 0 2px var(--line),inset .32rem 0 0 var(--tealink),var(--pop)}
+.slip[data-check=no],#order li[data-check=no],.ev[data-check=no]{box-shadow:inset 0 0 0 2px var(--line),inset .32rem 0 0 var(--redink),var(--pop)}
 /* ---------- The combination padlock: a fat painted padlock with a chunky shackle ---------- */
 .lock{position:relative}
 .dlock,.klock{display:flex;flex-direction:column;align-items:center}
@@ -599,7 +620,7 @@ fieldset{margin:0;border:0;min-width:0}
   box-shadow:inset 0 0 0 2.5px var(--line),inset 0 -.3rem 0 rgba(150,90,0,.25),var(--pop);
   transition:transform .15s var(--ease-out),box-shadow .15s var(--ease-out)}
 .pushplate:not(:disabled):active{transform:translate(.22rem,.26rem);box-shadow:inset 0 0 0 2.5px var(--line),inset 0 -.3rem 0 rgba(150,90,0,.25),0 0 0 var(--line)}
-.pushplate.small{padding:.52rem 1rem .46rem;font-size:.98rem}
+.pushplate.small{padding:.52rem 1rem .46rem;font-size:.98rem;max-width:100%;text-align:center}
 .onward{align-self:center;max-width:100%;min-height:3rem;padding:.7rem 1.4rem;font-size:1.12rem;text-align:center}
 .onward svg{width:1.15rem;height:1.15rem;flex:none}
 #mf .onward{display:flex;margin:.2rem auto 0}
@@ -664,6 +685,16 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 .rules{position:relative;flex:0 1 17rem;min-width:0;padding:.85rem .95rem;text-align:left;transform:none;font:400 .98rem/1.5 var(--f-r);transition:transform .2s var(--ease-out)}
 .rules .rb{display:block;font:700 1rem/1.2 var(--f-d);letter-spacing:.01em;color:var(--redink);margin-bottom:.36rem}
 .rules span{display:block}
+/* ---------- Saved progress bookmark bar (title screen, only when saved progress exists) ---------- */
+#resume-bar{grid-column:1/-1;align-self:start;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem 1.1rem;
+  margin-top:1.85rem;padding:.72rem 1rem .72rem 1.25rem;text-align:left;min-width:0;
+  background:linear-gradient(90deg,var(--redink) 0 .38rem,var(--line) .38rem calc(.38rem + 2px),transparent calc(.38rem + 2px)),var(--pgrain),var(--cream)}
+#resume-bar .rb-info{display:flex;align-items:center;gap:.55rem;min-width:0;flex:1 1 13rem}
+#resume-bar .rb-ico{flex:none;width:1.25rem;height:1.25rem;color:var(--redink)}
+#resume-bar .rb-txt{margin:0;font:400 1rem/1.45 var(--f-r);color:var(--ink);overflow-wrap:anywhere}
+#resume-bar .rb-txt strong{font-weight:700;color:var(--redink)}
+#resume-bar .rb-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
+#resume-bar .pushplate{max-width:100%;text-align:center}
 
 /* ---------- The end: the doors open on a striped sunset, a certificate with a ribbon seal, stamps in a passport ---------- */
 [data-screen=end] #stage{grid-template-columns:minmax(12rem,29%) minmax(0,1fr);grid-template-areas:". head" "door obj";gap:.9rem 2.8rem;padding-top:.75rem}
@@ -700,6 +731,17 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 .cert .small{font:700 .95rem/1.3 var(--f-d);letter-spacing:.01em;color:var(--ink-soft)}
 .cert .code{display:inline-block;margin:.25rem 0 .75rem;max-width:100%;overflow-wrap:anywhere;font:700 1.15rem/1.2 var(--f-r);letter-spacing:.12em;color:var(--ink)}
 .cert .code.pass{padding:.48rem .95rem;border-radius:.5rem;font-size:1.55rem;letter-spacing:.16em;background:var(--mustard);border:0;box-shadow:inset 0 0 0 2.5px var(--line),var(--pop-s)}
+.pw-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem;margin:.25rem 0 .75rem}
+.pw-row .code.pass{margin:0}
+#copy-pw{display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-width:2.75rem;min-height:2.75rem;max-width:100%;padding:.42rem .85rem;border-radius:.45rem;
+  font:700 .94rem/1.2 var(--f-r);color:var(--ink);background:#fffaf0;border:2px solid var(--line);box-shadow:.12rem .14rem 0 var(--line);text-align:center;
+  transition:background .15s var(--ease-out),transform .15s var(--ease-out)}
+#copy-pw svg{flex:none;width:1.05rem;height:1.05rem}
+#copy-pw:active{transform:translate(.08rem,.1rem);box-shadow:none}
+#copy-pw-st{font:700 .92rem/1.3 var(--f-r);color:var(--tealink)}
+#copy-pw-st:empty{display:none}
+#journey-line{margin:0;padding:.62rem .95rem;text-align:left;font:400 1rem/1.5 var(--f-r);color:var(--ink);overflow-wrap:anywhere}
+#journey-line strong{font:700 1rem/1.3 var(--f-d);color:var(--redink);margin-right:.25rem}
 .seal{position:absolute;right:1.45rem;bottom:1.45rem;isolation:isolate;width:5.5rem;height:5.5rem;display:grid;place-items:center;text-align:center;color:var(--cream);
   font:700 .95rem/1.05 var(--f-d);letter-spacing:.01em;transform:rotate(-9deg);border-radius:50%;
   background:radial-gradient(circle,transparent 58%,rgba(255,244,220,.65) 58% 61%,transparent 61%),repeating-conic-gradient(from 0deg,var(--apple-lo) 0 10deg,#b42c20 10deg 20deg);
@@ -753,15 +795,16 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 /* Wide desktop: open the Notebook as a real two-page composition-book spread so settings + How to play fit with zero scrolling */
 @media (min-width:58em){
   html:not([data-readable=on]) .book{width:min(56rem,95vw);padding-top:.85rem}
-  html:not([data-readable=on]) .page{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);grid-template-rows:auto auto 1fr;column-gap:2.5rem;align-content:start;padding:1rem 1.35rem 1rem 1.55rem;
+  html:not([data-readable=on]) .page{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);grid-template-rows:auto auto auto 1fr;column-gap:2.5rem;align-content:start;padding:1rem 1.35rem 1rem 1.55rem;
     background:linear-gradient(90deg,transparent calc(52.5% - 1.1rem),rgba(22,27,38,.09) calc(52.5% - .25rem),rgba(22,27,38,.22) 52.5%,rgba(22,27,38,.07) calc(52.5% + .35rem),transparent calc(52.5% + 1.1rem)),
       linear-gradient(90deg,transparent 1.05rem,rgba(214,60,46,.52) 1.05rem 1.15rem,transparent 1.15rem),
       repeating-linear-gradient(180deg,transparent 0 1.85rem,rgba(36,64,138,.16) 1.85rem 1.93rem),var(--pgrain),var(--cream)}
   html:not([data-readable=on]) .page h2{grid-column:1;grid-row:1;font-size:1.5rem;margin-bottom:.15rem}
   html:not([data-readable=on]) .page .stat{grid-column:1;grid-row:2;font-size:.92rem;margin-bottom:.42rem}
-  html:not([data-readable=on]) .page > ul:not(.tips){grid-column:1;grid-row:3}
+  html:not([data-readable=on]) .page > ul:not(.tips){grid-column:1;grid-row:3 / 5}
   html:not([data-readable=on]) .page .howh{grid-column:2;grid-row:1;margin:.2rem 0 .25rem;align-self:end}
   html:not([data-readable=on]) .page ul.tips{grid-column:2;grid-row:2 / 4;font-size:.92rem;line-height:1.42}
+  html:not([data-readable=on]) .page #scratch-box{grid-column:2;grid-row:4;align-self:start;margin-top:.45rem}
   html:not([data-readable=on]) .page ul.tips li{margin-bottom:.32rem}
   html:not([data-readable=on]) .page li button{min-height:2.75rem;padding:.34rem .35rem;font-size:.98rem}
   html:not([data-readable=on]) .page li:has(#restart){margin-top:.32rem;padding-top:.22rem}
@@ -770,6 +813,7 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
   html:not([data-readable=on])[data-contrast=more] .page .howh{border-bottom:2px solid #000;padding-bottom:.25rem}
   html:not([data-readable=on])[data-contrast=more] .page li button{margin:.16rem 0;padding:.3rem .42rem}
   html:not([data-readable=on])[data-contrast=more] .page ul.tips{border-left:2px solid #000;padding-left:1.65rem}
+  html:not([data-readable=on])[data-contrast=more] .page #scratch-box{border-left:2px solid #000;padding-left:1rem}
 }
 .page::after{content:"";position:absolute;top:0;right:1.4rem;width:1rem;height:2.3rem;pointer-events:none;
   background:var(--apple);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
@@ -787,6 +831,16 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 .page .howh{margin:1.15rem 0 .45rem;font:700 1.15rem/1.25 var(--f-d);letter-spacing:.01em;color:var(--redink)}
 .page ul.tips{list-style:disc;margin:0;padding-left:1.25rem;font-size:.98rem;line-height:1.5;color:var(--ink)}
 .page ul.tips li{border:0;background:none;margin-bottom:.38rem}
+#scratch-box{margin-top:.75rem;min-width:0}
+#scratch-box > summary{display:flex;align-items:center;gap:.45rem;min-height:2.75rem;padding:.42rem .72rem;border-radius:.35rem;cursor:pointer;list-style:none;
+  font:700 .96rem/1.25 var(--f-d);letter-spacing:.01em;color:var(--ink);background:#fffaf0;border:2px solid var(--line);box-shadow:.1rem .12rem 0 var(--line)}
+#scratch-box > summary::-webkit-details-marker{display:none}
+#scratch-box > summary::before{content:"";flex:none;width:.52rem;height:.52rem;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s var(--ease-out)}
+#scratch-box[open] > summary::before{transform:rotate(45deg)}
+#scratch-box .scratch-body{margin-top:.48rem;display:flex;flex-direction:column;gap:.32rem}
+#scratch-box label{font:700 .92rem/1.35 var(--f-r);color:var(--ink)}
+#scratchpad{display:block;width:100%;min-height:5rem;padding:.48rem .6rem;font:400 .98rem/1.5 var(--f-r);color:var(--ink);background:#fffaf0;border:2px solid var(--line);border-radius:.35rem;resize:vertical}
+#scratchpad::placeholder{color:#524b41;opacity:1}
 .page li:has(#restart){margin-top:.5rem;padding-top:.32rem;border-top:2px solid rgba(126,40,43,.38);background:none}
 #restart{color:var(--redink);font-weight:700}
 #restart svg{color:var(--redink)}
@@ -821,8 +875,8 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 .story .go::after,.icard .no::after,.hint .hb::after,.rules .rb::after,.result .h::after,.ev .pick::after{content:"";position:absolute;inset:0}
 .grab{position:relative;display:block}
 @supports selector(:has(a)){
-  :is(.story,.icard,.hint,.rules,.result,.grab):has(> button:not(.listen):is(:focus-visible,.kf:focus)){outline:3px solid var(--fo);outline-offset:3px;box-shadow:0 0 0 3px var(--fi)}
-  :is(.story,.icard,.hint,.rules,.result,.grab) > button:not(.listen):is(:focus-visible,.kf:focus){outline:none!important;box-shadow:none!important}
+  :is(.story,.icard,.hint,.rules,.result,.grab):has(> button:not(.listen):not(.clue-done):is(:focus-visible,.kf:focus)){outline:3px solid var(--fo);outline-offset:3px;box-shadow:0 0 0 3px var(--fi)}
+  :is(.story,.icard,.hint,.rules,.result,.grab) > button:not(.listen):not(.clue-done):is(:focus-visible,.kf:focus){outline:none!important;box-shadow:none!important}
 }
 
 /* ---------- Read aloud ("Listen" buttons) ---------- */
@@ -837,6 +891,7 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 .listen[data-reading]{color:#fff;background:var(--redink);border-color:var(--line)}
 .listen.dark{color:var(--parch);background:#10162b;border-color:var(--parch);box-shadow:.1rem .12rem 0 rgba(0,0,0,.6)}
 .listen.dark[data-reading]{color:var(--ink);background:var(--mustard-hi);border-color:var(--line)}
+.icard-foot .listen{margin:0}
 .slip .listen{clear:both}
 .qcard .listen{margin:.55rem 0 0 0}
 .mech > .listen{margin:-.25rem auto 0}
@@ -874,6 +929,8 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
   .page li button:hover:not(:disabled){background:rgba(42,157,146,.12);padding-left:.65rem}
   .listen:not([data-reading]):hover{background:#ffe9e2}
   .listen.dark:not([data-reading]):hover{background:#1c2546}
+  .clue-done:not([aria-pressed=true]):hover{background:#f1ece0}
+  #copy-pw:hover{background:var(--mustard-hi)}
 }
 
 /* ---------- Ambient schoolhouse life (only when motion is on): the lantern sways, dust drifts, Crumb peeks ---------- */
@@ -927,6 +984,7 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 [data-shape=tall] #begin{grid-area:auto;align-self:auto;justify-self:stretch;left:0;width:auto;height:auto;min-height:3.4rem;flex-direction:row;gap:.75rem;padding:.85rem 1rem;margin:.2rem 0 0}
 [data-shape=tall] #begin::before,[data-shape=tall] #begin::after{display:none}
 [data-shape=tall] #begin small{margin:0}
+[data-shape=tall] #resume-bar{margin-top:.35rem;padding:.68rem .85rem .68rem 1.15rem}
 [data-shape=tall] .endrow{flex-direction:column;gap:1rem}
 [data-shape=tall] .certcol{flex:none;width:100%;max-width:none}
 [data-shape=tall] .cert{flex:none;width:100%;max-width:none;padding:1.25rem 1.25rem 1.5rem}
@@ -979,8 +1037,23 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 .minute label{display:block;font:400 .98rem/1.45 var(--f-r);margin-bottom:.4rem}
 .minute textarea{display:block;width:100%;min-height:5.5rem;padding:.5rem .6rem;font:400 1rem/1.5 var(--f-r);color:var(--ink);background:#fffaf0;border:2px solid var(--line);border-radius:.35rem;resize:none}
 .minute .sub{margin:.4rem 0 0;font-size:.9rem;line-height:1.4}
+#study-review{width:100%;margin:0;text-align:left;min-width:0}
+#study-review > summary{display:flex;align-items:center;gap:.55rem;min-height:2.75rem;padding:.65rem .95rem;cursor:pointer;list-style:none;
+  font:700 1.06rem/1.3 var(--f-d);letter-spacing:.01em;color:var(--redink)}
+#study-review > summary::-webkit-details-marker{display:none}
+#study-review > summary::before{content:"";flex:none;width:.55rem;height:.55rem;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s var(--ease-out)}
+#study-review[open] > summary{border-bottom:2px solid rgba(22,27,38,.25)}
+#study-review[open] > summary::before{transform:rotate(45deg)}
+#study-review .study-body{padding:.7rem 1rem .95rem}
+#study-review .listen{margin:0 0 .7rem}
+.sr-room + .sr-room{margin-top:.85rem;padding-top:calc(.75rem + 6px);background:var(--dbl-t)}
+.sr-rh{margin:0 0 .35rem;font:700 1.05rem/1.3 var(--f-d);letter-spacing:.01em;color:var(--redink)}
+.sr-room ul{list-style:none;margin:0;padding:0;display:grid;gap:.38rem}
+.sr-room li{margin:0;padding-left:1.15rem;position:relative;min-width:0;overflow-wrap:anywhere;font:400 .98rem/1.5 var(--f-r);color:var(--ink)}
+.sr-room li::before{content:"";position:absolute;left:0;top:.48em;width:.5rem;height:.5rem;border-radius:50%;background:var(--teal);box-shadow:0 0 0 1.5px var(--line)}
+.sr-room .why,.sr-room .sr-refl{margin:.45rem 0 0;font:400 .98rem/1.5 var(--f-r);color:var(--ink);overflow-wrap:anywhere}
 .mp-print{display:none}
-@media print{.mp-print:not(:empty){display:block;margin:1rem 0 0;font:400 11pt/1.45 var(--f-r)}.passport{box-shadow:none;background:#fff;transform:none}}
+@media print{.mp-print:not(:empty){display:block;margin:1rem 0 0;font:400 11pt/1.45 var(--f-r)}.passport{box-shadow:none;background:#fff;transform:none}#journey-line{box-shadow:none;background:#fff;border:1px solid #1b130a;margin-top:.8rem}#study-review{display:block;box-shadow:none;background:#fff;border:1px solid #1b130a;margin-top:1rem}#study-review > summary{color:#000;border-bottom:1px solid #1b130a}#study-review .listen{display:none!important}}
 @media (prefers-reduced-motion: no-preference){[data-motion=on] .quip .crumb.nod{transform-origin:50% 90%}}
 /*__SCENE_GAME__*/
 /* ---------- High contrast: Apple Increase Contrast × Collegiate Archival Edition ----------
@@ -1168,6 +1241,25 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 [data-contrast=more] .listen[data-reading]{color:#fff;background:#000;border-color:#000}
 [data-contrast=more] .listen.dark{color:#fff;background:#091526;border:2px solid var(--mustard)}
 [data-contrast=more] .listen.dark[data-reading]{color:#000;background:var(--mustard);border-color:#000}
+[data-contrast=more] #resume-bar{background:#fffdf6;color:#000;border:2px solid #000;border-left:5px solid #7a0f08;box-shadow:var(--pop-s)}
+[data-contrast=more] #resume-bar .rb-ico,[data-contrast=more] #resume-bar .rb-txt strong{color:#7a0f08}
+[data-contrast=more] .clue-done{color:#000;background:#fffdf6;border:2px solid #000;box-shadow:none}
+[data-contrast=more] .clue-done[aria-pressed=true]{color:#fff;background:#000;border-color:#000}
+[data-contrast=more] .icard[data-done=true]{border-left:5px solid #093c35}
+[data-contrast=more] .chk-tag[data-state=ok]{color:#000;background:#e6f6ef;border:2px solid #000}
+[data-contrast=more] .chk-tag[data-state=no]{color:#7a0f08;background:#fffdf6;border:2px solid #7a0f08}
+[data-contrast=more] :is(.slip,#order li,.ev)[data-check=ok]{border-left:5px solid #093c35}
+[data-contrast=more] :is(.slip,#order li,.ev)[data-check=no]{border-left:5px solid #7a0f08}
+[data-contrast=more] #scratch-box > summary,[data-contrast=more] #scratchpad{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:none}
+[data-contrast=more] #scratchpad::placeholder{color:#2b2b2b;opacity:1}
+[data-contrast=more] #study-review{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:var(--pop-s)}
+[data-contrast=more] #study-review > summary,[data-contrast=more] .sr-rh{color:#7a0f08}
+[data-contrast=more] #study-review[open] > summary{border-bottom:2px solid #000}
+[data-contrast=more] .sr-room + .sr-room{background:none;border-top:2px solid #000;padding-top:.75rem}
+[data-contrast=more] .sr-room li::before{border-radius:0;background:#000;box-shadow:none}
+[data-contrast=more] #copy-pw{color:#000;background:#fffdf6;border:2px solid #000;box-shadow:var(--pop-s)}
+[data-contrast=more] #copy-pw-st{color:#093c35}
+[data-contrast=more] #journey-line strong{color:#7a0f08}
 [data-contrast=more] .cw .rim,[data-contrast=more] .cw .hub{fill:var(--mustard);stroke:#000}
 [data-contrast=more] .cw .disc{fill:#fffdf6;stroke:#000}
 [data-contrast=more] .cw .lo,[data-contrast=more] .cw .pin,[data-contrast=more] .cw .mark{fill:#000}
@@ -1199,8 +1291,17 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
   [aria-disabled=true],.stud:disabled{color:GrayText;border-color:GrayText;opacity:1}
   .lock.unlocked .lbody,.lock.unlocked .esc{border:3px double Highlight}
   .seal{border:2px solid CanvasText}
-  .listen,.listen.dark,.ex-act{color:ButtonText;background:ButtonFace;border:1px solid ButtonText}
-  .listen[data-reading],.listen.dark[data-reading],.ex-act.primary,.ex-act[aria-pressed=true]{color:HighlightText;background:Highlight;border:2px solid ButtonText}
+  .listen,.listen.dark,.ex-act,.clue-done{color:ButtonText;background:ButtonFace;border:1px solid ButtonText}
+  .listen[data-reading],.listen.dark[data-reading],.ex-act.primary,.ex-act[aria-pressed=true],.clue-done[aria-pressed=true]{color:HighlightText;background:Highlight;border:2px solid ButtonText}
+  #resume-bar{background:Canvas;color:CanvasText;border:2px solid CanvasText}
+  .chk-tag{color:CanvasText;background:Canvas;border:1px solid CanvasText}
+  .chk-tag[data-state=ok]{border:2px solid Highlight}
+  #scratch-box > summary,#study-review > summary{color:ButtonText;background:ButtonFace;border:1px solid ButtonText}
+  #scratchpad{color:FieldText;background:Field;border:1px solid CanvasText}
+  #study-review{background:Canvas;color:CanvasText;border:1px solid CanvasText}
+  .sr-room + .sr-room{background:none;border-top:1px solid CanvasText;padding-top:.75rem}
+  #copy-pw{color:ButtonText;background:ButtonFace;border:1px solid ButtonText}
+  #copy-pw-st,#journey-line{color:CanvasText}
   ::highlight(er-read){color:HighlightText;background-color:Highlight}
   svg{forced-color-adjust:auto}
   #watch svg,.key svg,.shackle svg,.sitter svg{forced-color-adjust:none}
@@ -1215,7 +1316,7 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 /* ---------- Focus: one high-contrast two-tone ring for everything ---------- */
 :focus-visible,.kf:focus{outline:3px solid var(--fo)!important;outline-offset:3px!important;box-shadow:0 0 0 3px var(--fi)!important}
 #stage:focus,.lever input:focus{outline:none!important;box-shadow:none!important}
-.page li button:focus-visible,.page li button.kf:focus,.x:focus-visible,.x.kf:focus{outline-offset:-3px!important;box-shadow:inset 0 0 0 6px var(--fi)!important}
+.page li button:focus-visible,.page li button.kf:focus,#scratch-box > summary:focus-visible,#scratch-box > summary.kf:focus,.x:focus-visible,.x.kf:focus{outline-offset:-3px!important;box-shadow:inset 0 0 0 6px var(--fi)!important}
 #examine .sheet:focus-visible,#examine .sheet.kf:focus{outline-offset:-6px!important;box-shadow:inset 0 0 0 9px var(--fi),1.2rem 2.8rem 3.8rem rgba(0,0,0,.78)!important}
 @media (forced-colors: active){:focus-visible,.kf:focus{outline-color:Highlight!important}}
 
@@ -1230,7 +1331,7 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
   #scene,#view{position:static;display:block;width:auto;transform:none;background:#fff;overflow:visible}
-  #bg,#hud,#light,#grainfx,#doorfx,#veilfx,#examine,#pause,#teacher-key,#more,.dawn,.noprint,.pin,#confetti{display:none!important}
+  #bg,#hud,#light,#grainfx,#doorfx,#veilfx,#examine,#pause,#teacher-key,#more,.dawn,.noprint,.pin,#confetti,#resume-bar{display:none!important}
   #stage{position:static;display:block;padding:0;overflow:visible}
   .head{display:none}
   .endrow{display:block}
@@ -1301,6 +1402,7 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
     <h3 class="howh">How to play</h3>
     <ul class="tips">
       <li>There is no time limit. The clock only shows how long you have played, and it stops while this notebook is open.</li>
+      <li>Press <strong>?</strong> for notebook (or <strong>Esc</strong>) whenever you are not typing in a box.</li>
       <li>Papers: select one to read it up close. Esc or the close button puts it back.</li>
       <li>Combination locks: take the clues in order; the codes they point to, in that order, open the lock. Set each dial with the arrows above and below it or the arrow keys, or type the whole code in the box labelled “Type the whole code instead”. Then press “Pull the shackle”.</li>
       <li>Other locks: press the button named on the handle’s tag (“Check answers”, “Check order” or “Submit”).</li>
@@ -1308,6 +1410,13 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
       <li id="read-tip" hidden>Listen buttons read a paper aloud with a voice on this device; nothing is sent anywhere. Press the button again, or Esc, to stop. This is not a screen reader, and it works alongside one.</li>
       <li>Every sound comes with a message on screen, so the game plays the same with sound off.</li>
     </ul>
+    <details id="scratch-box">
+      <summary>Scratchpad: rough notes</summary>
+      <div class="scratch-body">
+        <label for="scratchpad">Your rough notes</label>
+        <textarea id="scratchpad" rows="3" maxlength="2000" autocomplete="off" placeholder="Jot rough notes, clues, or eliminated ideas here…"></textarea>
+      </div>
+    </details>
   </div></div>
 </div>
 <div class="sr" aria-live="polite" id="live"></div>
@@ -1353,7 +1462,7 @@ const HOME = (document.querySelector("meta[name=escape-home]") || {}).content ||
 const { esc, fmt, paras } = ER;
 
 /* ===================== State ===================== */
-const S = { room:0, start:null, end:null, pausedAt:0, pausedMs:0, hints:0, wrong:0, hintsShown:{}, wrongIn:{}, solved:{}, reflection:null, showKey:false };
+const S = { room:0, start:null, end:null, pausedAt:0, pausedMs:0, hints:0, wrong:0, hintsShown:{}, wrongIn:{}, solved:{}, reflection:null, notes:"", showKey:false };
 const PREVIEW = EMBEDDED.__preview === true;   // set only by the editor's preview, never in exported games, and never by a class link
 let tick = null;
 const $ = s => document.querySelector(s);
@@ -1374,7 +1483,90 @@ document.addEventListener("focusin", e => { if (byKeys && e.target.classList) e.
 document.addEventListener("focusout", e => { if (e.target.classList) e.target.classList.remove("kf"); });
 /* A switch is a button with role="switch": its name is the label, its state is aria-checked, and the word on/off is shown beside it. */
 function setSwitch(b, on){ b.setAttribute("aria-checked", on ? "true" : "false"); const st = b.querySelector(".st"); if (st) st.textContent = on ? "on" : "off"; }
-const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }, remove(k){ try { localStorage.removeItem(k); } catch(e){} } };
+
+/* ===================== Student progress auto-save & resume (graceful no-op if storage blocked) ===================== */
+const PROG = (() => {
+  const key = () => {
+    const title = String(CFG.meta?.title || "");
+    const first = String(ROOMS[0]?.title || "");
+    const sig = ER.hash(`${title}|${ROOMS.length}|${first}`).toString(36);
+    return `escape-room-progress-v1:${sig}`;
+  };
+  function load(){
+    if (PREVIEW || ROOMS.length < 2) return null;
+    const raw = store.get(key()); if (!raw) return null;
+    try {
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== "object") return null;
+      const room = Number(d.room);
+      if (!Number.isInteger(room) || room < 2 || room > ROOMS.length) return null;
+      return {
+        room,
+        solved: Math.max(0, Math.min(ROOMS.length, Number(d.solved) || (room - 1))),
+        solvedMap: d.solvedMap && typeof d.solvedMap === "object" ? d.solvedMap : null,
+        wrong: Math.max(0, Number(d.wrong) || 0),
+        totalWrong: Math.max(0, Number(d.totalWrong ?? d.wrong) || 0),
+        wrongIn: d.wrongIn && typeof d.wrongIn === "object" ? d.wrongIn : null,
+        hintsUsed: Math.max(0, Number(d.hintsUsed) || 0),
+        hintsShown: d.hintsShown && typeof d.hintsShown === "object" ? d.hintsShown : null,
+        elapsedSec: Math.max(0, Math.min(86400 * 7, Number(d.elapsedSec) || 0)),
+        name: typeof d.name === "string" ? d.name.slice(0, 80) : "",
+        notes: typeof d.notes === "string" ? d.notes.slice(0, 2000) : "",
+        savedAt: Number(d.savedAt) || 0
+      };
+    } catch(e){ return null; }
+  }
+  function loadNotes(){
+    if (PREVIEW) return "";
+    const raw = store.get(key()); if (!raw) return "";
+    try { const d = JSON.parse(raw); return d && typeof d.notes === "string" ? d.notes.slice(0, 2000) : ""; } catch(e){ return ""; }
+  }
+  function save(targetRoom){
+    if (PREVIEW || ROOMS.length < 2) return;
+    const solvedCount = Object.keys(S.solved).filter(k => S.solved[k]).length;
+    const r = Number.isInteger(targetRoom) ? targetRoom : (solvedRoom === S.room ? Math.min(ROOMS.length, S.room + 1) : S.room);
+    if (r < 2 || r > ROOMS.length || (solvedCount === 0 && S.room < 2)) return;
+    try {
+      store.set(key(), JSON.stringify({
+        room: r,
+        solved: solvedCount,
+        solvedMap: S.solved,
+        wrong: S.wrong,
+        totalWrong: S.wrong,
+        wrongIn: S.wrongIn,
+        hintsUsed: S.hints,
+        hintsShown: S.hintsShown,
+        elapsedSec: elapsed(),
+        name: S.player || "",
+        notes: String(S.notes || "").slice(0, 2000),
+        savedAt: Date.now()
+      }));
+    } catch(e){}
+  }
+  function saveNotes(){
+    if (PREVIEW) return;
+    const text = String(S.notes || "").slice(0, 2000);
+    const solvedCount = Object.keys(S.solved).filter(k => S.solved[k]).length;
+    if (ROOMS.length >= 2 && (solvedCount > 0 || S.room >= 2)) return save();
+    let prev = null;
+    try { const raw = store.get(key()); if (raw) prev = JSON.parse(raw); } catch(e){}
+    if (prev && Number.isInteger(prev.room) && prev.room >= 2 && prev.room <= ROOMS.length) {
+      prev.notes = text; prev.savedAt = Date.now();
+      try { store.set(key(), JSON.stringify(prev)); } catch(e){}
+      return;
+    }
+    if (!text) { store.remove(key()); return; }
+    try { store.set(key(), JSON.stringify({ room: 0, notes: text, savedAt: Date.now() })); } catch(e){}
+  }
+  function clear(){ if (!PREVIEW) store.remove(key()); }
+  return { key, load, loadNotes, save, saveNotes, clear };
+})();
+let resetting = false;
+addEventListener("pagehide", () => {
+  if (!resetting && root.dataset.screen === "room" && (Object.keys(S.solved).some(k => S.solved[k]) || S.room >= 2)) PROG.save();
+});
+addEventListener("beforeprint", () => { const sr = $("#study-review"); if (sr) sr.open = true; });
 
 /* ===================== Motion on/off ===================== */
 /* Animation is decoration here: every state is also shown without it. It is off when the device asks for
@@ -1411,7 +1603,7 @@ const PREF = {
     on: "High contrast is on.", off: "High contrast is off." },
   readable: { key: "escape-room-readable", btn: "#readable-toggle", auto: () => false, set: on => { root.dataset.readable = on ? "on" : "off"; },
     on: "Readable text is on: plain letters, larger, with more space.", off: "Readable text is off." },
-  clock: { key: "escape-room-clock", btn: "#clock-toggle", auto: () => false, set: on => { root.dataset.clock = on ? "off" : "on"; },
+  clock: { key: "escape-room-clock", btn: "#clock-toggle", auto: () => !!(CFG && CFG.defaults && CFG.defaults.clockHidden === true), set: on => { root.dataset.clock = on ? "off" : "on"; const jb = document.getElementById("jl-body"); if (jb) jb.textContent = journeyText(elapsed()); },
     on: "The clock is hidden.", off: "The clock is shown." }
 };
 function prefOn(p){ if (p.val != null) return p.val; const v = store.get(p.key); return v === "on" ? true : v === "off" ? false : p.auto(); }
@@ -1623,7 +1815,7 @@ const READ = (() => {
     const brk = () => { if (T && !T.endsWith("\n")) T += "\n"; };
     const walk = el => { for (const n of el.childNodes) {
       if (n.nodeType === 3) { if (n.nodeValue) { segs.push({ n, at: T.length }); T += n.nodeValue; } continue; }
-      if (n.nodeType !== 1 || n.matches(".listen,.sr,[aria-hidden=true],[hidden],script,style,svg")) continue;
+      if (n.nodeType !== 1 || n.matches(".listen,.clue-done,#copy-pw,#copy-pw-st,.sr,[aria-hidden=true],[hidden],script,style,svg")) continue;
       const d = n.isConnected ? getComputedStyle(n).display : "";
       if (d === "none") continue;
       const b = BLOCK.test(n.tagName) || /^(block|flex|grid|list-item|table)/.test(d);
@@ -1915,6 +2107,7 @@ function openPause(){
   if (!$("#pause").hidden) return; unexamine(); READ.stop();
   if (S.start && !S.end && !S.pausedAt) S.pausedAt = Date.now();
   $("#wrongCount").textContent = S.wrong; drawClock(); resetRestart();
+  const sp = $("#scratchpad"); if (sp && sp.value !== S.notes) sp.value = S.notes;
   $("#pause").hidden = false; modal(true);
   const b = $("#pause .book");
   if (!calm() && b.animate) {
@@ -1935,13 +2128,26 @@ let restartArmed = false;
 function resetRestart(){ restartArmed = false; $("#restart span").textContent = "Start over"; }
 $("#watch").onclick = openPause; $("#resume").onclick = closePause;
 $("#pause").addEventListener("click", e => { if (e.target.id === "pause") closePause(); });
-$("#restart").onclick = () => { if (!restartArmed) { restartArmed = true; const t = "Start over? Press again to wipe this run"; $("#restart span").textContent = t; say(t + "."); return; } location.reload(); };
+$("#pause").addEventListener("focusin", e => { const t = e.target; if (t && t.scrollIntoView) { try { t.scrollIntoView({ block: "nearest" }); } catch(err){} } });
+$("#scratchpad").addEventListener("input", e => { S.notes = String(e.target.value || "").slice(0, 2000); PROG.saveNotes(); });
+$("#restart").onclick = () => { if (!restartArmed) { restartArmed = true; const t = "Start over? Press again to wipe this run"; $("#restart span").textContent = t; say(t + "."); return; } resetting = true; S.notes = ""; $("#scratchpad").value = ""; PROG.clear(); location.reload(); };
 document.addEventListener("keydown", e => {
   if (e.key === "Tab") {           // keep the keyboard inside whichever sheet is open
     const box = !$("#examine").hidden ? $("#examine") : !$("#pause").hidden ? $("#pause") : null; if (!box) return;
-    const f = [...box.querySelectorAll("button:not(:disabled), [tabindex='0']")].filter(el => el.getClientRects().length); if (!f.length) return;   // only what is shown
+    const f = [...box.querySelectorAll("button:not(:disabled), summary, textarea:not(:disabled), input:not(:disabled), [tabindex='0']")].filter(el => {
+      if (!el.getClientRects().length) return false;
+      const dt = el.closest("details:not([open])");
+      if (dt && el !== dt) { const sm = el.closest("summary"); if (!sm || sm.parentElement !== dt) return false; }
+      return true;
+    }); if (!f.length) return;   // only what is shown
     const i = f.indexOf(document.activeElement), j = e.shiftKey ? (i <= 0 ? f.length-1 : i-1) : (i === f.length-1 ? 0 : i+1);
     e.preventDefault(); f[j].focus(); f[j].classList.add("kf"); return;
+  }
+  if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const t = e.target;
+    const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable || (t.closest && t.closest("[contenteditable='true']")));
+    if (!typing && $("#pause").hidden && $("#examine").hidden && !document.getElementById("a11y-ask")) { e.preventDefault(); openPause(); }
+    return;
   }
   if (e.key !== "Escape") return;
   if (unexamine()) return e.preventDefault();
@@ -2077,6 +2283,7 @@ function mountUnlockIsland(){
 }
 function pass(text, right){
   if (solvedRoom === S.room) return; solvedRoom = S.room; S.solved[S.room] = true;
+  PROG.save(Math.min(ROOMS.length, S.room + 1));
   root.dataset.solved = "1";
   const isl = mountUnlockIsland();
   const q = quip("good", S.room - 1), shown = showDebrief();
@@ -2291,12 +2498,13 @@ function enterRoom(n, baseDelay = 120){
   fadeUp(stage.querySelector(".cwheel"), baseDelay + 45, .75, false);
   fadeUp(stage.querySelector(".mirror"), baseDelay + 55, .85, false);
 }
-function go(n, { focus = true } = {}){
+function go(n, { focus = true, announce = "" } = {}){
   const first = !shown; shown = true;
   const show = () => {
     S.room=n; delete root.dataset.solved; EX = []; putDialCode = null; document.getElementById("confetti")?.remove(); unexamine(); READ.stop(); READS = {}; solvedRoom = -1; roomState = null; scene.classList.remove("has-quip");
     ajarFx.forEach(a => { try { a.cancel(); } catch(e){} }); ajarFx = [];
     renderDoors(); (n===0 ? intro : n>ROOMS.length ? finish : () => room(n))();
+    if (n >= 2 && n <= ROOMS.length) PROG.save(n);
     fit();
     /* Every screen has its own page title, and focus goes to the new screen's heading. The heading is read out
        when it takes focus, so the move is announced once, and not again through the live region. */
@@ -2307,7 +2515,8 @@ function go(n, { focus = true } = {}){
     view.scrollTop = 0; hush();
     if (first || !focus) return;
     const h = stage.querySelector("h2"); (h || stage).focus({ preventScroll: true });
-    if (!h) say(n===0 ? game : n>N ? "You escaped! Your certificate is ready." : where);
+    if (announce) say(announce);
+    else if (!h) say(n===0 ? game : n>N ? "You escaped! Your certificate is ready." : where);
   };
   const doors = $("#doorfx"), crest = doors.querySelector(".door-crest");
   fx.forEach(a => { try { a.cancel(); } catch(e){} }); fx = []; doors.style.display = ""; if (crest) crest.innerHTML = "";
@@ -2386,6 +2595,8 @@ function intro(){
     "Take your time: there is no time limit. Select any paper to read it up close. The Notebook button (the pocket watch) opens your notebook, where you can change sound, motion, contrast and text."
   ].filter(Boolean);
   const rulesHtml = `<h2>House rules</h2><ul>${rules.map(x => `<li>${x}</li>`).join("")}</ul>${CFG.meta?.learningOutcome ? `<p class="ref">Learning outcome: ${fmt(CFG.meta.learningOutcome)}</p>` : ""}`;
+  const saved = PROG.load();
+  const initName = SCORM.name() || (saved && saved.name && saved.name !== "Student" ? saved.name : "");
   stage.innerHTML = `
   <div class="doorway" aria-hidden="true"><div class="leafs"><div class="fan">${FANLIGHT}</div><div class="leaf"></div><div class="leaf"></div></div>${SCONCE.replace("<svg", '<svg class="sconce l"')}${SCONCE.replace("<svg", '<svg class="sconce r"')}</div>
   <div class="head">
@@ -2396,16 +2607,62 @@ function intro(){
   </div>
   <div class="obj"><div class="titlerow deskrow">
     <div class="ledger"><label for="pname">Sign the guest ledger <span class="opt">(your name, for the certificate)</span></label>
-      <div class="row"><span aria-hidden="true">Name</span><input id="pname" name="name" type="text" value="${esc(SCORM.name())}" autocomplete="name" maxlength="80"></div>
+      <div class="row"><span aria-hidden="true">Name</span><input id="pname" name="name" type="text" value="${esc(initName)}" autocomplete="name" maxlength="80"></div>
       <p class="old" aria-hidden="true">~~ ~~~~ ~~~~~~ &nbsp; ~~~ ~~~~~~~ ~~ &nbsp; ~~~~~ ~~~</p></div>
     <div class="rules paper"><span class="pin" aria-hidden="true"></span><span class="wax" aria-hidden="true"></span><button type="button" class="rb" ${ex(rulesHtml, { label: "House rules" })}>House rules</button><span>${rules[0]} ${rules[1]}</span>${listen("rules", "the house rules", () => { const t = document.createElement("template"); t.innerHTML = rulesHtml; return [t.content]; })}</div>
     ${typeof DESK_PROPS !== "undefined" ? DESK_PROPS : svg("0 0 40 60", `<ellipse cx="16" cy="58.600" rx="12.500" ry="1.300" fill="#000" opacity=".35"/><path d="M32 1c5 6 4 14-1 22-3.500 5.500-8 10.500-12.500 15.500l-3 2.500C16 27 21 12 32 1z" fill="#d9cdb2" stroke="#6b5a40" stroke-width=".7" stroke-linejoin="round"/><path d="M31.500 2.500C25 15 19.500 28 15.500 44" fill="none" stroke="#6b5a40" stroke-width=".7" stroke-linecap="round"/><path d="M28 10.500l4.800-1.200M25.500 16l6.800-2.200M23 22l7-3M20.800 28l6-3.600M19 33.500l4-3M26.500 8l-1.800 2.800M23.600 13.500l-2 3.300M21 19.500l-1.700 3.500" fill="none" stroke="#6b5a40" stroke-width=".45" stroke-linecap="round" opacity=".75"/><path d="M8 44h16v3l2 3v8H6v-8l2-3z" fill="#1b2430" stroke="#0b0f14"/><path d="M8 44h16v2.500H8z" fill="#3d4a58"/><path d="M11.500 51.500h11v4.400h-11z" fill="#d9cdb2" opacity=".88"/><path d="M13.500 53.700h7" stroke="#3a2f20" stroke-width=".6" stroke-linecap="round"/><path d="M8.300 51v5" stroke="#8fa3b5" stroke-width="1.200" stroke-linecap="round" opacity=".7"/>`, 'class="ink"')}
   </div></div>
-  <button type="button" id="begin" class="pushplate">Begin<small>push to enter</small></button>`;
-  const begin = () => { S.player = ($("#pname").value||"").trim() || "Student"; startTimer(); SND.play("press"); go(1); };
+  <button type="button" id="begin" class="pushplate">Begin<small>push to enter</small></button>
+  ${saved ? `<section id="resume-bar" class="paper" aria-label="Saved progress">
+    <div class="rb-info">${svg("0 0 20 20", `<path d="M5 2.5h10a1 1 0 0 1 1 1V17.5l-6-3.8-6 3.8V3.5a1 1 0 0 1 1-1z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>`, 'class="rb-ico"')}<p class="rb-txt"><strong>Saved progress:</strong> Room ${saved.room} of ${n}</p></div>
+    <div class="rb-acts"><button type="button" id="resume-continue" class="pushplate small">Continue from Room ${saved.room}</button><button type="button" id="resume-fresh" class="pushplate small ghost">Start over</button></div>
+  </section>` : ""}`;
+  const begin = () => {
+    if (saved) { S.notes = ""; $("#scratchpad").value = ""; }
+    PROG.clear();
+    if (S.notes) PROG.saveNotes();
+    S.player = ($("#pname").value||"").trim() || "Student";
+    S.solved = {}; S.wrong = 0; S.hints = 0; S.wrongIn = {}; S.hintsShown = {}; S.reflection = null;
+    S.start = null; S.end = null; S.pausedAt = 0; S.pausedMs = 0; clearInterval(tick); tick = null; keysWon = 0;
+    $("#hintCount").textContent = "0"; $("#wrongCount").textContent = "0";
+    startTimer(); SND.play("press"); go(1);
+  };
   $("#begin").onclick = begin;
   $("#a11y-options").onclick = e => askA11y(e.currentTarget);
   $("#pname").onkeydown = e => { if (e.key === "Enter") begin(); };
+  const resumeBtn = $("#resume-continue"), freshBtn = $("#resume-fresh");
+  if (resumeBtn && saved) {
+    resumeBtn.onclick = () => {
+      S.player = (saved.name && saved.name.trim()) || ($("#pname").value || "").trim() || "Student";
+      S.wrong = saved.totalWrong;
+      S.hints = saved.hintsUsed;
+      if (saved.notes) { S.notes = saved.notes; $("#scratchpad").value = S.notes; }
+      S.solved = {};
+      for (let i = 1; i < saved.room; i++) S.solved[i] = true;
+      if (saved.solvedMap) for (const [k, v] of Object.entries(saved.solvedMap)) { const rn = +k; if (rn >= 1 && rn <= ROOMS.length && v) S.solved[rn] = true; }
+      S.wrongIn = {};
+      if (saved.wrongIn) for (const [k, v] of Object.entries(saved.wrongIn)) { const rn = +k; if (rn >= 1 && rn <= ROOMS.length && +v > 0) S.wrongIn[rn] = Math.floor(+v); }
+      S.hintsShown = {};
+      if (saved.hintsShown) for (const [k, v] of Object.entries(saved.hintsShown)) { const rn = +k; if (rn >= 1 && rn <= ROOMS.length && +v > 0) S.hintsShown[rn] = Math.floor(+v); }
+      S.start = Date.now() - saved.elapsedSec * 1000;
+      S.end = null; S.pausedAt = 0; S.pausedMs = 0;
+      clearInterval(tick); tick = setInterval(drawClock, 1000); drawClock();
+      $("#hintCount").textContent = S.hints; $("#wrongCount").textContent = S.wrong;
+      keysWon = saved.room - 1;
+      SND.play("press");
+      go(saved.room, { announce: `Resumed at Room ${saved.room} of ${ROOMS.length}.` });
+    };
+  }
+  if (freshBtn) {
+    freshBtn.onclick = () => {
+      S.notes = ""; $("#scratchpad").value = "";
+      PROG.clear();
+      $("#resume-bar")?.remove();
+      $("#begin")?.focus();
+      cue();
+      say("Saved progress cleared.");
+    };
+  }
 }
 
 function room(n){
@@ -2443,6 +2700,28 @@ const LOOK = {
       <span class="pname"><span class="nm">${c.icon?`<span class="ico" aria-hidden="true">${esc(c.icon)}</span>`:""}<strong>${fmt(c.term)}</strong></span>${c.detail?` <span class="yrs">${fmt(c.detail)}</span>`:""}
       <span class="plate"><span class="sr"> Code </span>${m.numbers?`<small aria-hidden="true">No.</small>`:""}<b>${esc(m.code[c.k])}</b></span></span></button></li>`).join("")}</ul>`
 };
+const CLUE_CHK = svg("0 0 16 16", `<rect class="cd-box" x="2.2" y="2.2" width="11.6" height="11.6" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><g class="cd-chk"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.2" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8"/><path d="M4.8 8.2 7.1 10.6 11.4 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`);
+const CHK_OK = svg("0 0 16 16", `<path d="M3.2 8.4 6.5 11.7 12.8 4.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`);
+const CHK_NO = svg("0 0 16 16", `<path d="M12.6 8a4.6 4.6 0 1 1-1.3-3.2M12.6 3.3v2.5h-2.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
+function setCheckTag(el, ok, okText = "Right", noText = "Try again", beforeSel = ""){
+  if (!el) return;
+  el.dataset.check = ok ? "ok" : "no";
+  let tag = el.querySelector(".chk-tag");
+  if (!tag) {
+    tag = document.createElement("span");
+    tag.className = "chk-tag";
+    const ref = beforeSel ? el.querySelector(beforeSel) : null;
+    if (ref) el.insertBefore(tag, ref); else el.append(tag);
+  }
+  tag.dataset.state = ok ? "ok" : "no";
+  tag.innerHTML = (ok ? CHK_OK : CHK_NO) + `<span>${esc(ok ? okText : noText)}</span>`;
+  if (!calm() && tag.animate) tag.animate([{ transform: "scale(.9)", opacity: .5 }, { transform: "scale(1)", opacity: 1 }], { duration: 190, easing: "ease-out" });
+}
+function clearCheckTag(el){
+  if (!el) return;
+  delete el.dataset.check;
+  el.querySelector(".chk-tag")?.remove();
+}
 function matching(r, n){
   const m = ER.matching(r), look = ER.look(r), cn = m.answerCards.length;
   const clueName = i => m.numbers ? String.fromCharCode(65 + i) : String(i + 1);
@@ -2450,8 +2729,20 @@ function matching(r, n){
   stage.innerHTML = roomHead(r,n) + `<div class="obj"><h3 class="sr">${things}</h3>${LOOK[look](m)}
     <p class="subhint">Select any ${look === "books" ? "book" : look === "portraits" ? "portrait" : "card"} to inspect it up close or mark it as a decoy.</p>
     <h3 class="cap">${esc(r.cluesHeading || "Clues")}</h3>
-    <ol class="clues" role="list" style="--per:${cn > 6 ? Math.ceil(cn/2) : Math.max(cn, 3)}">${m.answerCards.map((c,i)=>`<li><div class="icard paper ruled"><span class="pin" aria-hidden="true"></span><button type="button" class="no" ${ex(`<h2>Clue ${clueName(i)}</h2><p>${fmt(c.clue)}</p>`, { cls: "ruled", label: "Clue " + clueName(i) })}>Clue ${clueName(i)}</button><span class="p">${fmt(c.clue)}</span>${listen("clue-" + i, "Clue " + clueName(i), b => [b.parentElement.querySelector(".no"), b.parentElement.querySelector(".p")])}</div></li>`).join("")}</ol></div>`
+    <ol class="clues" role="list" style="--per:${cn > 6 ? Math.ceil(cn/2) : Math.max(cn, 3)}">${m.answerCards.map((c,i)=>`<li><div class="icard paper ruled"><span class="pin" aria-hidden="true"></span><button type="button" class="no" ${ex(`<h2>Clue ${clueName(i)}</h2><p>${fmt(c.clue)}</p>`, { cls: "ruled", label: "Clue " + clueName(i) })}>Clue ${clueName(i)}</button><span class="p">${fmt(c.clue)}</span><div class="icard-foot">${listen("clue-" + i, "Clue " + clueName(i), b => { const card = b.closest(".icard"); return [card.querySelector(".no"), card.querySelector(".p")]; })}<button type="button" class="clue-done" aria-pressed="false" aria-label="Mark done: Clue ${clueName(i)}" data-clue="${clueName(i)}">${CLUE_CHK}<span class="cd-lbl">Mark done</span></button></div></div></li>`).join("")}</ol></div>`
     + mech(dialLock(r, m), r);
+  stage.querySelectorAll(".clue-done").forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      const card = btn.closest(".icard"), next = btn.getAttribute("aria-pressed") !== "true", lab = btn.dataset.clue || "";
+      btn.setAttribute("aria-pressed", next ? "true" : "false");
+      if (card) { if (next) card.dataset.done = "true"; else delete card.dataset.done; }
+      btn.querySelector(".cd-lbl").textContent = next ? "Done" : "Mark done";
+      SND.play("tick");
+      if (!calm() && btn.animate) btn.animate([{ transform: "scale(1)" }, { transform: "scale(.93)", offset: .4 }, { transform: "scale(1)" }], { duration: 180, easing: "ease-out" });
+      say(next ? `Clue ${lab} marked done.` : `Clue ${lab} unmarked.`);
+    };
+  });
   const check = () => {
     const typed = $("#answer").value.replace(/\s+/g,"").toUpperCase();
     if (!typed) return notYet("Type the code first.");
@@ -2472,18 +2763,27 @@ function quiz(r, n){
     }${listen("q-" + (i+1), "question " + (i+1), b => { const f = b.closest("fieldset"), ch = [...f.querySelectorAll(".lt")];
       return [`Question ${i+1}.`, f.querySelector("legend"), ...(ch.length ? ["Choices:", ...ch] : ["Type your answer."])]; })}</fieldset>`).join("")}</form></div>`
     + mech(`<div class="sbox"><span class="rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${keyLock(lockText(r.lockLabel) || "Strongbox", "Check answers", { form: "qf", total: qs.length, variant: "strongbox" })}</div>`, r);
-  wireInputs($("#qf"));
-  $("#qf").onsubmit = e => {
+  const qf = $("#qf");
+  wireInputs(qf);
+  qf.addEventListener("input", e => clearCheckTag(e.target.closest(".slip")));
+  qf.addEventListener("change", e => clearCheckTag(e.target.closest(".slip")));
+  qf.onsubmit = e => {
     e.preventDefault();
     const blank = qs.some((q,i) => q.kind==="choice" ? !document.querySelector(`input[name=q${i}]:checked`) : !ER.norm(document.querySelector(`input[name=q${i}]`).value));
     if (blank) return notYet("Answer every question first.");
+    const slips = [...qf.querySelectorAll(".slip")];
     let right = 0;
     qs.forEach((q,i) => {
-      if (q.kind==="choice") { const v = document.querySelector(`input[name=q${i}]:checked`); if (v && +v.value === q.correct) right++; }
-      else { const v = ER.norm(document.querySelector(`input[name=q${i}]`).value); if (v && ER.accepted(q.answers).includes(v)) right++; }
+      let ok = false;
+      if (q.kind==="choice") { const v = document.querySelector(`input[name=q${i}]:checked`); ok = !!(v && +v.value === q.correct); }
+      else { const v = ER.norm(document.querySelector(`input[name=q${i}]`).value); ok = !!(v && ER.accepted(q.answers).includes(v)); }
+      if (ok) right++;
+      setCheckTag(slips[i], ok, "Right", "Try again", ".listen");
     });
     if (right === qs.length) pass(r.successMessage || "Every answer is right. The lock opens!", right);
-    else fail(`${right} of ${qs.length} answers are correct.`, right);
+    else fail(right > 0
+      ? `${right} of ${qs.length} answers are correct — look again at the ones marked to try again.`
+      : `0 of ${qs.length} answers are correct. Look again at each question and try again.`, right);
   };
 }
 /* Typewriter keys and lever throws: sound, and a one-notch carriage nudge on the typed line. */
@@ -2515,7 +2815,7 @@ function cipher(r, n){
   let turn = 0;
   const reads = i => ER.caesar(coded[i], -turn);
   stage.innerHTML = roomHead(r,n) + `<div class="obj"><form id="qf" class="cipher" novalidate>
-    <div class="cwheel"><div class="wheel" id="wheel" role="spinbutton" tabindex="0" aria-label="Cipher wheel" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0">${cipherWheel()}</div>
+    <div class="cwheel"><div class="wheel" id="wheel" role="spinbutton" tabindex="0" aria-label="Cipher wheel" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown Home End">${cipherWheel()}</div>
       <div class="turns"><button type="button" class="pushplate small turn" data-d="-1">${ICON.left}<span>Turn back</span></button>
         <p class="set" aria-hidden="true">Turned <b id="turned">0</b> places</p>
         <button type="button" class="pushplate small turn" data-d="1"><span>Turn forward</span>${ICON.right}</button></div></div>
@@ -2537,15 +2837,20 @@ function cipher(r, n){
     wheel.setAttribute("aria-valuenow", turn);
     wheel.setAttribute("aria-valuetext", `${turn} place${turn === 1 ? "" : "s"}` + (ms.length ? `. Message 1 reads: ${firstWords(reads(0))}` : ""));
   };
-  const set = (v, from) => { const nv = ((Math.round(v) % 26) + 26) % 26; if (nv === turn) return; turn = nv; paint(true); SND.play("tick");
-    if (from === "button") say(`Turned ${turn} place${turn === 1 ? "" : "s"}.` + (ms.length ? ` Message 1 reads: ${firstWords(reads(0))}` : "")); };
+  let wheelAnnT = 0;
+  const announceWheel = () => { clearTimeout(wheelAnnT); wheelAnnT = setTimeout(() => { if (!wheel.isConnected) return; say(`Turned ${turn} place${turn === 1 ? "" : "s"}.` + (ms.length ? ` Message 1 reads: ${firstWords(reads(0))}` : "")); }, 160); };
+  const set = (v, from) => { const nv = ((Math.round(v) % 26) + 26) % 26;
+    if (nv === turn) { if (from === "jump") announceWheel(); return; }
+    turn = nv; paint(true); SND.play("tick");
+    if (from === "button") say(`Turned ${turn} place${turn === 1 ? "" : "s"}.` + (ms.length ? ` Message 1 reads: ${firstWords(reads(0))}` : ""));
+    else if (from === "jump") announceWheel(); };
   stage.querySelectorAll(".turn").forEach(b => b.onclick = () => set(turn + +b.dataset.d, "button"));
   wheel.addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; let used = true;
     if (e.key === "ArrowUp" || e.key === "ArrowRight") set(turn + 1);
     else if (e.key === "ArrowDown" || e.key === "ArrowLeft") set(turn - 1);
-    else if (e.key === "PageUp") set(turn + 5); else if (e.key === "PageDown") set(turn - 5);
-    else if (e.key === "Home") set(0); else if (e.key === "End") set(25);
+    else if (e.key === "PageUp") set(turn + 5, "jump"); else if (e.key === "PageDown") set(turn - 5, "jump");
+    else if (e.key === "Home") set(0, "jump"); else if (e.key === "End") set(25, "jump");
     else if (e.key === "Enter") $("#try").click();
     else used = false;
     if (used) e.preventDefault();
@@ -2565,14 +2870,26 @@ function cipher(r, n){
   });
   paint();
   roomState = () => ({ turn });
-  wireInputs($("#qf"));
-  $("#qf").onsubmit = e => {
+  const qf = $("#qf");
+  wireInputs(qf);
+  qf.addEventListener("input", e => clearCheckTag(e.target.closest(".slip")));
+  qf.onsubmit = e => {
     e.preventDefault();
     if (ms.some((m,i) => !ER.norm(document.querySelector(`input[name=c${i}]`).value))) return notYet(ms.length > 1 ? "Type an answer for every message first." : "Type your answer first.");
+    const slips = [...qf.querySelectorAll(".cmsg")];
     let right = 0;
-    ms.forEach((m,i) => { const v = ER.norm(document.querySelector(`input[name=c${i}]`).value); if (v && ER.accepted(m.answers).includes(v)) right++; });
+    ms.forEach((m,i) => {
+      const v = ER.norm(document.querySelector(`input[name=c${i}]`).value);
+      const ok = !!(v && ER.accepted(m.answers).includes(v));
+      if (ok) right++;
+      setCheckTag(slips[i], ok, "Right", "Try again", ".listen");
+    });
     if (right === ms.length) pass(r.successMessage || "Every answer is right. The lock opens!", right);
-    else fail(r.failMessage ? `${r.failMessage} (${right} of ${ms.length} right.)` : `${right} of ${ms.length} answers are correct.`, right);
+    else fail(r.failMessage
+      ? `${r.failMessage} (${right} of ${ms.length} right${right > 0 ? " — look again at the ones marked to try again" : ""}.)`
+      : (right > 0
+        ? `${right} of ${ms.length} answers are correct — look again at the ones marked to try again.`
+        : `0 of ${ms.length} answers are correct. Turn the wheel until the messages read clearly, then try again.`), right);
   };
 }
 
@@ -2596,6 +2913,7 @@ function ordering(r, n){
     const sib = d < 0 ? li.previousElementSibling : li.nextElementSibling; if (!sib) return false;
     const a = li.getBoundingClientRect().top, b = sib.getBoundingClientRect().top;
     if (d < 0) ol.insertBefore(sib, li.nextSibling); else ol.insertBefore(sib, li);
+    [...ol.children].forEach(clearCheckTag);
     renum(); SND.play("tick");
     if (!calm() && li.animate) {
       const slide = (el, from) => {
@@ -2624,8 +2942,14 @@ function ordering(r, n){
   });
   $("#try").onclick = () => {
     const right = order.filter((v,i)=>v===i).length;
-    if (right !== order.length) return fail(`${right} of ${order.length} are in the correct position.`, right);
+    if (right !== order.length) {
+      [...ol.children].forEach((li, i) => setCheckTag(li, order[i] === i, "In place", "Try again"));
+      return fail(right > 0
+        ? `${right} of ${order.length} are in the correct position — look again at the cards marked to try again.`
+        : `0 of ${order.length} are in the correct position. Move the cards along the timeline and try again.`, right);
+    }
     [...ol.children].forEach((li, i) => {              // solved: the studs come off and each date is stamped on in red ink
+      clearCheckTag(li);
       li.querySelectorAll(".stud").forEach(b => b.remove()); li.querySelector(".grip").removeAttribute("title");
       const lab = items[+li.dataset.idx].label; if (!lab) return;
       li.insertAdjacentHTML("beforeend", `<strong class="when">${fmt(lab)}</strong>`);
@@ -2662,7 +2986,7 @@ function sorting(r, n){
   const slips = [...stage.querySelectorAll(".ev")]; wireInputs(stage.querySelector(".slips"));
   const select = i => { sel = i; slips.forEach((s, k) => { s.classList.toggle("sel", k === i); s.querySelector(".pick").setAttribute("aria-pressed", k === i); }); };
   const stampIt = (i, v) => {
-    pick[i] = v; SND.play("thump");
+    pick[i] = v; clearCheckTag(slips[i]); SND.play("thump");
     const ink = INKS[v % INKS.length];
     slips[i].querySelectorAll(".seg button").forEach(x => { const on = +x.dataset.v === v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on);
       if (on && !calm() && x.animate) {
@@ -2700,8 +3024,11 @@ function sorting(r, n){
   $("#try").onclick = () => {
     if (pick.includes(null)) return notYet("Choose a category for every item first.");
     const right = pick.filter((p,i)=>p===items[i].category).length;
+    slips.forEach((s, i) => setCheckTag(s, pick[i] === items[i].category, "Right", "Try again", ".seg"));
     if (right===items.length) pass(r.successMessage || "All sorted. The lock opens!", right);
-    else fail(`${right} of ${items.length} are in the correct category.`, right);
+    else fail(right > 0
+      ? `${right} of ${items.length} are in the correct category — look again at the slips marked to try again.`
+      : `0 of ${items.length} are in the correct category. Re-read each slip and try another stamp.`, right);
   };
 }
 
@@ -2788,7 +3115,18 @@ function passportStamps(){
   return out;
 }
 /* STAMP_RING comes from src/art.js. */
+const COPY_ICO = svg("0 0 18 18", `<rect x="6" y="5.5" width="9" height="10" rx="1.6" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6"/><path d="M4.2 12.5H3.6A1.6 1.6 0 0 1 2 10.9V3.6A1.6 1.6 0 0 1 3.6 2h6.8A1.6 1.6 0 0 1 12 3.6v.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`);
+function journeyText(secs){
+  const n = ROOMS.length;
+  const roomsPart = n === 1 ? "1 room unlocked" : `All ${n} rooms unlocked`;
+  const hintsPart = S.hints === 0 ? "no hints used" : `${S.hints} ${S.hints === 1 ? "hint" : "hints"} used`;
+  const parts = [roomsPart, hintsPart];
+  if (root.dataset.clock !== "off") parts.push(fmtTime(secs));
+  return parts.join(" · ");
+}
 function finish(){
+  S.notes = ""; $("#scratchpad").value = "";
+  PROG.clear();
   if (!S.end) S.end = Date.now();
   clearInterval(tick); drawClock();
   root.dataset.screen = "end"; delete root.dataset.type;
@@ -2803,6 +3141,14 @@ function finish(){
     ${R.second && R.second !== R.first ? `<p><strong>Your second-strongest lean:</strong> ${esc(R.second.name)}${R.second.who?` (${fmt(R.second.who)})`:""}</p>` : ""}
     ${R.first.next ? `<p><strong>Next step:</strong> ${fmt(R.first.next)}</p>` : ""}
     ${R.room.resultNote ? `<p class="sub">${fmt(R.room.resultNote)}</p>` : ""}` : "";
+  const studyBlocks = ROOMS.map((r, i) => {
+    const items = ER.recap(r), why = String(r.debrief || "").trim();
+    const refl = r.type === "reflection" && R && R.room === r && R.first ? R.first : null;
+    if (!items.length && !why && !refl) return "";
+    const li = items.map(x => `<li>${x.term ? `<b>${fmt(x.term)}</b>${x.text ? " — " : ""}` : ""}${x.text ? fmt(x.text) : ""}</li>`).join("");
+    const reflHtml = refl ? `<p class="sr-refl"><b>${esc(r.resultHeading || "Your reflection")}:</b> ${esc(refl.name)}${refl.who ? ` (${fmt(refl.who)})` : ""}</p>` : "";
+    return `<section class="sr-room"><h3 class="sr-rh">Room ${i+1}: ${esc(r.title || "")}</h3>${li ? `<ul>${li}</ul>` : ""}${reflHtml}${why ? `<p class="why"><b>Why it matters.</b> ${fmt(why)}</p>` : ""}</section>`;
+  }).filter(Boolean).join("");
   stage.innerHTML = `
   <div class="dawn" aria-hidden="true"><div class="sky">${DAWN}</div><i class="l">${CURTAIN}</i><i class="r">${CURTAIN}</i><span class="rod"></span><span class="sill"></span></div>
   <div class="head"><h2 class="bplate" tabindex="-1">You Escaped!</h2></div>
@@ -2813,7 +3159,7 @@ function finish(){
       <p class="name">${esc(S.player)}</p>
       <p class="line">${fmt(f.certificateLine || "escaped the room")}</p>
       <p class="facts">Time: <strong>${fmtTime(secs)}</strong> · Hints used: <strong>${S.hints}</strong>${CFG.scoring?.mode==="deductions"?` · Score: <strong>${pts}%</strong>`:""} · ${new Date().toLocaleDateString()}</p>
-      ${f.exitPassword ? `<p class="small" id="pw-label">Exit password (enter this in your course quiz)</p><p class="code pass" id="exit-password" translate="no">${esc(f.exitPassword)}</p>` : ""}
+      ${f.exitPassword ? `<p class="small" id="pw-label">Exit password (enter this in your course quiz)</p><div class="pw-row"><p class="code pass" id="exit-password" translate="no">${esc(f.exitPassword)}</p><button type="button" id="copy-pw" class="noprint">${COPY_ICO}<span>Copy exit password</span></button><span id="copy-pw-st" class="noprint" aria-hidden="true"></span></div>` : ""}
       <p class="small">Personal completion code</p><p class="code" translate="no">${code}</p>
       <div class="seal" aria-hidden="true"><span>${prefix.length > 8 ? "&#10022;" : prefix.replace(/^([A-Z]+)(\d+)$/, "$1<br>$2")}</span></div>
     </div>
@@ -2822,10 +3168,14 @@ function finish(){
       <div class="minute paper noprint"><h3>One-minute paper</h3><label for="minute-paper">What is one idea you are taking with you, and one question you still have?</label>
         <textarea id="minute-paper" rows="3" autocomplete="off"></textarea><p class="sub">Optional. It stays on this page and is not sent anywhere. It prints with the certificate.</p></div>
       <p class="mp-print" id="mp-print"></p>
-    </div></div>
+    </div>
+    <p id="journey-line" class="paper"><strong>Your journey:</strong> <span id="jl-body">${esc(journeyText(secs))}</span></p>
+    ${studyBlocks ? `<details id="study-review" class="paper"><summary>Review what you unlocked (study sheet)</summary><div class="study-body">${listen("study", "What you unlocked", b => [b.closest("#study-review").querySelector(".study-list")])}<div class="study-list">${studyBlocks}</div></div></details>` : ""}
+    </div>
     <div class="side">
       ${f.instructions ? `<p class="note">${fmt(f.instructions)}</p>` : ""}
       <div class="titlerow noprint" style="gap:.65rem"><button type="button" class="pushplate small" id="print">Print / save as PDF</button>
+        <button type="button" class="pushplate small" id="print-cert">Print certificate &amp; study sheet</button>
         <button type="button" class="pushplate small ghost" id="again">Play again</button></div>
       ${resultHead ? `<div class="result paper"><span class="pin" aria-hidden="true"></span><button type="button" class="h" ${ex(`<h2>${resultHead}</h2>${resultBody}`, { label: "Your result" })}>${resultHead}</button><span class="clip">${resultBody.replace(/<(\/?)p\b/g, (_, s) => `<${s}span${s ? "" : ' class="p"'}`)}</span>${listen("result", "your result", b => [b.parentElement.querySelector(".h"), b.parentElement.querySelector(".clip")])}</div>` : ""}
     </div>
@@ -2833,8 +3183,45 @@ function finish(){
   /* Playing again throws away this certificate and its exit password, so the plate asks first, like "Start over". */
   let againArmed = false;
   $("#print").onclick = () => window.print();
+  $("#print-cert").onclick = () => { const sr = $("#study-review"); if (sr) sr.open = true; window.print(); };
+  const copyBtn = $("#copy-pw"), copySt = $("#copy-pw-st");
+  if (copyBtn && f.exitPassword) {
+    let copyT = 0;
+    const showCopied = ok => {
+      clearTimeout(copyT);
+      if (ok) {
+        if (copySt) copySt.textContent = "Copied.";
+        SND.play("tick");
+        say("Exit password copied.");
+        copyT = setTimeout(() => { if (copySt && copySt.isConnected) copySt.textContent = ""; }, 2500);
+      } else {
+        if (copySt) copySt.textContent = "Select and copy the password above";
+        say("Copy wasn’t allowed here. Select and copy the password above.");
+        copyT = setTimeout(() => { if (copySt && copySt.isConnected) copySt.textContent = ""; }, 4500);
+      }
+    };
+    const fallbackCopy = text => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+        document.body.append(ta); ta.select();
+        const ok = !!(document.execCommand && document.execCommand("copy"));
+        ta.remove(); copyBtn.focus();
+        return ok;
+      } catch(e){ return false; }
+    };
+    copyBtn.onclick = () => {
+      const pw = String(f.exitPassword);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(pw).then(() => showCopied(true), () => showCopied(fallbackCopy(pw)));
+      } else {
+        showCopied(fallbackCopy(pw));
+      }
+    };
+  }
   $("#minute-paper").oninput = e => { $("#mp-print").textContent = e.target.value.trim() ? "One-minute paper: " + e.target.value.trim() : ""; };
-  $("#again").onclick = () => { if (againArmed) return location.reload(); againArmed = true;
+  $("#again").onclick = () => { if (againArmed) { S.notes = ""; $("#scratchpad").value = ""; PROG.clear(); return location.reload(); } againArmed = true;
     const t = "Play again? Your certificate and exit password will be lost. Press again to start over";
     $("#again").textContent = t; say(t + "."); };
   $("#again").onblur = () => { if (!againArmed) return; againArmed = false; $("#again").textContent = "Play again"; };
@@ -2952,7 +3339,7 @@ function cue(){
   if (more.hidden) return;
   const c = more.getBoundingClientRect(), msg = $("#msg"), a = document.activeElement;
   const hits = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top; };
-  if ((msg && msg.textContent.trim() && hits(msg)) || (a && a !== stage && view.contains(a) && hits(a)) || hits($("#how")) || hits($("#onward")) || hits(stage.querySelector(".rules")) || [...stage.querySelectorAll(".listen, .pname, .note, .vol, .desk .corners i, .hint, #hint-note, .debrief, .quip")].some(hits)) more.hidden = true;
+  if ((msg && msg.textContent.trim() && hits(msg)) || (a && a !== stage && view.contains(a) && hits(a)) || hits($("#how")) || hits($("#onward")) || hits($("#resume-bar")) || hits($("#journey-line")) || hits($("#study-review")) || hits($("#print-cert")) || hits($("#copy-pw")) || hits(stage.querySelector(".rules")) || [...stage.querySelectorAll(".listen, .clue-done, .pname, .note, .vol, .desk .corners i, .hint, #hint-note, .debrief, .quip")].some(hits)) more.hidden = true;
 }
 view.addEventListener("scroll", cue, { passive: true });
 /* Focus is never left out of sight: if the browser didn't scroll a focused control into the window, do it here. */
@@ -2985,6 +3372,9 @@ bg.querySelector(".dust").innerHTML = Array.from({ length: 14 }, (_, i) => { con
 /* ===================== Start ===================== */
 function start(){
   if (/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(String(CFG.meta?.lang || ""))) root.lang = CFG.meta.lang;
+  renderPref(PREF.clock);
+  S.notes = PROG.loadNotes();
+  const sp = $("#scratchpad"); if (sp) sp.value = S.notes;
   READ.pick();                       // a voice for the content's language
   document.title = CFG.meta?.title || document.title;
   $("#game-title").textContent = CFG.meta?.title || "Escape Room";

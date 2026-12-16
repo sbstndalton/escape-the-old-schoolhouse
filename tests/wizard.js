@@ -568,6 +568,63 @@ async function startWith(page, how) {
     await page.context().close();
   });
 
+  await test("wizard Undo / Redo and Classroom shortcuts (LMS post + Moodle GIFT) on walkthrough and Done", async () => {
+    const page = await fresh();
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+    await startWith(page, "sample");
+    await heading(page, "What is this escape room called?");
+    assert.equal(await page.isDisabled("#wiz-undo"), true);
+    await page.fill("#wiz-title", "Chapter 5 Review");
+    assert.equal(await page.isDisabled("#wiz-undo"), false);
+    await page.click("#wiz-undo");
+    assert.equal(await page.inputValue("#wiz-title"), "Escape the Old Schoolhouse");
+    await page.click("#wiz-redo");
+    assert.equal(await page.inputValue("#wiz-title"), "Chapter 5 Review");
+    await page.goto(base + "/editor.html#step=deliver"); await heading(page, "How will your students get");
+    await page.click("label[for=where-moodle]"); await page.click("label[for=how-quiz]");
+    await go(page, "Put it in Moodle (file and exit-password quiz)");
+    await page.click("#copy-lms-post");
+    await page.waitForFunction(() => /Copied|Couldn't copy/.test(document.querySelector(".lms-pack .done").textContent));
+    const gift = await download(page, "#download-gift", [null, null]);
+    assert.match(path.basename(gift), /Chapter-5-Review-exit-quiz\.gift\.txt$/);
+    const giftText = fs.readFileSync(gift, "utf8");
+    assert.match(giftText, /=CHAPTER5/);
+    await go(page, "Your escape room is ready");
+    assert.equal(await page.locator("#copy-lms-post").count(), 1);
+    assert.equal(await page.locator("#download-gift").count(), 1);
+    assert.equal(await page.locator("#btn-paper-packet").count(), 1);
+    await page.click("#btn-paper-packet");
+    const packetText = await page.frameLocator(".overlay iframe").locator("body").textContent();
+    assert.match(packetText, /Chapter 5 Review/);
+    assert.doesNotMatch(packetText, /CHAPTER5/, "paper packet never leaks exit password");
+    await page.keyboard.press("Escape");
+    await page.goto(base + "/editor.html#step=rooms"); await heading(page, "Your rooms");
+    assert.match(await page.textContent("#wiz-time-badge"), /About \d+–\d+ min · 5 rooms/);
+    await page.goto(base + "/editor.html#step=hub"); await heading(page, "Your escape room");
+    assert.match(await page.textContent("#wiz-time-badge"), /About \d+–\d+ min · 5 rooms/);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
+  await test("wizard Study Guide importer (#wiz-sg-fold) drafts and adds unchecked rooms on the rooms step", async () => {
+    const page = await fresh();
+    await startWith(page, "empty");
+    await heading(page, "What is this escape room called?");
+    await page.fill("#wiz-title", "History Unit 4");
+    await go(page, "Your rooms");
+    const before = await page.evaluate(() => cfg.rooms.length);
+    await page.click("#wiz-sg-fold > summary");
+    await page.fill("#wiz-sg-ta", "# Key Thinkers\nDewey: Learning by doing in democratic classrooms.\nMontessori: Prepared environment and self-directed discovery.\n\n## Dates\n1762: Emile published.\n1916: Democracy and Education published.");
+    await page.locator("#wiz-sg-preview").waitFor();
+    assert.match(await page.textContent("#wiz-sg-preview"), /Drafted 2 rooms/);
+    await page.click("#wiz-sg-add");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before + 2);
+    assert.equal(await page.evaluate(b => cfg.rooms.slice(b).every(r => ER.reviewItems({ rooms: [r] }).every(x => x.item.verified === false)), before), true, "every imported item starts unchecked");
+    assert.equal(await page.evaluate(() => document.getElementById("wiz-sg-fold").open), false, "disclosure closes after import");
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   await test("the guided steps ask for nothing from the internet", async () => {
     const page = await fresh();
     const outside = [];

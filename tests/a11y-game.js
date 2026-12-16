@@ -89,8 +89,16 @@ async function tour(page, visit) {
   await room(page, 1); await visit("room 1, books");
   await page.locator(".icard").first().click(); await visit("room 1, a clue held up"); await esc();
   if (!page.old) { await page.click("#describe"); await visit("room 1, description open"); await esc(); }
-  await page.click("#watch"); await visit("notebook open"); await esc();
-  await page.fill("#answer", "xxxxx"); await page.click("#try"); await page.click("#hint-btn"); await visit("room 1, wrong try and a hint");
+  await page.click("#watch"); await visit("notebook open");
+  if (!page.old && await page.locator("#scratch-box summary").count()) {
+    await page.click("#scratch-box summary"); await page.fill("#scratchpad", "Dewey 1916");
+    await visit("notebook open, scratchpad open");
+    await page.fill("#scratchpad", ""); await page.click("#scratch-box summary");
+  }
+  await esc();
+  await page.fill("#answer", "xxxxx"); await page.click("#try"); await page.click("#hint-btn");
+  if (!page.old && await page.locator(".icard .clue-done").count()) await page.locator(".icard .clue-done").first().click();
+  await visit("room 1, wrong try and a hint");
   if (!page.old) { await page.locator(".icard .listen").nth(1).click(); await visit("room 1, reading a clue aloud");
     await page.click("#describe"); await page.click("#examine .listen"); await visit("room 1, reading the description aloud"); await esc(); }
   await page.fill("#answer", "learn"); await page.click("#try"); await visit("room 1, solved");
@@ -111,6 +119,10 @@ async function tour(page, visit) {
   await room(page, 5); await visit("room 5, mirror");
   await page.locator("input[name=q0]").nth(1).check(); if (!page.old) await page.click("#try"); await visit("room 5, second question");
   await page.evaluate(() => { const r = ROOMS[4]; S.reflection = { room: r, first: r.profiles[0], second: r.profiles[1] }; }); await room(page, 6); await visit("certificate");
+  if (!page.old && await page.locator("#study-review summary").count()) {
+    await page.click("#study-review summary"); await visit("certificate, study sheet open");
+    await page.click("#study-review summary");
+  }
   await page.locator(".result").click(); await visit("certificate, result held up"); await esc();
 }
 async function solveTimeline(page) {
@@ -127,7 +139,7 @@ const LAYER = `(() => { const ex = document.querySelector("#examine"), pa = docu
   return aq ? aq : ex && !ex.hidden ? ex : pa && !pa.hidden ? pa : document.querySelector("#scene") || document.body; })()`;
 const HELPERS = `
   const layer = ${LAYER};
-  const shown = el => { if (!el.getClientRects().length) return false; const cs = getComputedStyle(el); return cs.visibility !== "hidden" && +cs.opacity > 0.01 || el.matches("input[type=radio]"); };
+  const shown = el => { if (!el.getClientRects().length) return false; const dt = el.closest("details:not([open])"); if (dt && el !== dt) { const sm = el.closest("summary"); if (!sm || sm.parentElement !== dt) return false; } const cs = getComputedStyle(el); return cs.visibility !== "hidden" && +cs.opacity > 0.01 || el.matches("input[type=radio]"); };
   const name = el => (el.id ? "#" + el.id : el.tagName.toLowerCase() + (el.classList.length ? "." + [...el.classList].join(".") : "")) + " “" + (el.getAttribute("aria-label") || el.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 40) + "”";
 `;
 function checkFocus() {
@@ -152,7 +164,7 @@ function checkFocus() {
 }
 function checkTargets() {
   // HELPERS
-  const BIG = ".a11yq button,.listen,.nub,.stamp,.lever input,.stud,#watch,#sound-toggle,#fs-toggle,.x,.qnav .n,.seg button,#try,#hint-btn,.desc,.pushplate,#begin,.page li button,.grip,.story,.icard,.hint,.rules,.result,.grab";
+  const BIG = ".a11yq button,.listen,.clue-done,#copy-pw,#scratch-box summary,#study-review summary,.nub,.stamp,.lever input,.stud,#watch,#sound-toggle,#fs-toggle,.x,.qnav .n,.seg button,#try,#hint-btn,.desc,.pushplate,#begin,.page li button,.grip,.story,.icard,.hint,.rules,.result,.grab";
   const PAPER = ".story .go,.icard .no,.hint .hb,.rules .rb,.result .h,.ev .pick";      // heading buttons stretched over their whole paper: the paper is the target
   const out = [];
   for (const el of layer.querySelectorAll("a[href],button,input,select,textarea,[role=spinbutton],.nub,.grip,.klabel")) {
@@ -285,14 +297,14 @@ const TEXTS = {
     ["Story note (teaser)", ".story .clip", "read"], ["“pick up to read”", ".story .go", "label"], ["Ledger label", ".ledger label", "label"], ["House rules", ".rules > span:not(.pin)", "read"],
     ["Begin plate", "#begin", "big"], ["Draft note", "#draft", "read"], ["Notebook caption under the watch", ".wl", "label"], ["Clock", "#timer", "label"], ["Key ring: a locked key's number", ".door b", "label"]],
   "room 1, books": [["Room title plate", "h2.bplate", "big"], ["“Describe this room” plate", ".desc span", "label"], ["Book titles on the spines", ".vol .title", "read"], ["Code letters on the books", ".vol .letter b", "big"],
-    ["Section label on the wall (Clues)", ".cap", "label"], ["Interactive hint on the wall", ".subhint", "read"], ["Clue number", ".icard .no", "label"], ["Clue text", ".icard .p", "read"], ["Lock name on brass", ".lname", "label"],
+    ["Section label on the wall (Clues)", ".cap", "label"], ["Interactive hint on the wall", ".subhint", "read"], ["Clue number", ".icard .no", "label"], ["Clue text", ".icard .p", "read"], ["Clue check-off button", ".icard .clue-done .cd-lbl", "label"], ["Lock name on brass", ".lname", "label"],
     ["“Pull the shackle to try”", ".pull", "label"], ["Tag: “Type the whole code instead”", ".tag span", "label"], ["How-to line under the lock", ".how", "read"], ["Hint drawer button (locked)", "#hint-btn span", "label"],
     ["Hint note", "#hint-note", "read"], ["Key ring: the current key's number", ".door.current b", "label"]],
   "title, accessibility options open": [["Prompt heading", "#a11y-ask h2", "big"], ["Prompt text", ".a11yq-lead", "read"], ["Prompt switch name", ".a11yq-lbl", "read"], ["Prompt switch state", ".a11yq-st", "read"],
     ["What a switch does", ".a11yq-d", "read"], ["Screen-reader line", ".a11yq-sr", "read"], ["Continue", "#a11y-ask-ok", "read"], ["Continue without changes", "#a11y-ask-skip", "read"]],
   "room 1, reading a clue aloud": [["Listen button on paper", ".icard .listen:not([data-reading]) .lw", "label"], ["Listen button, reading (Stop)", ".listen[data-reading] .lw", "label"], ["Listen button on the wall", "#how + .listen .lw", "label"]],
   "quiz room, reading a question aloud": [["Listen button on a question slip", ".slip .listen:not([data-reading]) .lw", "label"]],
-  "room 1, wrong try and a hint": [["Result message", "#msg", "read"], ["Hint paper", ".hint > span", "read"], ["Hint heading", ".hint .hb", "label"], ["Dial characters", ".dial .strip i:nth-child(2)", "big"], ["Typed code", "#answer", "big"]],
+  "room 1, wrong try and a hint": [["Result message", "#msg", "read"], ["Hint paper", ".hint > span", "read"], ["Hint heading", ".hint .hb", "label"], ["Clue check-off button (done)", ".icard .clue-done[aria-pressed=true] .cd-lbl", "label"], ["Dial characters", ".dial .strip i:nth-child(2)", "big"], ["Typed code", "#answer", "big"]],
   "room 1, solved": [["Unlocked result message", ".unlock-island > .msg", "read"], ["Go through the door", "#onward", "big"], ["Debrief heading", ".unlock-island .debrief h3", "label"], ["Debrief item", ".unlock-island .debrief li", "read"], ["Debrief why", ".unlock-island .debrief .why", "read"], ["Professor Crumb solved quip", ".unlock-island .quip p", "read"]],
   "room 1, plain cards": [["Card name", ".mcard strong", "read"], ["Card code tab", ".mcard .badge", "big"]],
   "room 2, portraits": [["Portrait name plate", ".pname strong", "read"], ["Portrait dates", ".pname .yrs", "read"], ["Portrait code", ".plate", "label"], ["Key ring: a solved key's number", ".door.open b", "label"]],
@@ -300,14 +312,16 @@ const TEXTS = {
     ["Handle tag", ".klabel", "read"], ["Counter digits", ".counter span", "big"], ["Counter words", ".counter em", "label"]],
   "cipher room": [["Message in code", ".cmsg legend .code", "read"], ["What the message reads now", ".slip .dec", "read"], ["Wheel readout", ".cwheel .set", "label"],
     ["Turn buttons", ".turn span", "label"], ["Message number", ".cmsg .qn", "label"], ["How to work the lock", "#how", "read"]],
-  "cipher room, decoded, wrong try": [["Decoded message", ".slip .dec", "read"], ["Typed answer", ".typer input", "read"], ["Counter digits", ".counter span", "big"], ["Result", "#msg", "read"]],
+  "cipher room, decoded, wrong try": [["Decoded message", ".slip .dec", "read"], ["Typed answer", ".typer input", "read"], ["Check tag (right)", ".chk-tag[data-state=ok] span", "label"], ["Check tag (try again)", ".chk-tag[data-state=no] span", "label"], ["Counter digits", ".counter span", "big"], ["Result", "#msg", "read"]],
   "room 3, solved": [["Timeline card", "#order .t", "read"], ["Position number", "#order .grip", "label"], ["Stamped date", ".when", "label"]],
   "room 4, some slips stamped": [["Slip text", ".ev .txt", "read"], ["Slip number", ".ev .pick", "label"], ["Empty stamp box", ".seg button:not(.on)", "label"], ["Stamped box", ".seg button.on", "label"], ["Rubber stamp label", ".stamp .base", "label"]],
   "room 5, second question": [["Mirror question", ".qcard:not([hidden]) legend", "read"], ["Option", ".qcard:not([hidden]) .lt", "read"], ["Question number button", ".qnav .n:not(.done)", "label"], ["Answered number button", ".qnav .n.done", "label"], ["Next plate", "#try", "big"]],
   "certificate": [["Certificate kicker", ".cert .kicker", "label"], ["Name", ".cert .name", "big"], ["Certificate line", ".cert .line", "read"], ["Facts", ".cert .facts", "read"], ["Small labels", ".cert .small", "label"],
-    ["Exit password", "#exit-password", "big"], ["Result (teaser)", ".result .clip .p", "read"], ["Instructions note", ".note", "read"], ["Print button", "#print", "label"], ["Play again button", "#again", "label"]],
+    ["Exit password", "#exit-password", "big"], ["Copy exit password button", "#copy-pw span", "label"], ["Your journey summary", "#journey-line", "read"], ["Result (teaser)", ".result .clip .p", "read"], ["Instructions note", ".note", "read"], ["Print button", "#print", "label"], ["Print certificate & study sheet button", "#print-cert", "label"], ["Play again button", "#again", "label"], ["Study sheet summary", "#study-review > summary", "label"]],
+  "certificate, study sheet open": [["Study sheet room heading", ".sr-rh", "label"], ["Study sheet recap item", ".sr-room li", "read"], ["Study sheet why it matters", ".sr-room .why", "read"]],
   "room 1, a clue held up": [["Sheet heading", ".sheet h2", "big"], ["Sheet text", ".sheet p", "read"], ["Sheet footer", ".sheet .foot", "label"]],
-  "notebook open": [["Notebook heading", ".page h2", "big"], ["Notebook stats", ".page .stat", "read"], ["Notebook rows", ".page li button .lbl", "read"], ["Switch state (on/off)", ".page li .st", "label"], ["How to play", ".page ul li", "read"]]
+  "notebook open": [["Notebook heading", ".page h2", "big"], ["Notebook stats", ".page .stat", "read"], ["Notebook rows", ".page li button .lbl", "read"], ["Switch state (on/off)", ".page li .st", "label"], ["How to play", ".page ul li", "read"], ["Scratchpad summary", "#scratch-box > summary", "label"]],
+  "notebook open, scratchpad open": [["Scratchpad label", "#scratch-box label", "read"], ["Scratchpad textarea", "#scratchpad", "read"]]
 };
 /* The other pages a student meets: the front page (also with a link error), a class link that didn't open, and the
    accessibility statement and the teachers' quick-start guide. frontTour() visits each, like tour() does for the game. */

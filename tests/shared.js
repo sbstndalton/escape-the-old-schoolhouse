@@ -99,9 +99,49 @@ t("a11yCheck gives teachers advisory notes about content that is hard to use", (
   assert.doesNotMatch(text, /Question 2/);
   assert.deepEqual(ER.a11yCheck({ intro: { story: "x" }, rooms: [{ type: "quiz", story: "s", questions: [{ kind: "choice", prompt: "p", choices: ["a", "b"], correct: 0 }] }] }), []);
 });
+const SAMPLE = require("../content/foundations-of-education.json");
+t("estimateTime gives realistic deterministic classroom ranges, word/task counts, and pacing labels", () => {
+  const sampleEst = ER.estimateTime(SAMPLE);
+  assert.equal(sampleEst.rooms, 5);
+  assert.equal(sampleEst.tasks, 30);
+  assert.ok(sampleEst.words > 600 && sampleEst.words < 2000, "sample words: " + sampleEst.words);
+  assert.ok(sampleEst.minMinutes >= 10 && sampleEst.maxMinutes > sampleEst.minMinutes, `range ${sampleEst.minMinutes}-${sampleEst.maxMinutes}`);
+  assert.equal(sampleEst.label, `About ${sampleEst.minMinutes}–${sampleEst.maxMinutes} min · 5 rooms · 30 tasks`);
+  assert.equal(sampleEst.pacing, "Full class period");
+  assert.deepEqual(ER.estimateTime(SAMPLE), sampleEst, "deterministic");
+
+  // Half-class activity (9–20 min): first 3 rooms of the sample
+  const halfClass = ER.estimateTime({ intro: SAMPLE.intro, rooms: SAMPLE.rooms.slice(0, 3) });
+  assert.equal(halfClass.rooms, 3);
+  assert.equal(halfClass.tasks, 16);
+  assert.equal(halfClass.pacing, "Half-class activity");
+
+  // Empty / minimal bell-ringer floors at 2–4 min and uses singular grammar
+  const empty = ER.estimateTime(null);
+  assert.equal(empty.minMinutes, 2);
+  assert.equal(empty.maxMinutes, 4);
+  assert.equal(empty.pacing, "Quick bell-ringer");
+  assert.equal(empty.label, "About 2–4 min · 0 rooms · 0 tasks");
+
+  const bell = ER.estimateTime({ intro: { story: "Quick warm-up." }, rooms: [{ type: "quiz", title: "Warm-up", story: "Answer one question.", questions: [{ kind: "short", prompt: "Who wrote Emile?", answers: "Rousseau" }] }] });
+  assert.equal(bell.minMinutes, 2);
+  assert.equal(bell.maxMinutes, 4);
+  assert.equal(bell.pacing, "Quick bell-ringer");
+  assert.equal(bell.label, "About 2–4 min · 1 room · 1 task");
+
+  // Cipher + larger multi-room scaling covers Full class period and Multi-session / homework
+  const cipherRoom = { type: "cipher", title: "Telegraph", story: "Decode.", messages: Array.from({ length: 6 }, (_, i) => ({ text: `Secret message number ${i + 1} to decode.`, answers: "ans" })) };
+  const fullClass = ER.estimateTime({ rooms: [cipherRoom, cipherRoom, cipherRoom, cipherRoom, cipherRoom] });
+  assert.equal(fullClass.rooms, 5);
+  assert.equal(fullClass.tasks, 30);
+  assert.equal(fullClass.pacing, "Full class period");
+
+  const huge = ER.estimateTime({ rooms: Array.from({ length: 12 }, () => cipherRoom) });
+  assert.equal(huge.pacing, "Multi-session / homework");
+  assert.ok(huge.minMinutes > 40);
+});
 
 /* ---------- class links ---------- */
-const SAMPLE = require("../content/foundations-of-education.json");
 const SITE = "https://sbstndalton.github.io/escape-the-old-schoolhouse/play.html";
 const at = async (name, fn) => { await fn(); n++; console.log("  ✔ " + name); };
 const kindOf = async p => { try { await p; return "opened"; } catch (e) { return e.kind || e.message; } };
@@ -157,6 +197,24 @@ const linkOf = async obj => "#play=1." + Buffer.from(require("zlib").deflateRawS
     assert.ok(["incomplete", "invalid"].includes(await kindOf(ER.fromLink(await linkOf('{"rooms":' + "[".repeat(200000) + "]".repeat(200000) + "}")))), "very deep nesting can't break it");
     assert.equal(ER.cleanConfig({ rooms: Array.from({ length: 5000 }, () => ({ type: "quiz" })) }).rooms.length, 500);
     assert.throws(() => ER.cleanConfig("x")); assert.throws(() => ER.cleanConfig(null));
+
+    // classroomPreset and defaults are strictly allowlisted and sanitized
+    const withPreset = JSON.parse(JSON.stringify(SAMPLE));
+    withPreset.classroomPreset = "supportive";
+    withPreset.defaults = { clockHidden: true };
+    const linkPreset = await ER.toLink(withPreset, SITE);
+    const backPreset = await ER.fromLink(linkPreset);
+    assert.equal(backPreset.classroomPreset, "supportive");
+    assert.deepEqual(backPreset.defaults, { clockHidden: true });
+
+    const hostilePreset = JSON.parse('{"classroomPreset":"<script>alert(1)</script>","defaults":{"clockHidden":1,"evil":"<img src=x>","__proto__":{"pollutedPreset":true},"constructor":"x"},"rooms":[]}');
+    const cleanPreset = ER.cleanConfig(hostilePreset);
+    assert.equal(cleanPreset.classroomPreset, undefined, "unknown classroomPreset is dropped");
+    assert.deepEqual(cleanPreset.defaults, { clockHidden: true }, "only boolean clockHidden survives in defaults");
+    assert.deepEqual(Object.keys(cleanPreset.defaults), ["clockHidden"]);
+    assert.equal({}.pollutedPreset, undefined);
+    assert.equal(ER.cleanConfig({ classroomPreset: "review", defaults: ["bad"], rooms: [] }).defaults, undefined, "array defaults dropped");
+    assert.equal(ER.cleanConfig({ classroomPreset: "standard", defaults: "bad", rooms: [] }).defaults, undefined, "string defaults dropped");
   });
   await at("a link that unpacks to something huge is refused (a 'zip bomb')", async () => {
     const big = await linkOf({ meta: { title: "x" }, rooms: [{ type: "quiz", title: "q", questions: [{ kind: "short", prompt: "p", answers: "a" }] }], pad: " ".repeat(30 * 1024 * 1024) });

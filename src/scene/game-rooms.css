@@ -249,6 +249,8 @@
     radial-gradient(circle at 24% 20%,#c8473f 0 5%,#9a1f1d 24%,#861a1a 46%,#6a1114 74%,#4e0a0e);
   box-shadow:inset 0 0 0 2px var(--line),inset -.2rem -.28rem .3rem rgba(40,0,0,.5),inset .14rem .18rem .2rem rgba(255,170,150,.3),.2rem .25rem 0 rgba(21,20,42,.5)}
 .seal::before,.seal::after{background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 45%,rgba(255,255,255,.14) 62%,transparent),var(--teal)}
+/* Give the copy-password row and completion code clean breathing room away from the wax seal on wide certificates. */
+[data-shape=wide] .cert .pw-row,[data-shape=wide] .cert #journey-line{padding-right:6.2rem}
 /* The wall clock stood behind the result card and the buttons in the side column: the end screen has no free wall. */
 [data-screen=end] .wclock{display:none}
 

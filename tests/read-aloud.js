@@ -86,7 +86,7 @@ const visibleListens = page => page.locator(".listen:visible").count();
     await say(".rules .listen", /^House rules \| Solve the puzzle.*There are 5 rooms.*no time limit/, "Listen to the house rules");
     await page.click("#begin"); await page.locator("#stage h2:has-text('Room 1')").waitFor();
     const clue = await say(".icard .listen >> nth=0", /^Clue 1 \| All students should master/, "Listen to Clue 1");
-    assert.doesNotMatch(clue, /Listen|Pick up/, "the button's own words are not read");
+    assert.doesNotMatch(clue, /Listen|Pick up|Mark done/, "the button's own words are not read");
     await say("#how + .listen", /^Each clue describes one of the books/, "Listen to how to work the lock");
     // the examine view: a clue held up, and the room description
     await page.locator(".icard .no").first().click(); await page.locator("#examine:not([hidden])").waitFor();
@@ -119,6 +119,8 @@ const visibleListens = page => page.locator(".listen:visible").count();
     await page.evaluate(() => { const r = ROOMS[4]; S.reflection = { room: r, first: r.profiles[0], second: r.profiles[1] }; go(6); });
     await page.locator(".result .listen").waitFor();
     await say(".result .listen", /^Your reflection: /, "Listen to your result");
+    await page.click("#study-review summary");
+    await say("#study-review .listen", /^Room 1: The Library \| Essentialism/, "Listen to What you unlocked");
     await close(page);
   });
 

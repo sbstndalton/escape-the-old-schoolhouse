@@ -1,6 +1,6 @@
 /* Pure, zero-dependency overworked-teacher automation helpers:
    - Omni Quick Paste parsers for Cards, Quiz, Cipher messages, Timeline ordering, and Sorting slips
-     (handles Excel/Google Sheets quoted TSV, pipe-separated, colon-separated, and Q:/A: blocks).
+     (handles Excel/Google Sheets quoted TSV, RFC-4180 CSV, Moodle GIFT, Quizlet, pipe/colon lists, and Word Q:/A: blocks).
    - Accuracy guardrails: NEVER sets verified: true; ignores any "Verified:" line; never silently guesses decoys.
    - Blank starter room blueprints (structure only, zero fabricated course facts).
    - Look-alike-free collegiate exit-password suggester and deterministic room-story drafter. */
@@ -9,8 +9,14 @@ export const stripBom = s => String(s ?? "").replace(/^\uFEFF/, "").replace(/\r\
 const isVerifiedCell = l => /^\s*verified\s*:/i.test(String(l || "").trim());
 const isExtraMark = s => /^[\[(]?\s*(extra|decoy)\s*[\])]?$/i.test(String(s || "").trim());
 
-/* Parse TSV (with RFC-4180 quoted multi-line cells from Excel/Sheets) into { rows, unclosedQuote }. */
-export function parseTsv(raw){
+const HEADER_CELL_RE = /^(?:terms?|names?|cards?|words?|concepts?|persons?|thinkers?|details?|dates?|subtitles?|clues?|definitions?|descriptions?|questions?|prompts?|answers?|correct|explain|explanations?|feedback|messages?|secret message|items?|events?|steps?|statements?|slips?|labels?|years?|eras?|categor(?:y|ies)|groups?|stamps?|sources?|notes?)$/i;
+function isHeaderRow(cols){
+  const filled = (cols || []).map(c => String(c || "").trim()).filter(Boolean);
+  return filled.length >= 2 && filled.every(c => HEADER_CELL_RE.test(c));
+}
+
+/* Parse delimiter-separated values (TSV or RFC-4180 CSV) with quoted multi-line cells into { rows, unclosedQuote }. */
+function parseDelimited(raw, sep){
   const text = stripBom(raw);
   const rows = [];
   let row = [], cell = "", q = false;
@@ -22,7 +28,7 @@ export function parseTsv(raw){
       else cell += ch;
     } else if (ch === '"' && !cell) {
       q = true;
-    } else if (ch === "\t") {
+    } else if (ch === sep) {
       row.push(cell.trim()); cell = "";
     } else if (ch === "\n") {
       row.push(cell.trim());
@@ -33,8 +39,8 @@ export function parseTsv(raw){
     }
   }
   if (q) {
-    // Unclosed quote: fall back to literal tab/newline splitting so nothing is swallowed.
-    const lit = text.split("\n").map(l => l.split("\t").map(c => c.trim())).filter(r => r.some(Boolean));
+    // Unclosed quote: fall back to literal delimiter/newline splitting so nothing is swallowed.
+    const lit = text.split("\n").map(l => l.split(sep).map(c => c.trim())).filter(r => r.some(Boolean));
     return { rows: lit.filter(r => !(r.length === 1 && isVerifiedCell(r[0]))), unclosedQuote: true };
   }
   row.push(cell.trim());
@@ -42,7 +48,117 @@ export function parseTsv(raw){
   return { rows: rows.filter(r => !(r.length === 1 && isVerifiedCell(r[0]))), unclosedQuote: false };
 }
 
-/* Split a single non-TSV line on | first, otherwise on ": " (never splitting dates like 1859-1952 or 1859–1952). */
+/* Parse TSV (with RFC-4180 quoted multi-line cells from Excel/Sheets) into { rows, unclosedQuote }. */
+export function parseTsv(raw){
+  return parseDelimited(raw, "\t");
+}
+
+/* Parse RFC-4180 CSV (with quoted commas, escaped "", and multi-line cells) into { rows, unclosedQuote }. */
+export function parseCsv(raw){
+  return parseDelimited(raw, ",");
+}
+
+/* ---------- Format detectors ---------- */
+const CHOICE_RE = /^(\*?)\s*(?:([*-])\s+|([A-Ha-h])[.)]\s+)(.*)$/;
+
+function hasQuizBlocks(text){
+  if (!text || text.includes("\t")) return false;
+  const lines = text.split("\n");
+  return lines.some(l => /^\s*q\d*\s*[:.)]/i.test(l))
+    || lines.some(l => !/^\s*c\.\s*\d/i.test(l) && /^\s*(?:\*?\s*[A-Ha-h][.)]\s+|\*\s+\S)/.test(l))
+    || (lines.some(l => /^\s*-\s+\S/.test(l)) && /\n\s*\n/.test(text));
+}
+
+/* Detect Moodle GIFT quiz syntax (ignoring // comments). */
+export function isGift(raw){
+  const text = stripBom(raw).trim();
+  if (!text || text.includes("\t")) return false;
+  const body = text.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
+  // Match an unescaped { ... } answer block containing = / ~ or True/False marker.
+  const re = /(?:^|[^\\])\{([\s\S]*?)(?:^|[^\\])\}/g;
+  let m;
+  while ((m = re.exec(body))) {
+    const inner = m[1].trim();
+    if (!inner) continue;
+    if (/^(?:T|TRUE|F|FALSE)(?:\s*#[\s\S]*)?$/i.test(inner)) return true;
+    if (/(?:^|[^\\])[=~]/.test(inner)) return true;
+  }
+  return false;
+}
+
+/* Detect RFC-4180 CSV without mangling prose sentences that happen to contain commas. */
+export function looksLikeCsv(raw){
+  const text = stripBom(raw).trim();
+  if (!text || text.includes("\t") || !text.includes(",")) return false;
+  if (isGift(text) || hasQuizBlocks(text)) return false;
+
+  const lines = text.split("\n").map(l => l.trim()).filter(l => l && !isVerifiedCell(l));
+  if (!lines.length) return false;
+
+  // Quoted CSV fields (e.g. "Dewey, John","1859-1952","Clue") are unambiguous even on 1 line.
+  const hasQuotedCsv = /(?:^|\n)\s*"(?:[^"]|"")*"\s*,|,\s*"(?:[^"]|"")*"\s*(?:,|\n|$)/.test(text);
+  if (hasQuotedCsv) {
+    const parsed = parseCsv(text);
+    return parsed.rows.length >= 1 && parsed.rows.some(r => r.length >= 2);
+  }
+
+  // Unquoted CSV requires at least 2 lines so a single prose sentence with commas is never split.
+  if (lines.length < 2) return false;
+
+  // If lines use "|" before the first comma, treat as pipe-separated (commas belong inside text).
+  const pipeFirst = lines.filter(l => {
+    const pi = l.indexOf("|"), ci = l.indexOf(",");
+    return pi >= 0 && (ci < 0 || pi < ci);
+  }).length;
+  if (pipeFirst >= Math.ceil(lines.length / 2)) return false;
+
+  // If lines use "Term: definition, with commas", treat as colon-separated, not CSV.
+  const colonFirst = lines.filter(l => /^[^,]{1,90}:\s+/.test(l)).length;
+  if (colonFirst >= Math.ceil(lines.length / 2)) return false;
+
+  const parsed = parseCsv(text);
+  const rows = parsed.rows;
+  if (rows.length < 2 || rows.some(r => r.length < 2 || r.length > 8)) return false;
+
+  // Require consistent column count across at least 80% of rows.
+  const counts = new Map();
+  for (const r of rows) counts.set(r.length, (counts.get(r.length) || 0) + 1);
+  let modeCount = 0, modeCols = 0;
+  for (const [k, v] of counts) { if (v > modeCount) { modeCount = v; modeCols = k; } }
+  if (modeCols < 2 || modeCount / rows.length < 0.8) return false;
+
+  // Guard 2-column unquoted lines against prose sentences with one interior comma
+  // (e.g. "Rousseau publishes Emile, arguing that children learn.").
+  if (modeCols === 2) {
+    const CLAUSE_START_RE = /^(?:who|which|that|where|when|while|and|but|or|yet|so|because|although|though|arguing|claiming|stating|showing|calling|explaining|describing|leading|making|using|including)\b/;
+    const proseLike = rows.filter(r => {
+      const c0 = r[0] || "", c1 = r[1] || "";
+      const words0 = (c0.match(/\S+/g) || []).length;
+      if (c0.endsWith("?")) return false;
+      return (words0 >= 3 && /^[a-z]/.test(c1) && /[.!]$/.test(c1))
+        || (words0 >= 2 && CLAUSE_START_RE.test(c1));
+    }).length;
+    if (proseLike >= Math.ceil(rows.length / 2)) return false;
+  }
+
+  return true;
+}
+
+/* Identify the pasted text format for a calm live badge inside Quick Paste. */
+export function detectPasteFormat(raw){
+  const text = stripBom(raw).trim();
+  if (!text) return null;
+  if (text.includes("\t")) return { id: "tsv", label: "Detected: Spreadsheet (TSV)" };
+  if (isGift(text)) return { id: "gift", label: "Detected: Moodle GIFT" };
+  if (looksLikeCsv(text)) return { id: "csv", label: "Detected: CSV file" };
+  if (hasQuizBlocks(text)) return { id: "qa", label: "Detected: Word / Q&A list" };
+  const lines = text.split("\n").map(l => l.trim()).filter(l => l && !isVerifiedCell(l));
+  if (lines.some(l => l.includes("|"))) return { id: "pipe", label: "Detected: Pipe-separated list" };
+  if (lines.some(l => /^[^:]{1,90}:\s+/.test(l))) return { id: "colon", label: "Detected: Colon-separated list" };
+  return { id: "lines", label: "Detected: Plain line list" };
+}
+
+/* Split a single non-TSV/CSV line on | first, otherwise on ": " (never splitting dates like 1859-1952 or 1859–1952). */
 function splitLine(line){
   const l = line.trim();
   if (!l || isVerifiedCell(l)) return null;
@@ -54,14 +170,26 @@ function splitLine(line){
 
 export function parseRows(raw){
   const text = stripBom(raw).trim();
-  if (!text) return { rows: [], warnings: [] };
+  if (!text) return { rows: [], warnings: [], format: null };
   const warnings = [];
   if (text.includes("\t")) {
     const t = parseTsv(text);
     if (t.unclosedQuote) warnings.push("Found an unclosed quote mark — treated quotes literally.");
-    return { rows: t.rows, warnings };
+    return { rows: t.rows, warnings, format: "tsv" };
   }
-  return { rows: text.split("\n").map(splitLine).filter(Boolean), warnings };
+  if (looksLikeCsv(text)) {
+    const c = parseCsv(text);
+    if (c.unclosedQuote) warnings.push("Found an unclosed quote mark — treated quotes literally.");
+    return { rows: c.rows, warnings, format: "csv" };
+  }
+  return { rows: text.split("\n").map(splitLine).filter(Boolean), warnings, format: "lines" };
+}
+
+function dropSpreadsheetHeader(rows, format){
+  if ((format === "tsv" || format === "csv") && rows.length >= 2 && isHeaderRow(rows[0])) {
+    return rows.slice(1);
+  }
+  return rows;
 }
 
 function stripVerifiedCols(cols, warnings, rowNum){
@@ -80,7 +208,8 @@ export function parseCards(raw, opts = {}){
   const cap = opts.codeStyle === "numbers" ? 9 : 26;
   const existing = opts.existing || 0;
   const seen = new Set((opts.existingTerms || []).map(t => String(t || "").trim().toLowerCase()).filter(Boolean));
-  const { rows, warnings } = parseRows(raw);
+  const { rows: rawRows, warnings, format } = parseRows(raw);
+  const rows = dropSpreadsheetHeader(rawRows, format);
   const items = [];
   let skippedCap = 0;
 
@@ -112,21 +241,183 @@ export function parseCards(raw, opts = {}){
   return { items, warnings };
 }
 
-/* ---------- 2. Quiz questions ---------- */
-const CHOICE_RE = /^(\*?)\s*(?:([*-])\s+|([A-Ha-h])[.)]\s+)(.*)$/;
+/* ---------- 2. Quiz questions (including Moodle GIFT) ---------- */
+function unescapeGift(s){
+  return String(s ?? "")
+    .replace(/\\n/g, " ")
+    .replace(/\\([=~#{}:\[\]])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function splitUnescaped(str, char){
+  const out = [];
+  let cur = "", esc = false;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (esc) { cur += "\\" + ch; esc = false; }
+    else if (ch === "\\") esc = true;
+    else if (ch === char) { out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  if (esc) cur += "\\";
+  out.push(cur);
+  return out;
+}
+
+function parseGift(text){
+  const items = [], warnings = [];
+  const rawLines = text.split("\n");
+  const chunks = [];
+  let cur = [], depth = 0, seenBlock = false, verifiedIgnored = false;
+
+  const flush = () => {
+    if (cur.length) { chunks.push(cur.join("\n")); cur = []; depth = 0; seenBlock = false; }
+  };
+
+  for (const rawLine of rawLines) {
+    const l = rawLine.trim();
+    if (/^\/\//.test(l)) {
+      if (/verified\s*:/i.test(l)) verifiedIgnored = true;
+      continue;
+    }
+    if (isVerifiedCell(l)) { verifiedIgnored = true; continue; }
+    if (!l) {
+      if (depth === 0) flush();
+      else cur.push("");
+      continue;
+    }
+    if (depth === 0 && seenBlock) {
+      flush();
+    }
+    cur.push(rawLine);
+    let esc = false;
+    for (let i = 0; i < l.length; i++) {
+      const ch = l[i];
+      if (esc) { esc = false; continue; }
+      if (ch === "\\") { esc = true; continue; }
+      if (ch === "{") depth++;
+      else if (ch === "}" && depth > 0) { depth--; if (depth === 0) seenBlock = true; }
+    }
+  }
+  flush();
+
+  if (verifiedIgnored) warnings.push("Ignored “Verified:” line — pasted items always start unchecked.");
+
+  chunks.forEach((chunk, idx) => {
+    // Strip optional ::Title:: and optional [html]/[markdown]/[plain]/[moodle] format tag.
+    let work = chunk.trim();
+    work = work.replace(/^::(?:\\:|[^:])*::\s*/, "");
+    work = work.replace(/^\[(?:html|moodle|plain|markdown)\]\s*/i, "");
+
+    // Locate first unescaped { ... } answer block.
+    let openAt = -1, closeAt = -1, esc = false, d = 0;
+    for (let i = 0; i < work.length; i++) {
+      const ch = work[i];
+      if (esc) { esc = false; continue; }
+      if (ch === "\\") { esc = true; continue; }
+      if (ch === "{") { if (d === 0) openAt = i; d++; }
+      else if (ch === "}") { d--; if (d === 0 && openAt >= 0) { closeAt = i; break; } }
+    }
+    if (openAt < 0 || closeAt < 0) return;
+
+    const before = unescapeGift(work.slice(0, openAt));
+    const after = unescapeGift(work.slice(closeAt + 1));
+    const prompt = after ? `${before} ______ ${after}`.replace(/\s+/g, " ").trim() : before;
+    let body = work.slice(openAt + 1, closeAt).trim();
+
+    // Extract optional general feedback after ####
+    let generalExplain = "";
+    const genMatch = body.match(/(?:^|[^\\])####([\s\S]*)$/);
+    if (genMatch) {
+      generalExplain = unescapeGift(genMatch[1]);
+      body = body.slice(0, genMatch.index + (genMatch[0].startsWith("#") ? 0 : 1)).trim();
+    }
+
+    // True / False: {T}, {TRUE}, {F}, {FALSE} with optional #feedback
+    const tfMatch = body.match(/^(T|TRUE|F|FALSE)(?:\s*#([\s\S]*))?$/i);
+    if (tfMatch) {
+      const isTrue = /^t/i.test(tfMatch[1]);
+      const fbParts = tfMatch[2] ? splitUnescaped(tfMatch[2], "#").map(unescapeGift).filter(Boolean) : [];
+      const explain = generalExplain || fbParts[fbParts.length - 1] || "";
+      items.push({
+        prompt,
+        kind: "choice",
+        answers: "",
+        choices: ["True", "False"],
+        correct: isTrue ? 0 : 1,
+        explain,
+        source: "",
+        verified: false
+      });
+      return;
+    }
+
+    // Parse = and ~ answer tokens inside { ... }.
+    const tokens = [];
+    let curTok = null;
+    esc = false;
+    for (let i = 0; i < body.length; i++) {
+      const ch = body[i];
+      if (esc) { if (curTok) curTok.raw += "\\" + ch; esc = false; continue; }
+      if (ch === "\\") { esc = true; continue; }
+      if (ch === "=" || ch === "~") {
+        if (curTok) tokens.push(curTok);
+        curTok = { marker: ch, raw: "" };
+      } else if (curTok) {
+        curTok.raw += ch;
+      }
+    }
+    if (curTok) tokens.push(curTok);
+    if (!tokens.length) return;
+
+    const parsedOpts = tokens.map(tok => {
+      const parts = splitUnescaped(tok.raw, "#");
+      let val = parts[0] || "";
+      const feedback = parts.length > 1 ? unescapeGift(parts.slice(1).join("#")) : "";
+      let isCorrect = tok.marker === "=";
+      const pct = val.match(/^\s*%(-?\d+(?:\.\d+)?)%\s*/);
+      if (pct) {
+        if (Number(pct[1]) >= 100) isCorrect = true;
+        val = val.slice(pct[0].length);
+      }
+      return { marker: tok.marker, isCorrect, text: unescapeGift(val), feedback };
+    }).filter(o => o.text);
+
+    if (!parsedOpts.length) return;
+
+    const hasDistractor = parsedOpts.some(o => o.marker === "~");
+    if (hasDistractor) {
+      const choices = parsedOpts.map(o => o.text);
+      const correctIdxs = parsedOpts.map((o, i) => o.isCorrect ? i : -1).filter(i => i >= 0);
+      let correct = correctIdxs.length ? correctIdxs[0] : 0;
+      if (correctIdxs.length > 1) warnings.push(`GIFT item ${idx + 1} marked ${correctIdxs.length} correct choices — kept the first one; please check.`);
+      if (!correctIdxs.length) warnings.push(`GIFT item ${idx + 1} had no = correct choice marked (defaulted to choice 1 — please check).`);
+      const explain = generalExplain || parsedOpts[correct]?.feedback || parsedOpts.find(o => o.feedback)?.feedback || "";
+      items.push({ prompt, kind: "choice", answers: "", choices, correct, explain, source: "", verified: false });
+    } else {
+      const answers = parsedOpts.map(o => o.text).join(" | ");
+      const explain = generalExplain || parsedOpts.find(o => o.feedback)?.feedback || "";
+      items.push({ prompt, kind: "short", answers, choices: ["", "", "", ""], correct: 0, explain, source: "", verified: false });
+    }
+  });
+
+  return { items, warnings };
+}
+
 export function parseQuiz(raw){
   const text = stripBom(raw).trim();
   if (!text) return { items: [], warnings: [] };
+
+  // 1. Moodle GIFT format
+  if (isGift(text)) {
+    return parseGift(text);
+  }
+
   const items = [], warnings = [];
 
-  // Block Q:/A: or multiple-choice format (supports Word "1. Question" + "A) / *C)" as well as "- / *")
-  const lines = text.split("\n");
-  const hasBlocks = !text.includes("\t") && (
-    lines.some(l => /^\s*q\d*\s*[:.)]/i.test(l))
-    || lines.some(l => /^\s*(?:\*?\s*[A-Ha-h][.)]\s+|\*\s+\S)/.test(l))
-    || (lines.some(l => /^\s*-\s+\S/.test(l)) && /\n\s*\n/.test(text))
-  );
-  if (hasBlocks) {
+  // 2. Block Q:/A: or multiple-choice format (supports Word "1. Question" + "A) / *C)" as well as "- / *")
+  if (hasQuizBlocks(text)) {
     // Split on blank lines, AND also split consecutive Word numbered questions ("1. ...\nA) ...\n2. ...") with no blank line between them.
     const blocks = [];
     let cur = [], seenAnswer = false;
@@ -182,12 +473,18 @@ export function parseQuiz(raw){
     return { items, warnings };
   }
 
-  // Row format: TSV (Question \t Answer \t Explain) or line with " | "
-  let rows;
+  // 3. Row format: TSV, CSV (Question, Answer, Explain) or line with " | "
+  let rows, format = "lines";
   if (text.includes("\t")) {
     const t = parseTsv(text);
     if (t.unclosedQuote) warnings.push("Found an unclosed quote mark — treated quotes literally.");
     rows = t.rows;
+    format = "tsv";
+  } else if (looksLikeCsv(text)) {
+    const c = parseCsv(text);
+    if (c.unclosedQuote) warnings.push("Found an unclosed quote mark — treated quotes literally.");
+    rows = c.rows;
+    format = "csv";
   } else {
     rows = text.split("\n").map(l => l.trim()).filter(l => l && !isVerifiedCell(l)).map(l => {
       if (l.includes("|")) {
@@ -199,6 +496,7 @@ export function parseQuiz(raw){
       return [l];
     });
   }
+  rows = dropSpreadsheetHeader(rows, format);
   rows.forEach((rawCols, idx) => {
     const cols = stripVerifiedCols(rawCols, warnings, idx + 1);
     const prompt = (cols[0] || "").replace(/^\d+[.)]\s+/, "").trim(), answers = cols[1] || "", explain = cols[2] || "";
@@ -214,11 +512,17 @@ export function parseMessages(raw){
   const text = stripBom(raw).trim();
   if (!text) return { items: [], warnings: [] };
   const items = [], warnings = [];
-  let rows;
+  let rows, format = "lines";
   if (text.includes("\t")) {
     const t = parseTsv(text);
     if (t.unclosedQuote) warnings.push("Found an unclosed quote mark — treated quotes literally.");
     rows = t.rows;
+    format = "tsv";
+  } else if (looksLikeCsv(text)) {
+    const c = parseCsv(text);
+    if (c.unclosedQuote) warnings.push("Found an unclosed quote mark — treated quotes literally.");
+    rows = c.rows;
+    format = "csv";
   } else {
     rows = text.split("\n").map(l => l.trim()).filter(l => l && !isVerifiedCell(l)).map(l => {
       if (l.includes("|")) {
@@ -230,6 +534,7 @@ export function parseMessages(raw){
       return [l];
     });
   }
+  rows = dropSpreadsheetHeader(rows, format);
   rows.forEach((rawCols, idx) => {
     const cols = stripVerifiedCols(rawCols, warnings, idx + 1);
     const msg = cols[0] || "", answers = cols[1] || "";
@@ -243,7 +548,8 @@ export function parseMessages(raw){
 
 /* ---------- 4. Timeline ordering items ---------- */
 export function parseOrdering(raw){
-  const { rows, warnings } = parseRows(raw);
+  const { rows: rawRows, warnings, format } = parseRows(raw);
+  const rows = dropSpreadsheetHeader(rawRows, format);
   const items = [];
   rows.forEach((rawCols, idx) => {
     const cols = stripVerifiedCols(rawCols, warnings, idx + 1);
@@ -257,7 +563,8 @@ export function parseOrdering(raw){
 
 /* ---------- 5. Sorting slips ---------- */
 export function parseSorting(raw, categories = []){
-  const { rows, warnings } = parseRows(raw);
+  const { rows: rawRows, warnings, format } = parseRows(raw);
+  const rows = dropSpreadsheetHeader(rawRows, format);
   const cats = (categories || []).map(c => String(c || "").trim().toLowerCase());
   const items = [];
   rows.forEach((rawCols, idx) => {
@@ -288,17 +595,69 @@ export function parseSorting(raw, categories = []){
 }
 
 /* ---------- 6. Starter blank room blueprints (structure only, zero fabricated facts) ---------- */
+const blankCardSlot = (decoy = false) => ({ term: "", detail: "", icon: "", clue: "", code: "", decoy, source: "", verified: false });
+const blankQuestionSlot = (kind = "short") => ({ prompt: "", kind, answers: "", choices: ["", "", "", ""], correct: 0, explain: "", source: "", verified: false });
+const blankOrderSlot = () => ({ text: "", label: "", source: "", verified: false });
+const blankSortSlot = (category = 0) => ({ text: "", category, source: "", verified: false });
+const blankCipherSlot = () => ({ text: "", answers: "", source: "", verified: false });
+
 export const SHAPES = {
-  matching: { label: "5-card matching set (4 clues + 1 decoy slot)", build: () => [
-    { term: "", detail: "", icon: "", clue: "", code: "", decoy: false, source: "", verified: false },
-    { term: "", detail: "", icon: "", clue: "", code: "", decoy: false, source: "", verified: false },
-    { term: "", detail: "", icon: "", clue: "", code: "", decoy: false, source: "", verified: false },
-    { term: "", detail: "", icon: "", clue: "", code: "", decoy: false, source: "", verified: false },
-    { term: "", detail: "", icon: "", clue: "", code: "", decoy: true, source: "", verified: false }
-  ] },
-  quiz: { label: "3-question checkpoint (blank slots)", build: () => [0, 1, 2].map(() => ({ prompt: "", kind: "short", answers: "", choices: ["", "", "", ""], correct: 0, explain: "", source: "", verified: false })) },
-  ordering: { label: "5-step timeline (blank slots)", build: () => [0, 1, 2, 3, 4].map(() => ({ text: "", label: "", source: "", verified: false })) },
-  sorting: { label: "4-slip sort (blank slots)", build: () => [0, 1, 2, 3].map(() => ({ text: "", category: 0, source: "", verified: false })) }
+  matching: {
+    label: "5-card matching set (4 clues + 1 decoy slot)",
+    build: () => [blankCardSlot(false), blankCardSlot(false), blankCardSlot(false), blankCardSlot(false), blankCardSlot(true)],
+    more: [
+      {
+        id: "vocab-6-2",
+        label: "6-term vocab match + 2 decoys",
+        build: () => [
+          blankCardSlot(false), blankCardSlot(false), blankCardSlot(false),
+          blankCardSlot(false), blankCardSlot(false), blankCardSlot(false),
+          blankCardSlot(true), blankCardSlot(true)
+        ]
+      }
+    ]
+  },
+  quiz: {
+    label: "Bell-ringer 3-question check (blank slots)",
+    build: () => [0, 1, 2].map(() => blankQuestionSlot("short")),
+    more: [
+      {
+        id: "mixed-5",
+        label: "5-question mixed check (3 short + 2 multiple choice)",
+        build: () => [
+          blankQuestionSlot("short"), blankQuestionSlot("short"), blankQuestionSlot("short"),
+          blankQuestionSlot("choice"), blankQuestionSlot("choice")
+        ]
+      }
+    ]
+  },
+  ordering: {
+    label: "5-step process / timeline (blank slots)",
+    build: () => [0, 1, 2, 3, 4].map(() => blankOrderSlot()),
+    more: [
+      {
+        id: "timeline-7",
+        label: "7-event timeline (blank slots)",
+        build: () => [0, 1, 2, 3, 4, 5, 6].map(() => blankOrderSlot())
+      }
+    ]
+  },
+  sorting: {
+    label: "2-column compare & sort (6 blank slips)",
+    build: () => [0, 1, 0, 1, 0, 1].map(cat => blankSortSlot(cat)),
+    more: [
+      {
+        id: "quick-4",
+        label: "4-slip quick sort (blank slots)",
+        build: () => [0, 1, 0, 1].map(cat => blankSortSlot(cat))
+      }
+    ]
+  },
+  cipher: {
+    label: "3-clue cipher dispatch (blank slots)",
+    build: () => [0, 1, 2].map(() => blankCipherSlot()),
+    more: []
+  }
 };
 
 /* ---------- 7. Look-alike-free collegiate exit-password suggester (no 0/O/1/I/L) ---------- */

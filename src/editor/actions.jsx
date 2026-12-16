@@ -1,10 +1,10 @@
 /* What both modes do with the escape room as a whole: start or open one, back it up, check it before students get
    it (problems, the exit password, unchecked items), make a class link, and show the preview, answer sheet and card. */
-import { S, ER, SAMPLE, clone, changed, saveNow, saveMeta, backedUp, download, gameHtml, fileName, rerender, say, stripCheck,
+import { S, ER, SAMPLE, clone, changed, resetHistory, saveNow, saveMeta, backedUp, download, gameHtml, fileName, rerender, say, stripCheck,
   lsGet, keyOf, switchTo, contrastOn, readableOn, prefSet, applyDisplay, mqForced, isHttp } from "./store.js";
 import { Icon } from "./controls.jsx";
 import { ask, tell, toast, overlay, closeFolder, askPasswordSlip, previewOpen, modalOpen, modalClose } from "./layers.jsx";
-import { answerSheetHtml, teacherCardHtml } from "./sheets.js";
+import { answerSheetHtml, teacherCardHtml, paperPacketHtml } from "./sheets.js";
 import { TYPES } from "./rooms.jsx";
 import { WIZ, renderWizard, problemsLinked } from "./wizard.jsx";
 
@@ -34,6 +34,7 @@ export async function startEscapeRoom(next, fromFile){
   // a new entry in the list, unless the open one was only just started and never changed (then it is simply replaced)
   if (!(S.stored && S.meta.startRev === S.meta.rev)) S.curId = null;
   S.cfg = next; S.sel = "settings"; S.tabOf.clear(); S.meta = { rev: 0, backupRev: 0, backupAt: 0, savedAt: 0, reached: 3 };
+  resetHistory();
   changed(); if (fromFile) backedUp(); else saveNow();
   S.meta.startRev = S.meta.rev; saveMeta();
   return true;
@@ -150,6 +151,11 @@ export function openTeacherCard(){
   const html = teacherCardHtml();
   overlay({ title: "Teacher card: for you, not for students", wide: true, body: () => <iframe title="Teacher card" srcDoc={html} onLoad={escInFrame} />,
     extra: () => <button className="inkline" id="card-print" onClick={printFrame()}><Icon name="print" />Print</button> });
+}
+export function openPaperPacket(){
+  const html = paperPacketHtml();
+  overlay({ title: "Printable paper packet: student copy (no answers)", wide: true, body: () => <iframe title="Printable paper packet" srcDoc={html} onLoad={escInFrame} />,
+    extra: () => <button type="button" className="inkline" id="paper-print" onClick={printFrame()}><Icon name="print" />Print paper packet</button> });
 }
 
 /* ---------- the first-visit accessibility prompt ----------

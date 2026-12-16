@@ -8,17 +8,18 @@
 import { Fragment } from "react";
 import { RadioGroup, Radio } from "@ui-sdk/react/radio";
 import { Checkbox } from "@ui-sdk/react/checkbox";
-import { S, ER, SAMPLE, clone, changed, rerender, say, saveNow, saveMeta, unbacked, when, download, gameHtml, slug, backedUp, lsDel, keyOf, writeLib,
+import { S, ER, SAMPLE, clone, changed, pushUndoPoint, undo, redo, canUndo, canRedo, resetHistory, rerender, say, saveNow, saveMeta, unbacked, when, download, gameHtml, slug, backedUp, lsDel, keyOf, writeLib,
   switchTo, sampleUnchecked, isHttp } from "./store.js";
 import { Icon } from "./controls.jsx";
 import { ask, toast } from "./layers.jsx";
+import { lmsAssignmentText, moodleGiftQuiz } from "./sheets.js";
 import { TYPES, PAGES, roomStatus, blankQuestion, blankCard, blankMessage } from "./rooms.jsx";
 import { closeCabinet, benchMq, SaveStatus } from "./workshop.jsx";
-import { backup, blankConfig, parseSaved, startEscapeRoom, openPreview, openAnswerSheet, openTeacherCard, readyToDownload, needsPassword, suggestPassword,
+import { backup, blankConfig, parseSaved, startEscapeRoom, openPreview, openAnswerSheet, openTeacherCard, openPaperPacket, readyToDownload, needsPassword, suggestPassword,
   makeClassLink, linkFresh, linkWords, LinkNotes, copyText, askA11y } from "./actions.jsx";
 import { QUIZ_Q, ROOM_KIND, LMS, deliveryWords } from "./words.js";
 import { parseCards, parseQuiz, parseMessages, suggestFriendlyPassword, draftRoomStory } from "./paste.js";
-import { PasteFold, RoomSourceBar, BlueprintBar } from "./automate.jsx";
+import { PasteFold, RoomSourceBar, BlueprintBar, StudyGuideImporter } from "./automate.jsx";
 
 export const STEP_ORDER = ["welcome", "start", "name", "rooms", "room", "facts", "try", "deliver", "walk", "done"];
 const STEP_LABEL = { welcome: "Welcome", start: "How to start", name: "Name it", rooms: "Your rooms", room: "Fill in each room", facts: "Check your facts",
@@ -165,13 +166,18 @@ async function wizContinue(def, r){
   wizGo(def.next(r));
 }
 export function Wizard(){
-  const r = WIZ.route;
+  let r = WIZ.route;
+  if (r && r.step === "room" && !S.cfg.rooms[r.r]) r = { step: "rooms", r: 0, part: "", q: new URLSearchParams() };
   const def = r && WSTEPS[r.step];
   const n = r ? stepNo(r.step) : 0, back = def && def.back ? def.back(r) : null;
+  const doUndo = () => { if (!undo()) return; if (!canUndo() && canRedo()) document.getElementById("wiz-redo")?.focus(); };
+  const doRedo = () => { if (!redo()) return; if (!canRedo() && canUndo()) document.getElementById("wiz-undo")?.focus(); };
   return <div id="wizard">
     <svg className="wdecor" viewBox="0 0 160 200" aria-hidden="true" focusable="false"><circle cx="52" cy="46" r="18" fill="rgba(200,220,235,.07)" /><circle cx="104" cy="52" r="18" fill="rgba(200,220,235,.07)" /><g fill="none" stroke="#b08a3e" strokeWidth="2.2" strokeLinecap="round"><circle cx="52" cy="46" r="19" /><circle cx="104" cy="52" r="19" /><path d="M70 42q8-7 16 2M33 44 12 30M122.500 55.500 150 62" /></g><path d="M41 37a13 13 0 0 1 9-5M93 43a13 13 0 0 1 9-5" fill="none" stroke="#fff" strokeOpacity=".28" strokeWidth="1.6" strokeLinecap="round" /><g transform="translate(28 176) rotate(-32)" stroke="#2a1a08" strokeWidth="1" strokeLinejoin="round"><rect x="14" y="-5" width="96" height="10" fill="#b5852f" /><path d="M14-1.700h96M14 1.700h96" strokeOpacity=".4" strokeWidth=".7" fill="none" /><path d="M14-5 0 0l14 5z" fill="#d9c39a" /><path d="M4.500-1.600 0 0l4.500 1.600z" fill="#2a1d14" /><rect x="110" y="-5" width="9" height="10" fill="#9aa3ab" /><path d="M113-5v10M116-5v10" strokeOpacity=".5" strokeWidth=".7" fill="none" /><rect x="119" y="-5" width="10" height="10" rx="2.5" fill="#a5463a" /></g><g transform="translate(88 168) rotate(18)" fill="none" stroke="#c9a556" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><circle cx="0" cy="0" r="9" /><circle cx="0" cy="0" r="3" strokeWidth="1.4" /><path d="M9 0h38M36 0v9M44 0v7" /></g></svg>
     <div className="wtop" role="banner">
       <p className="brand">Escape room maker</p>
+      <button type="button" className="cut" id="wiz-undo" title="Undo last change (Ctrl+Z)" disabled={!canUndo()} onClick={doUndo}><Icon name="undo" />Undo</button>
+      <button type="button" className="cut" id="wiz-redo" title="Redo change (Ctrl+Shift+Z)" disabled={!canRedo()} onClick={doRedo}><Icon name="redo" />Redo</button>
       {isHttp() ? <a className="cut" id="wiz-home" href="index.html">Front page</a> : null}
       <button type="button" className="cut" id="wiz-a11y" aria-haspopup="dialog" onClick={e => askA11y(e.currentTarget)}>Accessibility options</button>
       <SaveStatus id="wiz-save" cls="save" />
@@ -311,6 +317,7 @@ WSTEPS.done = {
         {row("How students get it", deliveryWords() || "Not chosen yet", "deliver", "how students get it")}
         {row("Exit password", pw || "Not chosen yet", "password", "the exit password", hashFor("password", { from: "done" }))}
       </dl>
+      {S.mode === "wizard" ? <LmsPack /> : null}
       <h2>Keep a card</h2>
       <p id="wiz-card-note">One printed page with the name, the rooms, the exit password, the date of your last backup and how to change it later. Keep it with your course notes.</p>
       <Btn className="stamp" id="wiz-card" aria-describedby="wiz-card-note" onClick={openTeacherCard}><Icon name="print" />Print a card for this escape room</Btn>
@@ -333,7 +340,7 @@ WSTEPS.hub = {
   title: () => "Your escape room",
   continue: false,
   body: () => {
-    const cfg = S.cfg, st = ER.reviewStatus(cfg);
+    const cfg = S.cfg, st = ER.reviewStatus(cfg), est = ER.estimateTime(cfg);
     const task = (id, label, href, status, todo, ok) => <li id={id} key={id}><a href={href}>{label}</a><span className={"st" + (todo ? " todo" : ok ? " ok" : "")}>{status}</span></li>;
     const upNext = !String(cfg.meta?.title || "").trim()
       ? { why: "Give your escape room a chapter or unit name.", label: "Name and course", href: hashFor("name") }
@@ -352,6 +359,7 @@ WSTEPS.hub = {
     return <>
       <H1>Your escape room</H1>
       <p className="wcap" id="wiz-hub-title">{cfg.meta?.title || "Untitled"}</p>
+      <p className="time-badge" id="wiz-time-badge" style={{ whiteSpace: "normal", maxWidth: "100%", margin: ".35rem 0 .65rem" }}><Icon name="clock" /><span style={{ minWidth: 0 }}>{`${est.label} (${est.pacing})`}</span></p>
       <section className="hub-next" id="wiz-hub-next" aria-labelledby="wiz-hub-next-h">
         <div className="hub-next-copy"><p className="wcap" id="wiz-hub-next-h">Up next</p><p>{upNext.why}</p></div>
         {upNext.act ? <Btn className="plate" onClick={upNext.act}>{upNext.label}</Btn>
@@ -400,6 +408,7 @@ function Library(){
         const copy = clone(S.cfg); copy.meta = { ...(copy.meta || {}), title: `${S.cfg.meta?.title || "Untitled"} (copy)` };
         if (S.saveTimer) saveNow();
         S.curId = null; S.cfg = copy; S.meta = { rev: 0, backupRev: 0, backupAt: 0, savedAt: 0, reached: S.meta.reached, delivery: S.meta.delivery ? { ...S.meta.delivery } : undefined };
+        resetHistory();
         changed(); saveNow(); renderWizard("heading"); toast(`Made a copy: “${copy.meta.title}”. It is open now, and the original is still in your list.`);
       }}><Icon name="page" />Make a copy of this one</Btn>
     </div>
@@ -415,19 +424,20 @@ WSTEPS.rooms = {
   title: () => "Your rooms",
   back: () => hashFor("name"),
   body: () => {
-    const cfg = S.cfg, err = wErr("rooms");
-    const move = r => { [cfg.rooms[r - 1], cfg.rooms[r]] = [cfg.rooms[r], cfg.rooms[r - 1]]; changed(); renderWizard();
+    const cfg = S.cfg, err = wErr("rooms"), est = ER.estimateTime(cfg);
+    const move = r => { pushUndoPoint(); [cfg.rooms[r - 1], cfg.rooms[r]] = [cfg.rooms[r], cfg.rooms[r - 1]]; changed({ immediate: true }); renderWizard();
       (document.getElementById(`wiz-room-up-${r}`) || document.getElementById(`wiz-room-change-${r}`))?.focus(); say(`Room ${r + 1} moved up. It is now room ${r}.`); };
     const remove = async r => {
       const room = cfg.rooms[r];
-      if (!(await ask(`Remove room ${r + 1}?`, [`“${room.title || "Untitled"}” and everything in it will be removed.`, "This can't be undone."], { ok: "Remove room", danger: true }))) return;
-      cfg.rooms.splice(r, 1); changed(); renderWizard();
+      if (!(await ask(`Remove room ${r + 1}?`, [`“${room.title || "Untitled"}” and everything in it will be removed.`, "You can undo this with Undo."], { ok: "Remove room", danger: true }))) return;
+      pushUndoPoint(); cfg.rooms.splice(r, 1); changed({ immediate: true }); renderWizard();
       (document.getElementById(`wiz-room-change-${Math.min(r + 1, cfg.rooms.length)}`) || document.getElementById("wiz-add-room")).focus();
       say(`Room ${r + 1} removed. ${cfg.rooms.length} ${cfg.rooms.length === 1 ? "room" : "rooms"} left.`);
     };
     return <>
       <H1>Your rooms</H1>
       <p className="whint" id="wiz-rooms-hint">Students go through the rooms in this order. Most escape rooms have 3 to 5 rooms, and each takes students 3 to 5 minutes.</p>
+      <p className="time-badge" id="wiz-time-badge" style={{ whiteSpace: "normal", maxWidth: "100%", margin: ".2rem 0 .7rem" }}><Icon name="clock" /><span style={{ minWidth: 0 }}>{`${est.label} (${est.pacing})`}</span></p>
       {err ? <Err id="wiz-rooms-err" text={err.text} /> : null}
       {cfg.rooms.length ? <ol className="wlist" id="wiz-room-list">{cfg.rooms.map((room, r) => {
         const s = roomStatus(r), inWiz = !!PARTS[room.type];
@@ -446,6 +456,29 @@ WSTEPS.rooms = {
         : <p id="wiz-rooms-empty">No rooms yet. Add your first room. Not sure which kind? Start with quiz questions.</p>}
       {cfg.rooms.length > 8 ? <p className="wnote">{`That is ${cfg.rooms.length} rooms. Students may need more than half an hour; you could split it into two escape rooms.`}</p> : null}
       <div className="wacts" style={{ marginTop: "1rem" }}><Btn className="stamp" id="wiz-add-room" aria-describedby={err ? "wiz-rooms-err" : undefined} onClick={() => wizGo(hashFor("add"))}><Icon name="plus" />Add a room</Btn></div>
+      <details id="wiz-sg-fold" className="pfold" style={{ marginTop: "1rem" }}>
+        <summary><Icon name="type" /><span>Build rooms from a study guide or notes</span></summary>
+        <div className="pfold-body">
+          <StudyGuideImporter id="wiz-sg" onImport={rooms => {
+            if (!Array.isArray(rooms) || !rooms.length) return;
+            pushUndoPoint();
+            const clean = rooms.map(rm => {
+              const copy = clone(rm);
+              for (const listKey of ["cards", "questions", "items", "messages", "profiles"]) {
+                if (Array.isArray(copy[listKey])) copy[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
+              }
+              ER.reviewItems({ rooms: [copy] }).forEach(x => { x.item.verified = false; });
+              return copy;
+            });
+            S.cfg.rooms.push(...clean);
+            changed({ immediate: true });
+            const det = document.getElementById("wiz-sg-fold");
+            if (det) det.open = false;
+            renderWizard();
+            say(`Added ${clean.length} ${clean.length === 1 ? "room" : "rooms"} from your notes. Every item starts unchecked.`);
+          }} />
+        </div>
+      </details>
       <WHelp><p>Each room is one puzzle with a lock. Students open the lock to go on to the next room. After the last room they get a certificate with the exit password.</p>
         <p>Next you fill in each room, one page at a time.</p></WHelp>
     </>;
@@ -469,7 +502,7 @@ WSTEPS.add = {
       <p>You can add more rooms later, and change their order on the “Your rooms” page.</p></WHelp>
   </>,
   check: () => WIZ.kind ? [] : [{ key: "kind", target: "kind-quiz", text: "Choose what kind of puzzle the room should be" }],
-  save: () => { const room = TYPES[WIZ.kind].blank(); (room.cards || []).forEach(c => { c.decoy = false; }); S.cfg.rooms.push(room); changed(); say(`Room ${S.cfg.rooms.length} added: ${KIND_OPTS.find(o => o.value === WIZ.kind).title}.`); WIZ.kind = null; },
+  save: () => { pushUndoPoint(); const room = TYPES[WIZ.kind].blank(); (room.cards || []).forEach(c => { c.decoy = false; }); S.cfg.rooms.push(room); changed({ immediate: true }); say(`Room ${S.cfg.rooms.length} added: ${KIND_OPTS.find(o => o.value === WIZ.kind).title}.`); WIZ.kind = null; },
   next: () => hashFor("room", { room: S.cfg.rooms.length }),
   go: () => "Add this room"
 };
@@ -1075,13 +1108,26 @@ const WALKS = {
     <PasswordPart withQuiz={false} />
   </>
 };
+function LmsPack(){
+  const url = linkFresh() ? S.meta.link.url : "";
+  return <section className="lms-pack" aria-labelledby="wiz-lms-h">
+    <h2 id="wiz-lms-h">Classroom shortcuts</h2>
+    <p>Copy ready-made student instructions for Canvas, Moodle, or Google Classroom, download a one-question Moodle GIFT quiz, or print an offline student paper packet.</p>
+    <div className="copy">
+      <Btn className="stamp" id="copy-lms-post" onClick={e => copyText(lmsAssignmentText({ linkUrl: url }), e.currentTarget, "The LMS student post")}><Icon name="copy" />Copy LMS student post</Btn>
+      <Btn className="stamp" id="download-gift" onClick={async () => { if (await readyToDownload("gift")) { download(`${slug()}-exit-quiz.gift.txt`, moodleGiftQuiz(), "text/plain;charset=utf-8"); toast("Moodle GIFT quiz downloaded. Import it in your Moodle Question bank."); } }}><Icon name="save" />Download Moodle GIFT quiz (.txt)</Btn>
+      <Btn className="stamp" id="btn-paper-packet" onClick={openPaperPacket}><Icon name="print" />Print paper packet (no answers)</Btn>
+      <span className="done" />
+    </div>
+  </section>;
+}
 WSTEPS.walk = {
   title: () => WALK_TITLE[walkRoute()] || "Put it in your course",
   back: () => hashFor("deliver"),
   body: () => {
     const route = walkRoute();
     if (!WALKS[route]) return <><H1>Put it in your course</H1><p>First choose how your students will get to the escape room.</p><p><a href={hashFor("deliver")}>Choose how students get it</a></p></>;
-    return <><H1>{WALK_TITLE[route]}</H1><p className="whint">Do these in order. Step 1 is here; the rest happen in your course.</p>{WALKS[route]()}</>;
+    return <><H1>{WALK_TITLE[route]}</H1><p className="whint">Do these in order. Step 1 is here; the rest happen in your course.</p>{WALKS[route]()}{S.mode === "wizard" ? <LmsPack /> : null}</>;
   },
   next: () => hashFor("done")
 };

@@ -45,6 +45,8 @@ function hostile() {
   let i = 0; const t = () => P(++i);
   return {
     __preview: true, schema: 1,
+    classroomPreset: t(),
+    defaults: { clockHidden: t(), evil: t(), constructor: "x" },
     meta: { title: t(), course: t(), learningOutcome: t(), codePrefix: t(), lang: '"><script>window.__pwned=99</script>' },
     intro: { heading: t(), story: t() },
     scoring: { mode: "deductions", wrongPenalty: '<img src=x onerror="window.__pwned=77">', hintPenalty: "<b>5</b>", minScore: "x" },
@@ -191,7 +193,10 @@ const unsafe = page => page.evaluate(() => {
 
   await test("hostile content in a link never becomes HTML or script, anywhere in the game", async () => {
     const cfg = hostile();
-    assert.deepEqual(ER.validate(ER.cleanConfig(cfg)), [], "it is a valid escape room");
+    const cleaned = ER.cleanConfig(cfg);
+    assert.equal(cleaned.classroomPreset, undefined, "hostile classroomPreset is dropped");
+    assert.deepEqual(cleaned.defaults, { clockHidden: true }, "hostile defaults only keeps boolean clockHidden");
+    assert.deepEqual(ER.validate(cleaned), [], "it is a valid escape room");
     const link = await ER.toLink(cfg, base + "/play.html");
     const page = await open(link, { motion: "no-preference" });
     await page.locator("#begin").waitFor();

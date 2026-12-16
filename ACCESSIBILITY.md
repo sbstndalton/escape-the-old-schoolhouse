@@ -44,6 +44,9 @@ Also built in:
 - **You move on when you are ready.** After a lock opens, the result stays on screen and a **Go through the door** plate appears under it, with the keyboard on it. Nothing changes room by itself.
 - **Your own text size.** The game never sets the text size from the window. It follows the browser's font-size setting and zoom, up to 400%, and the room becomes one scrolling column when it no longer fits.
 - **Keyboard only.** Everything works with Tab, Enter, Space, the arrow keys and Esc. Nothing needs a drag.
+- **Notebook scratchpad.** A labelled working notes area inside the notebook saves locally on the device during play (sent nowhere) so students do not have to hold clues or partial codes in working memory.
+- **Tactile clue check-off marks.** Clue cards can be checked off as you work through them with a keyboard-operable toggle (`aria-pressed`), shown with both a visible mark and wording rather than colour alone.
+- **Certificate study sheet & copy exit password.** The completion certificate provides a one-press **Copy exit password** button (with polite live-region confirmation) and a printable study recap of what each room taught.
 - **Windows High Contrast** and other forced-colour modes are supported.
 
 ### Read aloud
@@ -353,10 +356,13 @@ Everything below runs in `npm test` (`tests/a11y-editor.js`, plus the editor tes
 - **Text size, zoom and small screens:** sizes are in `rem`, breakpoints are in `em`, tabs and buttons wrap, and on very small or heavily zoomed windows nothing is pinned.
 - **The preview rail and the answer-key envelope** are fully operable and labelled: every rail button has a name, the current room is marked, room changes are announced, and Esc returns focus to the button that opened the preview. Opening the preview leaves focus on **Exit preview**; jumping to a room keeps it on the rail. With **Show answers** on, the answers are a labelled strip in the student view's page flow, above the room (never on top of it), with its own **Hide answers** button.
 - **Placeholders** are examples that start with "e.g.", in lighter italic type than what you type (6.4:1 on paper, against 12:1 for typed text), and an empty one-line field has a dashed rule, so an example can't be mistaken for an answer. Every field also has a real label.
+- **Classroom UDL presets & offline paper packet.** Teachers can apply a one-click **Supportive / UDL mode** preset (completion credit, clock hidden by default while keeping the student's own toggle, and zero-spoiler starter hints in blank slots) and print a self-contained **offline paper packet** for students who work better on paper or without a device.
+- **Study-guide & multi-format import.** Bulk paste and local `.csv`/`.tsv`/`.txt`/`.md` uploads (including Moodle GIFT and pasted study notes) show a live preview, announce counts through the polite live region, and keep every imported item unchecked (`verified: false`) until the teacher verifies it.
+- **Global find & jump to unchecked.** Teachers can search across every room and setting, filter to unchecked items or accessibility notes, and jump straight to the next unchecked room by keyboard.
 
 ### Accessibility check (helping teachers write accessible content)
 
-The **Accessibility check** drawer reads what the teacher wrote and lists common barriers. Each note says where it is, why it matters and what to do, in plain language, and jumps to the spot. It is advice only: it never blocks preview or export. The count is shown on the drawer and in the Export folder, and the notes are printed at the end of the answer sheet together with a short "by hand" list.
+The **Accessibility check** drawer reads what the teacher wrote and lists common barriers. Each note says where it is, why it matters and what to do, in plain language, and jumps to the spot. Safe mechanical notes (`look-alike`, `caps`, and `device` wording) offer a one-click auto-fix that resets any edited item back to unchecked so the teacher reviews the wording; judgement-based notes stay advisory. It never blocks preview or export. The count is shown on the drawer and in the Export folder, and the notes are printed at the end of the answer sheet together with a short "by hand" list.
 
 | Rule | What it flags |
 |---|---|
