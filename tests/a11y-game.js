@@ -285,7 +285,7 @@ const TEXTS = {
     ["Story note (teaser)", ".story .clip", "read"], ["“pick up to read”", ".story .go", "label"], ["Ledger label", ".ledger label", "label"], ["House rules", ".rules > span:not(.pin)", "read"],
     ["Begin plate", "#begin", "big"], ["Draft note", "#draft", "read"], ["Notebook caption under the watch", ".wl", "label"], ["Clock", "#timer", "label"], ["Key ring: a locked key's number", ".door b", "label"]],
   "room 1, books": [["Room title plate", "h2.bplate", "big"], ["“Describe this room” plate", ".desc span", "label"], ["Book titles on the spines", ".vol .title", "read"], ["Code letters on the books", ".vol .letter b", "big"],
-    ["Section label on the wall (Clues)", ".cap", "label"], ["Clue number", ".icard .no", "label"], ["Clue text", ".icard .p", "read"], ["Lock name on brass", ".lname", "label"],
+    ["Section label on the wall (Clues)", ".cap", "label"], ["Interactive hint on the wall", ".subhint", "read"], ["Clue number", ".icard .no", "label"], ["Clue text", ".icard .p", "read"], ["Lock name on brass", ".lname", "label"],
     ["“Pull the shackle to try”", ".pull", "label"], ["Tag: “Type the whole code instead”", ".tag span", "label"], ["How-to line under the lock", ".how", "read"], ["Hint drawer button (locked)", "#hint-btn span", "label"],
     ["Hint note", "#hint-note", "read"], ["Key ring: the current key's number", ".door.current b", "label"]],
   "title, accessibility options open": [["Prompt heading", "#a11y-ask h2", "big"], ["Prompt text", ".a11yq-lead", "read"], ["Prompt switch name", ".a11yq-lbl", "read"], ["Prompt switch state", ".a11yq-st", "read"],
@@ -293,6 +293,7 @@ const TEXTS = {
   "room 1, reading a clue aloud": [["Listen button on paper", ".icard .listen:not([data-reading]) .lw", "label"], ["Listen button, reading (Stop)", ".listen[data-reading] .lw", "label"], ["Listen button on the wall", "#how + .listen .lw", "label"]],
   "quiz room, reading a question aloud": [["Listen button on a question slip", ".slip .listen:not([data-reading]) .lw", "label"]],
   "room 1, wrong try and a hint": [["Result message", "#msg", "read"], ["Hint paper", ".hint > span", "read"], ["Hint heading", ".hint .hb", "label"], ["Dial characters", ".dial .strip i:nth-child(2)", "big"], ["Typed code", "#answer", "big"]],
+  "room 1, solved": [["Unlocked result message", ".unlock-island > .msg", "read"], ["Go through the door", "#onward", "big"], ["Debrief heading", ".unlock-island .debrief h3", "label"], ["Debrief item", ".unlock-island .debrief li", "read"], ["Debrief why", ".unlock-island .debrief .why", "read"], ["Professor Crumb solved quip", ".unlock-island .quip p", "read"]],
   "room 1, plain cards": [["Card name", ".mcard strong", "read"], ["Card code tab", ".mcard .badge", "big"]],
   "room 2, portraits": [["Portrait name plate", ".pname strong", "read"], ["Portrait dates", ".pname .yrs", "read"], ["Portrait code", ".plate", "label"], ["Key ring: a solved key's number", ".door.open b", "label"]],
   "quiz room, wrong try": [["Question", ".slip legend", "read"], ["Question number", ".slip .qn", "label"], ["Choice", ".lever .lt", "read"], ["Typed answer", ".typer input", "read"],
@@ -304,7 +305,7 @@ const TEXTS = {
   "room 4, some slips stamped": [["Slip text", ".ev .txt", "read"], ["Slip number", ".ev .pick", "label"], ["Empty stamp box", ".seg button:not(.on)", "label"], ["Stamped box", ".seg button.on", "label"], ["Rubber stamp label", ".stamp .base", "label"]],
   "room 5, second question": [["Mirror question", ".qcard:not([hidden]) legend", "read"], ["Option", ".qcard:not([hidden]) .lt", "read"], ["Question number button", ".qnav .n:not(.done)", "label"], ["Answered number button", ".qnav .n.done", "label"], ["Next plate", "#try", "big"]],
   "certificate": [["Certificate kicker", ".cert .kicker", "label"], ["Name", ".cert .name", "big"], ["Certificate line", ".cert .line", "read"], ["Facts", ".cert .facts", "read"], ["Small labels", ".cert .small", "label"],
-    ["Exit password", "#exit-password", "big"], ["Result (teaser)", ".result .clip .p", "read"], ["Instructions note", ".note", "read"], ["Print button", "#print", "label"]],
+    ["Exit password", "#exit-password", "big"], ["Result (teaser)", ".result .clip .p", "read"], ["Instructions note", ".note", "read"], ["Print button", "#print", "label"], ["Play again button", "#again", "label"]],
   "room 1, a clue held up": [["Sheet heading", ".sheet h2", "big"], ["Sheet text", ".sheet p", "read"], ["Sheet footer", ".sheet .foot", "label"]],
   "notebook open": [["Notebook heading", ".page h2", "big"], ["Notebook stats", ".page .stat", "read"], ["Notebook rows", ".page li button .lbl", "read"], ["Switch state (on/off)", ".page li .st", "label"], ["How to play", ".page ul li", "read"]]
 };
@@ -320,7 +321,7 @@ async function frontTour(page, visit) {
   await page.goto(base + "/guide.html"); await page.locator("#print-guide").waitFor(); await visit("quick-start guide");
 }
 Object.assign(TEXTS, {
-  "front page": [["Site name on the placard", ".placard", "label"], ["Front page heading", "h1", "big"], ["Intro line", ".intro", "read"], ["Door plate", ".door h2", "big"],
+  "front page": [["Site name on the placard", ".placard", "label"], ["Front page heading", "h1", "big"], ["Intro line", ".intro", "read"], ["Tagline", ".tagline", "read"], ["Door plate", ".door h2", "big"],
     ["Paper text on a door", ".sheet .lead", "read"], ["Field label", "label.big", "read"], ["Field hint", ".fhint", "read"], ["Brass button", ".btn", "label"], ["Text link on paper", "#open-saved", "read"],
     ["Small print on paper", ".sheet .small", "read"], ["How it works", ".how span", "read"], ["How it works, step names", ".how b", "read"], ["Privacy line", "#privacy", "read"],
     ["Footer link", "#a11y-link", "read"], ["Guide link", "#guide-link", "read"], ["Display switch", ".switch .lbl", "label"]],

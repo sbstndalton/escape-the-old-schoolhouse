@@ -6,31 +6,29 @@
    - Flat 2D only (no CSS 3D). Zero running animations/transitions when [data-motion=off]
      or prefers-reduced-motion: reduce (document.getAnimations() stays empty!).
    - Never override root html font-size (reader zoom / 200% text / 320px reflow stay sacred).
-   - Single-screen fitment applies only on [data-shape=wide]:not([data-readable=on]) so
-     phones, zoomed frames, and Readable text keep full natural scrolling & breathing room.
-   - All reading text >= 7:1, labels >= 4.5:1, game controls >= 44px (2.75rem).
+   - Single-screen fitment applies only on [data-fit=wide] (set by fit() when wide and not
+     Readable text) so phones, zoomed frames, and Readable text keep full natural scrolling.
+   - Zero nested inner scrollboxes on rooms/debrief: #view remains the sole scroller.
    ===================================================================================== */
 
 /* ---------- 1. Overlay recede choreography & floating-island tinted backdrops ---------- */
 #view{transform-origin:50% 42%}
-[data-motion=on] #view{transition:transform .26s var(--ease-out),filter .26s var(--ease-out)}
-[data-overlay=on][data-motion=on] #view{transform:scale(.982);filter:brightness(.76) saturate(.88)}
-[data-overlay=on][data-motion=off] #view{filter:brightness(.82)}
+[data-motion=on] #view{transition:transform .24s var(--ease-out)}
+[data-overlay=on][data-motion=on] #view{transform:scale(.985)}
 
-/* Tinted frosted glass scrim on floating islands (solid deep scrim in High contrast below) */
+/* Tinted frosted glass scrim on floating islands (solid #000 scrim in High contrast below) */
 #examine,#pause{
-  background:radial-gradient(ellipse at 50% 42%,rgba(22,30,54,.68),rgba(8,11,24,.9));
+  background:radial-gradient(ellipse at 50% 42%,rgba(22,30,54,.7),rgba(8,11,24,.91));
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 
-/* Decorative exit veil (strictly aria-hidden, only animated via JS when !calm()) */
+/* Decorative exit veil (strictly aria-hidden, opacity-only animation via JS when !calm()) */
 #veilfx{position:fixed;inset:0;z-index:55;pointer-events:none;display:none;
-  background:radial-gradient(ellipse at 50% 42%,rgba(22,30,54,.55),rgba(8,11,24,.82));
-  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  background:radial-gradient(ellipse at 50% 42%,rgba(22,30,54,.62),rgba(8,11,24,.86))}
 
 /* VectorCraft brass corner brackets on examine sheets & unlock islands */
 .island-corners{position:absolute;inset:-.26rem;pointer-events:none;z-index:2}
 .sheet > .island-corners{inset:.14rem}
-.sheet > .island-corners .tr{display:none}
+.sheet > .island-corners .tl,.sheet > .island-corners .tr{display:none}
 .island-corners .ic{position:absolute;width:1.35rem;height:1.35rem;filter:drop-shadow(.05rem .08rem 0 rgba(8,8,22,.45))}
 .island-corners .tl{left:0;top:0}
 .island-corners .tr{right:0;top:0;transform:scaleX(-1)}
@@ -53,8 +51,6 @@
 #doorfx .door-crest .dc-t{font:700 1.38rem/1.2 var(--f-d);letter-spacing:.005em;color:var(--parch)}
 
 /* ---------- 3. Solved-room UI clearing & floating unlock island ---------- */
-/* When a room is solved, bulky pre-solve lock controls clear gracefully to make way for the floating unlock island
-   (.lock.unlocked and #counter stay in DOM for state/tests while the unlock island claims the door zone cleanly). */
 [data-solved="1"] .mech > .lock,
 [data-solved="1"] .mech > .stamps,
 [data-solved="1"] .mech > .tins,
@@ -69,215 +65,218 @@
 [data-solved="1"] #mf > .how,
 [data-solved="1"] #mf > .listen{display:none}
 
-/* The floating unlock island sits over a deep tinted game-area frame right in the door zone (or mirror column),
-   eliminating vertical overflow while keeping room artifacts (like Room 3's stamped timeline) crisp and readable. */
 .unlock-island{position:relative;isolation:isolate;width:100%;max-width:26rem;display:flex;flex-direction:column;align-items:center;gap:.55rem;
   padding:.85rem 1rem .95rem;border-radius:.55rem;
   background:linear-gradient(180deg,rgba(14,20,38,.92),rgba(9,13,26,.96));
   box-shadow:inset 0 0 0 2.5px var(--line),inset 0 0 0 calc(2.5px + .16rem) rgba(228,182,83,.72),inset 0 0 0 calc(4px + .16rem) var(--line),0 1rem 2.4rem rgba(4,6,14,.58)}
 [data-type=reflection] .unlock-island{max-width:34rem;align-self:center;margin:auto 0}
 .unlock-island > .icrest{width:8.6rem;height:auto;flex:none;margin:-.15rem 0 -.1rem;filter:drop-shadow(.08rem .12rem 0 rgba(0,0,0,.5))}
-.unlock-island > .msg{max-width:none;width:100%;font-size:.98rem;padding:.45rem .8rem}
+.unlock-island > .msg{max-width:none;width:100%;font-size:1rem;padding:.45rem .8rem}
 .unlock-island > .onward{width:100%;justify-content:center;padding:.58rem 1rem;font-size:1.05rem}
 .unlock-island > .quip{max-width:none;margin:0;gap:.45rem}
 .unlock-island > .quip .crumb{width:3.6rem;height:3.6rem}
-.unlock-island > .quip p{margin:0 0 .2rem;padding:.44rem .72rem .42rem;font-size:.92rem;line-height:1.38}
-.unlock-island > .debrief{margin:0;padding:.6rem .8rem .65rem;box-shadow:inset 0 0 0 2px var(--line),var(--pop-s)}
-.unlock-island > .debrief h3{font-size:1rem;margin:0 0 .25rem}
-.unlock-island > .debrief ul{gap:.26rem}
-.unlock-island > .debrief li{font-size:.89rem;line-height:1.34;padding-left:.95rem}
-.unlock-island > .debrief li::before{width:.45rem;height:.45rem;top:.44em}
-.unlock-island > .debrief .why{margin:.4rem 0 0;padding-top:calc(.36rem + 5px);font-size:.91rem;line-height:1.38}
-.unlock-island > .debrief .listen{margin-top:.38rem}
+.unlock-island > .quip p{margin:0 0 .2rem;padding:.46rem .75rem .44rem;font-size:1rem;line-height:1.45}
+.unlock-island > .debrief{margin:0;padding:.65rem .85rem .7rem;box-shadow:inset 0 0 0 2px var(--line),var(--pop-s)}
+.unlock-island > .debrief h3{font-size:1.04rem;margin:0 0 .28rem}
+.unlock-island > .debrief ul{gap:.28rem}
+.unlock-island > .debrief li{font-size:1rem;line-height:1.42;padding-left:.95rem}
+.unlock-island > .debrief li::before{width:.45rem;height:.45rem;top:.46em}
+.unlock-island > .debrief .why{margin:.42rem 0 0;padding-top:calc(.38rem + 5px);font-size:1rem;line-height:1.45}
+.unlock-island > .debrief .listen{margin-top:.4rem}
 
-/* Give the solved door column a clean, centered floating posture on wide screens without squeezing .obj into extra rows */
 [data-solved="1"][data-shape=wide] .mech{position:static;justify-content:flex-start;padding-top:0}
-[data-solved="1"][data-screen=room][data-shape=wide]:not([data-type=reflection]):not([data-readable=on]) #stage{
+[data-solved="1"][data-screen=room][data-fit=wide]:not([data-type=reflection]) #stage{
   grid-template-columns:minmax(0,1fr) clamp(21.5rem,26.5vw,25rem)}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .clues{
-  grid-template-columns:repeat(auto-fit,minmax(min(9.4rem,100%),1fr))}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island{max-width:25rem;padding:.65rem .82rem .72rem;gap:.38rem}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .icrest{width:6.8rem}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .msg{padding:.38rem .72rem;font-size:.93rem}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .onward{padding:.48rem .9rem;font-size:1rem}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .quip .crumb{width:3.2rem;height:3.2rem}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .quip p{padding:.36rem .65rem;font-size:.86rem;line-height:1.32}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .debrief{padding:.46rem .68rem .5rem}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .debrief h3{font-size:.94rem;margin-bottom:.18rem}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .debrief ul{gap:.16rem}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .debrief li{font-size:.84rem;line-height:1.28}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .debrief .why{margin:.28rem 0 0;padding-top:calc(.24rem + 4px);font-size:.85rem;line-height:1.3}
-[data-solved="1"][data-shape=wide]:not([data-readable=on]) .unlock-island > .debrief .listen{margin-top:.28rem}
+[data-solved="1"][data-fit=wide] .clues{grid-template-columns:repeat(auto-fit,minmax(min(9.4rem,100%),1fr))}
+[data-solved="1"][data-fit=wide] .unlock-island{max-width:25rem;padding:.65rem .82rem .72rem;gap:.38rem}
+[data-solved="1"][data-fit=wide] .unlock-island > .icrest{width:6.8rem}
+[data-solved="1"][data-fit=wide] .unlock-island > .msg{padding:.38rem .72rem;font-size:.94rem}
+[data-solved="1"][data-fit=wide] .unlock-island > .onward{padding:.48rem .9rem;font-size:1rem}
+[data-solved="1"][data-fit=wide] .unlock-island > .quip .crumb{width:3.2rem;height:3.2rem}
+[data-solved="1"][data-fit=wide] .unlock-island > .quip p{padding:.38rem .65rem;font-size:.88rem;line-height:1.36}
+[data-solved="1"][data-fit=wide] .unlock-island > .debrief{padding:.48rem .7rem .52rem}
+[data-solved="1"][data-fit=wide] .unlock-island > .debrief h3{font-size:.95rem;margin-bottom:.2rem}
+[data-solved="1"][data-fit=wide] .unlock-island > .debrief ul{gap:.16rem}
+[data-solved="1"][data-fit=wide] .unlock-island > .debrief li{font-size:.86rem;line-height:1.32}
+[data-solved="1"][data-fit=wide] .unlock-island > .debrief .why{margin:.28rem 0 0;padding-top:calc(.24rem + 4px);font-size:.87rem;line-height:1.34}
+[data-solved="1"][data-fit=wide] .unlock-island > .debrief .listen{margin-top:.28rem}
 
-/* ---------- 4. Single-screen responsive desktop fitment ([data-shape=wide] only) ----------
-   Scales padding, grid density and furniture heights cleanly with viewport size so desktop
-   and laptop screens (1280x720 -> 1920x1080+) fit in a single frame without a scrollbar,
-   while preserving >= 44px targets, >= 13.6px text, and full scrolling on zoom / tall / Readable. */
-[data-shape=wide]:not([data-readable=on]) #hud{min-height:4rem;padding:.18rem clamp(1.2rem,2.4vw,2rem) .08rem}
-[data-shape=wide]:not([data-readable=on]) #doors{min-height:3.9rem;padding:.9rem .35rem .05rem 1.35rem}
-[data-shape=wide]:not([data-readable=on]) #watch svg{width:3.05rem}
-[data-shape=wide]:not([data-readable=on]) .wl{font-size:.84rem;margin-top:0}
-[data-shape=wide]:not([data-readable=on]) #timer{font-size:.84rem}
-[data-shape=wide]:not([data-readable=on]) #draft{margin-top:.38rem;padding:.34rem .62rem .32rem;font-size:.85rem;line-height:1.34}
+/* ---------- 4. Single-screen responsive desktop fitment ([data-fit=wide] only) ---------- */
+[data-fit=wide] #hud{min-height:3.9rem;padding:.28rem clamp(1.2rem,2.4vw,2rem) .05rem}
+[data-fit=wide] #doors{min-height:3.85rem;padding:1rem .35rem .2rem 1.5rem}
+[data-fit=wide] #watch svg{width:2.95rem}
+[data-fit=wide] .wl,[data-fit=wide] #timer{font-size:.85rem;margin-top:0}
+[data-fit=wide] #draft{margin-top:.4rem;padding:.32rem .6rem .3rem;font-size:.86rem;line-height:1.35}
 
-[data-screen=room][data-shape=wide]:not([data-readable=on]) #stage{
+[data-screen=room][data-fit=wide] #stage{
   grid-template-columns:minmax(0,1fr) clamp(19rem,24vw,21.2rem);
-  gap:.4rem clamp(1.4rem,2.8vw,2.8rem);
-  padding:.14rem clamp(1.25rem,2.4vw,2.2rem) .75rem}
-[data-shape=wide]:not([data-readable=on]) .head{gap:.38rem .72rem}
-[data-shape=wide]:not([data-readable=on]) h2.bplate{padding:.26rem 1.05rem .24rem;font-size:1.24rem}
-[data-shape=wide]:not([data-readable=on])[data-screen=room] .head > .story{
-  margin-top:-.28rem;max-width:none;padding:.42rem .85rem .4rem;font-size:.93rem;line-height:1.36}
-[data-shape=wide]:not([data-readable=on]) .story .go{margin-top:.14rem;font-size:.86rem}
-[data-shape=wide]:not([data-readable=on]) .obj{gap:.48rem}
-[data-shape=wide]:not([data-readable=on]) .cap{font-size:.94rem}
+  gap:.34rem clamp(1.6rem,3vw,3rem);
+  padding:.12rem clamp(1.25rem,2.4vw,2.2rem) .65rem}
+[data-fit=wide] .head{gap:.44rem 1.15rem}
+[data-fit=wide] h2.bplate{padding:.26rem 1.05rem .24rem;font-size:1.22rem}
+[data-fit=wide][data-screen=room] .head > .story{
+  margin-top:.04rem;max-width:54rem;padding:.42rem .88rem .4rem;font-size:.94rem;line-height:1.38}
+[data-fit=wide] .story .go{margin-top:.12rem;font-size:.88rem}
+[data-fit=wide] .obj{gap:.32rem}
+[data-fit=wide] .subhint{margin:-.06rem 0 -.04rem;font-size:.9rem;line-height:1.35}
+[data-fit=wide] .cap{font-size:.93rem}
 
-/* Room 1 (Books + Clues): keep all 10 books on one stately shelf row + single-row / tight clue grid */
-[data-shape=wide]:not([data-readable=on]) .case{padding:0 .68rem}
-[data-shape=wide]:not([data-readable=on]) .case > .case-side{width:.72rem}
-[data-shape=wide]:not([data-readable=on]) .case > .cornice{height:1rem;margin:0 -1.08rem}
-[data-shape=wide]:not([data-readable=on]) .case > .plinth{height:.72rem;margin:0 -.88rem}
-[data-shape=wide]:not([data-readable=on]) .case > .shelf{padding:.28rem .28rem 0}
-[data-shape=wide]:not([data-readable=on]) .shelf > li{padding:.44rem .04rem .88rem}
-[data-shape=wide]:not([data-readable=on]) .shelf > li:first-child::before,
-[data-shape=wide]:not([data-readable=on]) .shelf > li:last-child::after{width:1.1rem;height:1.85rem}
-[data-shape=wide]:not([data-readable=on]) .vol{
-  min-width:2.75rem;min-height:clamp(6.4rem,14.5vh,9rem);padding:.34rem .18rem .38rem;gap:.24rem}
-[data-shape=wide]:not([data-readable=on]) .vol .band{flex:0 0 .4rem}
-[data-shape=wide]:not([data-readable=on]) .vol .letter{min-width:1.55rem;padding:.08rem .16rem .06rem}
-[data-shape=wide]:not([data-readable=on]) .vol .letter b{font-size:1.02rem}
-[data-shape=wide]:not([data-readable=on]) .vol .title{max-height:clamp(5.4rem,13vh,8.2rem);font-size:.92rem;line-height:1.16}
-[data-shape=wide]:not([data-readable=on]) .clues{
-  grid-template-columns:repeat(auto-fit,minmax(min(10.6rem,100%),1fr));gap:.48rem .52rem;padding:.18rem .1rem .1rem}
-[data-shape=wide]:not([data-readable=on]) .icard{min-height:3.8rem;padding:.38rem .55rem .4rem}
-[data-shape=wide]:not([data-readable=on]) .icard .no{font-size:.9rem;margin-bottom:.14rem}
-[data-shape=wide]:not([data-readable=on]) .icard .p{font-size:.89rem;line-height:1.34}
+/* Room 1 (Books + Clues): all 10 books on one shelf row + crisp aligned clue grid */
+[data-fit=wide] .case{padding:0 .68rem}
+[data-fit=wide] .case > .case-side{width:.72rem}
+[data-fit=wide] .case > .cornice{height:.9rem;margin:0 -1.08rem}
+[data-fit=wide] .case > .plinth{height:.64rem;margin:0 -.88rem}
+[data-fit=wide] .case > .shelf{padding:.22rem .28rem 0}
+[data-fit=wide] .shelf > li{padding:.3rem .04rem .72rem}
+[data-fit=wide] .shelf > li:first-child::before,[data-fit=wide] .shelf > li:last-child::after{width:1.1rem;height:1.85rem}
+[data-fit=wide] .vol{min-width:clamp(3.15rem,4.4vw,4.25rem);min-height:clamp(6.6rem,14.5vh,8.8rem);padding:.26rem .18rem .28rem;gap:.18rem}
+[data-fit=wide] .vol .band{flex:0 0 .36rem}
+[data-fit=wide] .vol .letter{min-width:1.55rem;padding:.06rem .16rem .05rem}
+[data-fit=wide] .vol .letter b{font-size:1rem}
+[data-fit=wide] .vol .title{max-height:11.6rem;font-size:.9rem;line-height:1.16}
+[data-fit=wide] .clues{grid-template-columns:repeat(auto-fit,minmax(min(10.6rem,100%),1fr));gap:.42rem .5rem;padding:.14rem .1rem .08rem}
+[data-fit=wide] .icard{min-height:3.6rem;padding:.34rem .54rem .36rem}
+[data-fit=wide] .icard .no{font-size:.9rem;margin-bottom:.12rem}
+[data-fit=wide] .icard .p{font-size:.89rem;line-height:1.34}
 
-/* Room 2 (Portrait Gallery): grand full-wall gallery rail keeping true 4:5 uncropped silhouettes + 1-row clues */
-[data-shape=wide]:not([data-readable=on]) .gallery{
-  grid-template-columns:repeat(auto-fit,minmax(min(6.7rem,100%),1fr));max-width:none;gap:.75rem .55rem;padding:.85rem .15rem .1rem}
-[data-shape=wide]:not([data-readable=on]) .portrait > button{gap:.3rem}
-[data-shape=wide]:not([data-readable=on]) .gilt{aspect-ratio:4/5;padding:calc(.42rem + 3px)}
-[data-shape=wide]:not([data-readable=on]) .sitter i{bottom:calc(-.78rem - 1px);padding:.05rem .26rem;font-size:.8rem}
-[data-shape=wide]:not([data-readable=on]) .pname{padding:.22rem .72rem .2rem;gap:.04rem;
+/* Room 2 (Portrait Gallery): full-wall 4:5 museum rail + aligned clues */
+[data-fit=wide] .gallery{grid-template-columns:repeat(auto-fit,minmax(min(6.7rem,100%),1fr));max-width:none;gap:.75rem .55rem;padding:.85rem .15rem .1rem}
+[data-fit=wide] .portrait > button{gap:.3rem}
+[data-fit=wide] .gilt{aspect-ratio:4/5;padding:calc(.42rem + 3px)}
+[data-fit=wide] .sitter i{bottom:calc(-.78rem - 1px);padding:.05rem .26rem;font-size:.82rem}
+[data-fit=wide] .pname{padding:.22rem .72rem .2rem;gap:.04rem;
   background:var(--screw) .22rem 50%/.36rem .36rem no-repeat,var(--screw) calc(100% - .22rem) 50%/.36rem .36rem no-repeat,var(--mustard)}
-[data-shape=wide]:not([data-readable=on]) .pname .ico{width:1.15rem;height:1.15rem;font-size:.8rem}
-[data-shape=wide]:not([data-readable=on]) .pname strong{font-size:.86rem;line-height:1.15}
-[data-shape=wide]:not([data-readable=on]) .pname .yrs{font-size:.81rem;line-height:1.12}
-[data-shape=wide]:not([data-readable=on]) .plate{font-size:.83rem;padding-top:calc(.12rem + 1px)}
-[data-shape=wide]:not([data-readable=on]) .plate b{font-size:.98rem}
-[data-shape=wide]:not([data-readable=on]) .rail{height:.54rem;margin:0 -.15rem -.9rem;max-width:none}
+[data-fit=wide] .pname .ico{width:1.15rem;height:1.15rem;font-size:.8rem}
+[data-fit=wide] .pname strong{font-size:.86rem;line-height:1.15}
+[data-fit=wide] .pname .yrs{font-size:.82rem;line-height:1.12}
+[data-fit=wide] .plate{font-size:.84rem;padding-top:calc(.12rem + 1px)}
+[data-fit=wide] .plate b{font-size:.98rem}
+[data-fit=wide] .rail{height:.54rem;margin:0 -.15rem -.9rem;max-width:none}
 
 /* Room 3 (Chronology Timeline): compact corkboard keeping 44px studs */
-[data-shape=wide]:not([data-readable=on]) .board{padding:.58rem .78rem .58rem 2.15rem}
-[data-shape=wide]:not([data-readable=on]) #order{gap:.3rem}
-[data-shape=wide]:not([data-readable=on]) #order li{padding:.2rem .42rem .2rem .34rem;gap:.38rem}
-[data-shape=wide]:not([data-readable=on]) #order .t{font-size:.94rem;line-height:1.34}
-[data-shape=wide]:not([data-readable=on]) .obj > .ledge{height:.9rem;margin:-.9rem .55rem 0}
+[data-fit=wide] .board{padding:.58rem .78rem .58rem 2.15rem}
+[data-fit=wide] #order{gap:.3rem}
+[data-fit=wide] #order li{padding:.2rem .42rem .2rem .34rem;gap:.38rem}
+[data-fit=wide] #order .t{font-size:.94rem;line-height:1.34}
+[data-fit=wide] .obj > .ledge{height:.9rem;margin:-.9rem .55rem 0}
 
-/* Room 4 (Observation Desk): crisp symmetrical 4x2 grid of slips + proportional one-way window */
-[data-shape=wide]:not([data-readable=on]) .obj > .obs-win{
-  width:min(100%,13.2rem);aspect-ratio:280/76;margin:0 auto -1.05rem;padding:.34rem}
-[data-shape=wide]:not([data-readable=on]) .desk{padding:.62rem .75rem .72rem}
-[data-shape=wide]:not([data-readable=on]) .slips{
-  grid-template-columns:repeat(4,minmax(0,1fr));gap:.48rem .54rem}
-[data-shape=wide]:not([data-readable=on]) .ev{padding:.38rem .52rem .42rem;gap:.3rem}
-[data-shape=wide]:not([data-readable=on]) .ev .pick{font-size:.88rem;margin-bottom:.05rem}
-[data-shape=wide]:not([data-readable=on]) .ev .txt{font-size:.9rem;line-height:1.32}
-[data-shape=wide]:not([data-readable=on]) .seg{gap:.28rem}
-[data-shape=wide]:not([data-readable=on]) .seg button{padding:.25rem .32rem;font-size:.85rem}
+/* Room 4 (Observation Desk): symmetrical 4x2 grid of slips + proportional one-way window */
+[data-fit=wide] .obj > .obs-win{width:min(100%,13.2rem);aspect-ratio:280/76;margin:0 auto -1.05rem;padding:.34rem}
+[data-fit=wide] .desk{padding:.62rem .75rem .72rem}
+[data-fit=wide] .slips{grid-template-columns:repeat(4,minmax(0,1fr));gap:.48rem .54rem}
+[data-fit=wide] .ev{padding:.38rem .52rem .42rem;gap:.3rem}
+[data-fit=wide] .ev .pick{font-size:.88rem;margin-bottom:.05rem}
+[data-fit=wide] .ev .txt{font-size:.9rem;line-height:1.34}
+[data-fit=wide] .seg{gap:.28rem}
+[data-fit=wide] .seg button{padding:.25rem .32rem;font-size:.86rem}
+
+/* Quiz & Cipher strongbox: equal-height slips, aligned Listen buttons & balanced telegraph console */
+#qf.cipher{grid-template-columns:repeat(auto-fit,minmax(min(21rem,100%),1fr))}
+.slip{align-self:stretch}
+.slip:has(> .listen){padding-bottom:3.9rem}
+.slip > .listen{position:absolute;right:.82rem;bottom:.66rem;margin:0}
+.cwheel{position:relative;padding:.15rem .5rem 1.05rem;margin-bottom:.1rem}
+.cwheel::after{content:"";position:absolute;left:.15rem;right:.15rem;bottom:.12rem;height:.42rem;border-radius:.2rem;pointer-events:none;
+  background:var(--screw) .28rem 50%/.3rem .3rem no-repeat,var(--screw) calc(100% - .28rem) 50%/.3rem .3rem no-repeat,
+    linear-gradient(180deg,var(--mustard-hi) 0 36%,var(--mustard) 36% 74%,var(--mustard-lo) 74%);
+  box-shadow:inset 0 0 0 1.5px var(--line),.08rem .12rem 0 rgba(8,8,22,.45)}
+[data-fit=wide] .cwheel{gap:.75rem 1.7rem}
+[data-fit=wide] .cwheel .wheel{width:clamp(12rem,23vh,13.8rem)}
+[data-contrast=more] .cwheel::after{height:2px;background:#f6dfa0;box-shadow:none;border-radius:0}
 
 /* Room 5 (Mirror Reflection) */
-[data-shape=wide]:not([data-readable=on])[data-type=reflection] #stage{grid-template-columns:minmax(0,1fr) minmax(21rem,48%)}
-[data-shape=wide]:not([data-readable=on]) .mirrorwrap{padding:1.25rem 0 .25rem}
-[data-shape=wide]:not([data-readable=on]) .cheval{width:min(20rem,78%,36vh);padding:0 1.4rem 1.85rem}
-[data-shape=wide]:not([data-readable=on]) #mf{gap:.5rem}
-[data-shape=wide]:not([data-readable=on]) #mf .qcard legend{padding:.52rem 1.15rem .56rem;font-size:1rem;line-height:1.38}
-[data-shape=wide]:not([data-readable=on]) .qcard .lever{padding:.26rem .45rem;gap:.55rem;font-size:.95rem;line-height:1.36}
+[data-fit=wide][data-type=reflection] #stage{grid-template-columns:minmax(0,1fr) minmax(21rem,48%)}
+[data-fit=wide] .mirrorwrap{padding:2.75rem 0 .25rem}
+[data-fit=wide] .cheval{width:min(20rem,78%,36vh);padding:0 1.4rem 1.85rem}
+[data-fit=wide] #mf{gap:.5rem}
+[data-fit=wide] #mf .qcard legend{padding:.52rem 1.15rem .56rem;font-size:1rem;line-height:1.38}
+[data-fit=wide] .qcard .lever{padding:.26rem .45rem;gap:.55rem;font-size:.95rem;line-height:1.36}
 
 /* Lock column (.mech) balanced vertical rhythm on wide desktop */
-[data-shape=wide]:not([data-readable=on]) .mech{gap:.36rem;padding:0 0 .25rem}
-[data-shape=wide]:not([data-readable=on]) .dlock{--dw:2.75rem;padding-top:0}
-[data-shape=wide]:not([data-readable=on]) .dlock .hasp{height:1.65rem;margin-bottom:-.8rem}
-[data-shape=wide]:not([data-readable=on]) .shackle{margin-bottom:-1.25rem}
-[data-shape=wide]:not([data-readable=on]) .lbody{padding:.62rem .78rem .72rem;gap:.26rem}
-[data-shape=wide]:not([data-readable=on]) .dlock .tag{margin-top:-.2rem;padding:calc(.95rem + 1.42rem) .92rem .45rem}
-[data-shape=wide]:not([data-readable=on]) .how{margin-top:.26rem;padding:.3rem .78rem .32rem;font-size:.88rem;line-height:1.34}
-[data-shape=wide]:not([data-readable=on]) .klock .esc{width:7.8rem;height:7.8rem}
-[data-shape=wide]:not([data-readable=on]) .klock-vault .esc{width:8.6rem;height:8.6rem}
-[data-shape=wide]:not([data-readable=on]) .klabel{margin-top:.32rem;padding:.4rem 1.35rem .44rem;font-size:.92rem}
-[data-shape=wide]:not([data-readable=on]) .stamps{margin-bottom:1.3rem;gap:.65rem}
-[data-shape=wide]:not([data-readable=on]) .mech > .stamps:has(>.stamp:nth-child(2):last-child) + .tins{margin-top:-3.7rem;margin-bottom:2.05rem}
-[data-shape=wide]:not([data-readable=on]) .quip .crumb{width:4rem;height:4rem}
-[data-shape=wide]:not([data-readable=on]) .quip p{padding:.44rem .72rem .42rem;font-size:.92rem;line-height:1.38;margin-bottom:.3rem}
+[data-fit=wide] .mech{gap:.36rem;padding:0 0 .25rem}
+[data-fit=wide] .dlock{--dw:2.75rem;padding-top:0}
+[data-fit=wide] .dlock .hasp{height:1.65rem;margin-bottom:-.8rem}
+[data-fit=wide] .shackle{margin-bottom:-1.25rem}
+[data-fit=wide] .lbody{padding:.62rem .78rem .72rem;gap:.26rem}
+[data-fit=wide] .dlock .tag{margin-top:-.2rem;padding:calc(.95rem + 1.42rem) .92rem .45rem}
+[data-fit=wide] .how{margin-top:.26rem;padding:.3rem .78rem .32rem;font-size:.88rem;line-height:1.34}
+[data-fit=wide] .klock .esc{width:7.8rem;height:7.8rem}
+[data-fit=wide] .klock-vault .esc{width:8.6rem;height:8.6rem}
+[data-fit=wide] .klabel{margin-top:.32rem;padding:.42rem 1.65rem .46rem;min-width:11.4rem;font-size:.92rem}
+[data-fit=wide] .stamps{margin-bottom:1.3rem;gap:.65rem}
+[data-fit=wide] .mech > .stamps:has(>.stamp:nth-child(2):last-child) + .tins{margin-top:-3.7rem;margin-bottom:2.05rem}
+[data-fit=wide] .quip .crumb{width:3.8rem;height:3.8rem}
+[data-fit=wide] .quip p{padding:.42rem .7rem .4rem;font-size:.9rem;line-height:1.36;margin-bottom:.25rem}
 
 /* Title screen single-screen fitment on wide desktop */
-[data-shape=wide]:not([data-readable=on])[data-screen=title] #stage{
+[data-fit=wide][data-screen=title] #stage{
   --dh:min(33rem,calc(100vh - 6.8rem));gap:.55rem clamp(1.8rem,3.4vw,3.4rem);padding-top:.15rem}
-[data-shape=wide]:not([data-readable=on]) .placard{font-size:clamp(1.5rem,3vh,2.05rem);padding:.55rem 1.35rem .5rem}
-[data-shape=wide]:not([data-readable=on]) .deskrow{padding:0 .9rem 2.2rem;gap:.75rem}
-[data-shape=wide]:not([data-readable=on]) .deskrow::before{height:2.2rem}
+[data-fit=wide] .placard{font-size:clamp(1.5rem,3vh,2.05rem);padding:.55rem 1.35rem .5rem}
+[data-fit=wide] .deskrow{padding:0 .9rem 2.2rem;gap:.75rem}
+[data-fit=wide] .deskrow::before{height:2.2rem}
 
 /* Certificate screen single-screen fitment on wide desktop */
-[data-shape=wide]:not([data-readable=on])[data-screen=end] #stage{
-  gap:.5rem clamp(1.5rem,2.6vw,2.4rem);padding-top:.2rem;padding-bottom:.8rem}
-[data-shape=wide]:not([data-readable=on]) .dawn{height:min(28rem,calc(100vh - 8rem));min-height:15rem}
-[data-shape=wide]:not([data-readable=on]) .endrow{gap:1rem}
-[data-shape=wide]:not([data-readable=on]) .certcol{gap:.7rem}
-[data-shape=wide]:not([data-readable=on]) .certcol .extras{gap:.7rem}
-[data-shape=wide]:not([data-readable=on]) .cert{padding:1.1rem 1.4rem 1.2rem}
-[data-shape=wide]:not([data-readable=on]) .cert .name{margin:.22rem 0 .18rem;font-size:clamp(1.65rem,3.2vh,2.15rem)}
-[data-shape=wide]:not([data-readable=on]) .cert .line{font-size:.96rem;line-height:1.4}
-[data-shape=wide]:not([data-readable=on]) .cert .facts{margin:.52rem 0;padding:.44rem 0;font-size:.92rem}
-[data-shape=wide]:not([data-readable=on]) .cert .code{margin:.15rem 0 .45rem}
-[data-shape=wide]:not([data-readable=on]) .cert .code.pass{padding:.32rem 1.05rem;font-size:1.35rem}
-[data-shape=wide]:not([data-readable=on]) .seal{width:4.7rem;height:4.7rem;right:1.1rem;bottom:1.1rem;font-size:.85rem}
-[data-shape=wide]:not([data-readable=on]) .passport,[data-shape=wide]:not([data-readable=on]) .minute{padding:.52rem .75rem .58rem}
-[data-shape=wide]:not([data-readable=on]) .passport li{font-size:.9rem;line-height:1.36}
-[data-shape=wide]:not([data-readable=on]) .passport .ring{width:1.95rem;height:1.95rem}
-[data-shape=wide]:not([data-readable=on]) .minute label{font-size:.92rem;line-height:1.36;margin-bottom:.28rem}
-[data-shape=wide]:not([data-readable=on]) .minute textarea{min-height:3.2rem;padding:.38rem .52rem;font-size:.94rem}
-[data-shape=wide]:not([data-readable=on]) .minute .sub{font-size:.84rem;margin-top:.25rem}
-[data-shape=wide]:not([data-readable=on]) .side{gap:.65rem}
-[data-shape=wide]:not([data-readable=on]) .result{padding:.68rem .85rem;font-size:.92rem;line-height:1.4}
-[data-shape=wide]:not([data-readable=on]) .note{padding:.5rem .72rem;font-size:.91rem;line-height:1.4}
+[data-fit=wide][data-screen=end] #stage{gap:.5rem clamp(1.5rem,2.6vw,2.4rem);padding-top:.2rem;padding-bottom:.8rem}
+[data-fit=wide] .dawn{height:min(28rem,calc(100vh - 8rem));min-height:15rem}
+[data-fit=wide] .endrow{gap:1rem}
+[data-fit=wide] .certcol{gap:.7rem}
+[data-fit=wide] .certcol .extras{gap:.7rem;align-items:start}
+[data-fit=wide] .cert{padding:1.1rem 1.4rem 1.2rem}
+[data-fit=wide] .cert .name{margin:.22rem 0 .18rem;font-size:clamp(1.65rem,3.2vh,2.15rem)}
+[data-fit=wide] .cert .line{font-size:.96rem;line-height:1.4}
+[data-fit=wide] .cert .facts{margin:.52rem 0;padding:.44rem 0;font-size:.92rem}
+[data-fit=wide] .cert .code{margin:.15rem 0 .45rem}
+[data-fit=wide] .cert .code.pass{padding:.32rem 1.05rem;font-size:1.35rem}
+[data-fit=wide] .seal{width:4.7rem;height:4.7rem;right:1.1rem;bottom:1.1rem;font-size:.85rem}
+[data-fit=wide] .passport,[data-fit=wide] .minute{padding:.52rem .75rem .58rem}
+[data-fit=wide] .passport li{font-size:.9rem;line-height:1.36}
+[data-fit=wide] .passport .ring{width:1.95rem;height:1.95rem}
+[data-fit=wide] .minute label{font-size:.92rem;line-height:1.36;margin-bottom:.28rem}
+[data-fit=wide] .minute textarea{min-height:3.2rem;padding:.38rem .52rem;font-size:.94rem}
+[data-fit=wide] .minute .sub{font-size:.85rem;margin-top:.25rem}
+[data-fit=wide] .side{gap:.65rem}
+[data-fit=wide] .result{padding:.68rem .85rem;font-size:.92rem;line-height:1.4}
+[data-fit=wide] .note{padding:.5rem .72rem;font-size:.91rem;line-height:1.4}
 
-/* Extra-compact laptop screens (720p / 768p: max-height <= 49em) */
+/* Extra-compact laptop screens (720p / 768p: max-height <= 49em) — keep book titles unclipped */
 @media (max-height:49em){
-  [data-shape=wide]:not([data-readable=on]) .obj > .obs-win{display:none}
-  [data-shape=wide]:not([data-readable=on])[data-type=sorting]{--wsil:none}
-  [data-shape=wide]:not([data-readable=on]) .vol{min-height:5.7rem}
-  [data-shape=wide]:not([data-readable=on]) .vol .title{max-height:4.9rem}
-  [data-shape=wide]:not([data-readable=on]) .clues{grid-template-columns:repeat(auto-fit,minmax(min(9.5rem,100%),1fr));gap:.38rem .44rem}
-  [data-shape=wide]:not([data-readable=on]) .icard{min-height:3.2rem;padding:.32rem .48rem}
-  [data-shape=wide]:not([data-readable=on]) .icard .p{font-size:.84rem;line-height:1.28}
-  [data-shape=wide]:not([data-readable=on]) .gallery{grid-template-columns:repeat(auto-fit,minmax(min(6rem,100%),1fr));max-width:none;gap:.45rem .38rem;padding-top:.6rem}
-  [data-shape=wide]:not([data-readable=on]) .rail{max-width:none;margin-bottom:-.65rem}
-  [data-shape=wide]:not([data-readable=on]) .gilt{aspect-ratio:4/5;padding:calc(.3rem + 3px)}
-  [data-shape=wide]:not([data-readable=on]) .pname{padding:.18rem .38rem .16rem}
-  [data-shape=wide]:not([data-readable=on]) .pname .ico{display:none}
-  [data-shape=wide]:not([data-readable=on])[data-screen=title] #stage{gap:.38rem clamp(1.4rem,2.6vw,2.6rem);padding-top:.08rem;padding-bottom:.4rem}
-  [data-shape=wide]:not([data-readable=on]) .placard{font-size:clamp(1.38rem,2.7vh,1.75rem);padding:.42rem 1.15rem .38rem}
-  [data-shape=wide]:not([data-readable=on]) .deskrow{padding-bottom:1.15rem;gap:.6rem}
-  [data-shape=wide]:not([data-readable=on]) .deskrow::before{height:1.15rem}
-  [data-shape=wide]:not([data-readable=on]) .deskrow::after{height:.95rem}
-  [data-shape=wide]:not([data-readable=on]) .rules{padding:.52rem .72rem;font-size:.88rem;line-height:1.34}
-  [data-shape=wide]:not([data-readable=on]) .ledger{padding:.54rem .8rem .58rem 1.75rem}
-  [data-shape=wide]:not([data-readable=on]) .dlock .hasp{display:none}
-  [data-shape=wide]:not([data-readable=on]) .shackle{margin-bottom:-1.05rem}
-  [data-shape=wide]:not([data-readable=on]) .lbody{padding:.44rem .66rem .5rem;gap:.18rem}
-  [data-shape=wide]:not([data-readable=on]) .dlock .tag{padding:calc(.85rem + 1.38rem) .78rem .32rem}
-  [data-shape=wide]:not([data-readable=on]) .how{padding:.24rem .68rem .26rem;font-size:.84rem;line-height:1.28}
-  [data-shape=wide]:not([data-readable=on]) .unlock-island{padding:.5rem .7rem .56rem;gap:.28rem}
-  [data-shape=wide]:not([data-readable=on]) .unlock-island > .icrest{width:5.4rem}
-  [data-shape=wide]:not([data-readable=on]) .unlock-island > .quip .crumb{width:2.6rem;height:2.6rem}
-  [data-shape=wide]:not([data-readable=on]) .unlock-island > .debrief{max-height:13.5rem;overflow-y:auto}
-  [data-shape=wide]:not([data-readable=on]) .cert{padding:.85rem 1.15rem .95rem}
-  [data-shape=wide]:not([data-readable=on]) .cert .facts{margin:.35rem 0;padding:.32rem 0;font-size:.86rem}
-  [data-shape=wide]:not([data-readable=on]) .cert .code.pass{padding:.24rem .85rem;font-size:1.2rem}
-  [data-shape=wide]:not([data-readable=on]) .certcol{gap:.5rem}
-  [data-shape=wide]:not([data-readable=on]) .passport,[data-shape=wide]:not([data-readable=on]) .minute{padding:.42rem .65rem .46rem}
-  [data-shape=wide]:not([data-readable=on]) .minute textarea{min-height:2.4rem}
+  [data-fit=wide] #hud{min-height:3.55rem;padding-top:.16rem}
+  [data-fit=wide] #doors{min-height:3.5rem;padding-top:.85rem}
+  [data-fit=wide][data-screen=room] .head > .story{padding:.34rem .78rem .32rem;font-size:.9rem;line-height:1.34}
+  [data-fit=wide] .obj{gap:.24rem}
+  [data-fit=wide] .obj > .obs-win{display:none}
+  [data-fit=wide][data-type=sorting]{--wsil:none}
+  [data-fit=wide] .vol{min-width:clamp(2.85rem,4.1vw,3.6rem);min-height:6.2rem}
+  [data-fit=wide] .vol .title{max-height:none;font-size:.88rem}
+  [data-fit=wide] .clues{grid-template-columns:repeat(auto-fit,minmax(min(9.5rem,100%),1fr));gap:.38rem .44rem}
+  [data-fit=wide] .icard{min-height:3.2rem;padding:.34rem .48rem}
+  [data-fit=wide] .icard .p{font-size:.86rem;line-height:1.3}
+  [data-fit=wide] .gallery{grid-template-columns:repeat(auto-fit,minmax(min(6rem,100%),1fr));max-width:none;gap:.45rem .38rem;padding-top:.45rem}
+  [data-fit=wide] .rail{max-width:none;margin-bottom:-.55rem}
+  [data-fit=wide] .gilt{aspect-ratio:5/6;padding:calc(.28rem + 3px)}
+  [data-fit=wide] .pname{padding:.18rem .56rem .16rem}
+  [data-fit=wide] .pname .ico{display:none}
+  [data-fit=wide][data-screen=title] #stage{gap:.38rem clamp(1.4rem,2.6vw,2.6rem);padding-top:.08rem;padding-bottom:.4rem}
+  [data-fit=wide] .placard{font-size:clamp(1.38rem,2.7vh,1.75rem);padding:.42rem 1.15rem .38rem}
+  [data-fit=wide] .deskrow{padding-bottom:1.15rem;gap:.6rem}
+  [data-fit=wide] .deskrow::before{height:1.15rem}
+  [data-fit=wide] .deskrow::after{height:.95rem}
+  [data-fit=wide] .rules{padding:.52rem .72rem;font-size:.88rem;line-height:1.34}
+  [data-fit=wide] .ledger{padding:.54rem .8rem .58rem 1.75rem}
+  [data-fit=wide] .dlock .hasp{display:none}
+  [data-fit=wide] .shackle{margin-bottom:-1.05rem}
+  [data-fit=wide] .lbody{padding:.44rem .66rem .5rem;gap:.18rem}
+  [data-fit=wide] .dlock .tag{padding:calc(.85rem + 1.38rem) .78rem .32rem}
+  [data-fit=wide] .how{padding:.24rem .68rem .26rem;font-size:.86rem;line-height:1.3}
+  [data-fit=wide] .unlock-island{padding:.52rem .72rem .58rem;gap:.3rem}
+  [data-fit=wide] .unlock-island > .icrest{width:5.4rem}
+  [data-fit=wide] .unlock-island > .quip .crumb{width:2.7rem;height:2.7rem}
+  [data-fit=wide] .cert{padding:.85rem 1.15rem .95rem}
+  [data-fit=wide] .cert .facts{margin:.35rem 0;padding:.32rem 0;font-size:.86rem}
+  [data-fit=wide] .cert .code.pass{padding:.24rem .85rem;font-size:1.2rem}
+  [data-fit=wide] .certcol{gap:.5rem}
+  [data-fit=wide] .passport,[data-fit=wide] .minute{padding:.42rem .65rem .46rem}
+  [data-fit=wide] .minute textarea{min-height:2.4rem}
 }
 
 /* ---------- 5. Reduced motion: zero animation/transition, crisp instant spatial swap ---------- */
@@ -286,20 +285,23 @@
   #view,#veilfx{transition:none!important;animation:none!important}
 }
 
-/* ---------- 6. High contrast: solid deep scrim, double-framed island, zero ornaments/blur ---------- */
-html[data-contrast=more] #examine,html[data-contrast=more] #pause{background:rgba(0,0,0,.92);-webkit-backdrop-filter:none;backdrop-filter:none}
-html[data-contrast=more] #view{transform:none!important;filter:none!important}
+/* ---------- 6. High contrast: solid #000 scrim, single crisp #f6dfa0 island frame, zero box-soup ---------- */
+html[data-contrast=more] #examine,html[data-contrast=more] #pause{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-contrast=more] #view{transform:none!important}
 html[data-contrast=more] .island-corners,html[data-contrast=more] .unlock-island > .icrest,html[data-contrast=more] #veilfx{display:none!important}
-html[data-contrast=more] .sheet,html[data-contrast=more] .book{border:3px solid #000;box-shadow:0 0 0 3px #f6dfa0,0 0 0 6px #000!important}
 html[data-contrast=more] .unlock-island{background:#000;border:3px solid #f6dfa0;box-shadow:none}
+html[data-contrast=more] .unlock-island :is(.debrief,.quip p){border:0;box-shadow:none}
+html[data-contrast=more] .unlock-island > .msg:not(:empty){border:0;border-bottom:2px solid #f6dfa0;border-radius:0;padding:.35rem .4rem .5rem}
+html[data-contrast=more] .unlock-island .debrief .why{background:none;border-top:2px solid #000;padding-top:.45rem}
 html[data-contrast=more] #doorfx .door-crest{background:#000;border:3px solid #f6dfa0;box-shadow:none}
 html[data-contrast=more] #doorfx .door-crest .icrest{display:none}
 
 /* ---------- 7. Forced colours (Windows High Contrast): native system borders only ---------- */
 @media (forced-colors:active){
   #examine,#pause{background:Canvas;-webkit-backdrop-filter:none;backdrop-filter:none}
-  #view{transform:none!important;filter:none!important}
+  #view{transform:none!important}
   .island-corners,.unlock-island > .icrest,#veilfx,#doorfx .door-crest .icrest{display:none}
   .unlock-island{background:Canvas;color:CanvasText;border:2px solid CanvasText;box-shadow:none}
   .sheet,.book{border:2px solid CanvasText;box-shadow:none}
+  .cwheel::after{height:2px;background:CanvasText;box-shadow:none;border-radius:0}
 }

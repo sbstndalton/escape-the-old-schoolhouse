@@ -46,7 +46,7 @@ p,li{text-wrap:pretty}
 .wrap{position:relative;max-width:72rem;margin:0 auto;padding:1.75rem clamp(1rem,4vw,3rem) 2.5rem}
 
 /* ---------- header: shares the exact 2-column grid & 2.2rem gap as .doors ---------- */
-header{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem 2.2rem;align-items:end;margin-bottom:1.65rem}
+header{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem 2.2rem;align-items:start;margin-bottom:1.35rem}
 .head-copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 /* Lantern hangs cleanly from the very top edge of the page (y=0, compensating for .wrap's 1.75rem top padding) in the left margin at wide widths */
 .lamp{display:none}
@@ -59,10 +59,10 @@ header{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:1.
 .placard::before,.placard::after{content:"";position:absolute;top:50%;width:.36rem;height:.36rem;margin-top:-.18rem;border-radius:50%;
   background:linear-gradient(135deg,transparent 42%,var(--line) 42% 58%,transparent 58%),var(--mustard);box-shadow:inset 0 0 0 1px var(--line)}
 .placard::before{left:.48rem} .placard::after{right:.48rem}
-h1{margin:.6rem 0 0;font:700 clamp(1.9rem,1.25rem + 2vw,2.6rem)/1.08 var(--f-d);letter-spacing:-.005em;color:var(--parch);max-width:22ch}
+h1{margin:.62rem 0 0;font:700 clamp(2rem,1.35rem + 2vw,2.72rem)/1.08 var(--f-d);letter-spacing:-.005em;color:var(--parch);max-width:22ch}
 h1 em{font-style:normal;color:var(--mustard-hi)}
-.intro{margin:.55rem 0 0;max-width:44em;font-size:1.05rem;color:var(--parch)}
-.tagline{margin:.42rem 0 0;font:italic 400 1.05rem/1.4 var(--f-r);color:var(--mustard-hi)}
+.intro{margin:.72rem 0 0;max-width:44em;font-size:1.06rem;color:var(--parch)}
+.tagline{margin:.58rem 0 0;font:italic 400 1.06rem/1.4 var(--f-r);color:var(--mustard-hi);text-wrap:balance}
 .hero-frame{display:none}
 @media (min-width:56rem){
   header{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -183,10 +183,14 @@ html[data-readable=on] .placard,html[data-readable=on] .door h2{font-family:var(
 /* ---------- High contrast: solid colours, no textures or light, real borders ---------- */
 /*__SCENE_FRONT__*/
 html[data-contrast=more],html[data-contrast=more] body{background:#000000;color:#ffffff}
+html[data-contrast=more] header{grid-template-columns:minmax(0,1fr)}
+html[data-contrast=more] h1{max-width:none}
+html[data-contrast=more] .intro{max-width:54rem}
 html[data-contrast=more] h1,html[data-contrast=more] .intro,html[data-contrast=more] .tagline,html[data-contrast=more] footer{color:#ffffff}
-html[data-contrast=more] .door{background:#000000;border:3px solid #ffffff;box-shadow:none}
+html[data-contrast=more] .door{background:#000000;border:3px solid #f6dfa0;box-shadow:none}
 html[data-contrast=more] .door .knob,html[data-contrast=more] .door h2::before,html[data-contrast=more] .door h2::after,html[data-contrast=more] .placard::before,html[data-contrast=more] .placard::after{display:none}
-html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:3px solid #ffffff;box-shadow:none}
+html[data-contrast=more] .sheet{background:#ffffff;color:#000000;border:2px solid #ffffff;box-shadow:none}
+html[data-contrast=more] .alt{color:#000000;text-decoration-color:#000000}
 html[data-contrast=more] .sheet h3,html[data-contrast=more] .or{border-top:2px solid #000000;box-shadow:none}
 html[data-contrast=more] footer{border-top:2px solid #ffffff;box-shadow:none}
 html[data-contrast=more] .sheet .lead,html[data-contrast=more] .small,html[data-contrast=more] .fhint,html[data-contrast=more] .how span{color:#000000}
@@ -243,7 +247,7 @@ html[data-contrast=more] footer :focus-visible{outline-color:#ffffff!important;b
     <p class="placard">Escape the Old Schoolhouse</p>
     <h1>Escape rooms for your class, in the browser</h1>
     <p class="intro">Students solve short puzzles about a chapter to “escape”. Teachers make their own and share them with one link.</p>
-    <p class="tagline">Lock the door. Learn the stuff. Escape before the bell.</p>
+    <p class="tagline">Five short puzzles on one chapter. Unlock each room in turn.</p>
   </div>
   <div class="hero-frame" aria-hidden="true">
     <div class="hero-mat">

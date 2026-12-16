@@ -64,7 +64,7 @@
     linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(100% - .1rem) .1rem/.34rem 1.5px no-repeat,linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(100% - .1rem) .1rem/1.5px .34rem no-repeat,
     linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) .1rem calc(100% - .1rem)/.34rem 1.5px no-repeat,linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) .1rem calc(100% - .1rem)/1.5px .34rem no-repeat,
     linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(100% - .1rem) calc(100% - .1rem)/.34rem 1.5px no-repeat,linear-gradient(rgba(22,27,38,.42),rgba(22,27,38,.42)) calc(100% - .1rem) calc(100% - .1rem)/1.5px .34rem no-repeat;
-  border:2px solid var(--line);border-radius:.2rem;background:var(--ticks),#fffdf8}
+  border:2px solid var(--line);border-radius:.2rem;background:var(--ticks),#f5ecda;box-shadow:inset .08rem .1rem 0 rgba(22,27,38,.12)}
 /* Stamped: the box stays square and the words stay solid ink in the stamp's colour; the impression is a rough-edged,
    worn double frame in the same ink (an feTurbulence-displaced, speckle-eroded mask), turned a little, under the words. */
 .seg button.on{isolation:isolate;transform:none;border:2px solid var(--line);background:#fffcf4}
@@ -100,6 +100,17 @@
   box-shadow:0 0 0 1px var(--line),inset 0 0 0 .2rem rgba(0,0,0,.18),inset 0 0 0 calc(.2rem + 1px) rgba(255,214,200,.35)}
 .qcard .lever input:checked+.lev::after{background:radial-gradient(circle at 38% 34%,#c25a5c 0 .1rem,#93303a .32rem,#6c1f25 .55rem)}
 
+/* ---------- Quiz slips: archival brass-rimmed choice selectors (replaces generic toggle look) ---------- */
+.slip .lever{min-height:3.1rem;margin-top:.34rem;padding:.34rem .58rem;border:1.5px solid rgba(22,27,38,.34);border-radius:.32rem;background:#fbf6ea;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  transition:background .15s var(--ease-out),border-color .15s var(--ease-out),box-shadow .15s var(--ease-out)}
+.slip .lever:has(input:checked){border-color:var(--line);background:#fdf3d8;box-shadow:inset .34rem 0 0 var(--mustard),inset 0 0 0 1px rgba(22,27,38,.15)}
+.slip .lev{flex:0 0 1.62rem;height:1.62rem;border-radius:50%;background:#fbf6ea;
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .25rem var(--mustard),inset 0 0 0 calc(.25rem + 1px) var(--line),inset .08rem .1rem .14rem calc(.25rem + 1px) rgba(0,0,0,.14)}
+.slip .lev::before{display:none}
+.slip .lev::after{left:50%;top:50%;width:.82rem;height:.82rem;margin:-.41rem 0 0 -.41rem;border-radius:50%;background:var(--apple-lo);box-shadow:0 0 0 1px var(--line);transform:scale(0)}
+.slip .lever input:checked+.lev::after{transform:scale(1);background:radial-gradient(circle at 38% 34%,#c25a5c 0 .1rem,#93303a .32rem,#6c1f25 .55rem)}
+
 /* ---------- Room 5: the question numbers are enamel tokens in brass rims ---------- */
 .qnav .n{border:2px solid var(--line);background:#131b2e;color:var(--parch);
   box-shadow:inset 0 0 0 .2rem var(--mustard),inset 0 0 0 calc(.2rem + 1px) var(--line),.08rem .1rem 0 rgba(0,0,0,.55)}
@@ -129,10 +140,11 @@
   .seg button:hover{border-color:var(--line);background:var(--ticks),#fff6e4}
   .seg button.on:hover{background:#fffcf4}
   .dial .nub:hover{color:var(--ink)}
+  .slip .lever:hover{border-color:var(--line);background:#fff9eb}
 }
 
 /* ---------- Focus: the base rings, restated after the box-shadows above ---------- */
-.qcard .lever:has(input:focus-visible),.qcard .lever:has(input.kf:focus){outline:3px solid var(--fo);outline-offset:1px;box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
+.qcard .lever:has(input:focus-visible),.qcard .lever:has(input.kf:focus),.slip .lever:has(input:focus-visible),.slip .lever:has(input.kf:focus){outline:3px solid var(--fo);outline-offset:1px;box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
 
 /* ---------- Round 7: the secondary surfaces join the archive ---------- */
 /* A bevelled brass rim inside the 2px ink edge, shared by the hint drawer and the result plate. */
@@ -231,7 +243,7 @@ html:not([data-contrast=more]) #a11y-ask-ok:not(:active){box-shadow:var(--brass-
 .book{padding-bottom:0;scroll-padding-bottom:1.6rem}
 .book::after{content:"";display:block;position:sticky;z-index:1;bottom:0;height:1.05rem;margin:0 -1.05rem 0 -1.85rem;pointer-events:none;border-radius:0 0 .9rem .4rem;
   background:var(--screw) right .3rem bottom .3rem/.5rem no-repeat,linear-gradient(315deg,var(--cm)) 100% 100%/2.6rem 2.6rem no-repeat,
-    repeating-linear-gradient(90deg,rgba(255,244,220,.45) 0 .36rem,#0000 .36rem .62rem) 1.4rem calc(100% - .45rem)/calc(100% - 3.2rem) 2px no-repeat,
+    linear-gradient(90deg,rgba(228,182,83,.58),rgba(228,182,83,.58)) 1.4rem calc(100% - .46rem)/calc(100% - 3.2rem) 1.5px no-repeat,
     linear-gradient(90deg,var(--ink) 1rem,var(--line) 0 calc(1rem + 2px),#0000 0),
     linear-gradient(180deg,var(--line) 0 2px,#0000 2px),
     var(--tx-baize) 0 0/7rem,var(--teal-lo);
@@ -244,13 +256,13 @@ html:not([data-contrast=more]) #a11y-ask-ok:not(:active){box-shadow:var(--brass-
 [data-contrast=more] .desc,[data-contrast=more][data-shape=wide] .desc{border-width:2px;padding:.4rem .9rem .36rem .72rem}
 [data-contrast=more] .how{border-width:2px;padding:.6rem 1.25rem .65rem}
 [data-contrast=more] .seg button.on::after,[data-contrast=more] .desk > .corners,[data-contrast=more] .case > .cornice,[data-contrast=more] .case > .plinth,[data-contrast=more] .mirror > .frame{display:none}
-[data-contrast=more] .qcard .lever{background:#fff;box-shadow:none;border:2px solid #000}
-[data-contrast=more] .qcard .lever:has(input:checked){border-width:4px}
-[data-contrast=more] .qcard .lev{background:#fff;box-shadow:none;border:2px solid #000}
-[data-contrast=more] .qcard .lever input:checked+.lev::after{background:#000;box-shadow:none}
+[data-contrast=more] .qcard .lever,[data-contrast=more] .slip .lever{background:#fff;box-shadow:none;border:2px solid #000}
+[data-contrast=more] .qcard .lever:has(input:checked),[data-contrast=more] .slip .lever:has(input:checked){border-width:3px}
+[data-contrast=more] .qcard .lev,[data-contrast=more] .slip .lev{background:#fff;box-shadow:none;border:2px solid #000}
+[data-contrast=more] .qcard .lever input:checked+.lev::after,[data-contrast=more] .slip .lever input:checked+.lev::after{background:#000;box-shadow:none}
 [data-contrast=more] .qnav .n,[data-contrast=more] .qnav .n.done{box-shadow:none}
 [data-contrast=more] .qnav .n[aria-current=step]{box-shadow:0 0 0 3px #000,0 0 0 6px #fff}
-[data-contrast=more] .qcard .lever:has(input:focus-visible),[data-contrast=more] .qcard .lever:has(input.kf:focus){box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
+[data-contrast=more] .qcard .lever:has(input:focus-visible),[data-contrast=more] .qcard .lever:has(input.kf:focus),[data-contrast=more] .slip .lever:has(input:focus-visible),[data-contrast=more] .slip .lever:has(input.kf:focus){box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
 [data-contrast=more] .ledger::before,[data-contrast=more] .book::after{display:none}
 [data-contrast=more] .book{padding-bottom:1.05rem}
 [data-contrast=more] .cert .code.pass{padding:.48rem .95rem;background:var(--mustard);box-shadow:inset 0 0 0 2.5px var(--line),var(--pop-s)}
@@ -263,5 +275,6 @@ html:not([data-contrast=more]) #a11y-ask-ok:not(:active){box-shadow:var(--brass-
   .book{background:Canvas;padding-bottom:1.05rem}
   .ledger::before,.book::after{display:none}
   #begin,.cert .code.pass,.minute textarea{background-image:none}
-  .qcard .lev{border:1px solid CanvasText}
+  .qcard .lev,.slip .lev{border:1px solid CanvasText}
+  .slip .lever{border:1px solid CanvasText}
 }
