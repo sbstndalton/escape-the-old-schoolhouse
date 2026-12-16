@@ -53,6 +53,8 @@ async function fresh(url = "/editor.html") {
       const presetDef = document.modelContext._tools.get("list_classroom_presets");
       const applyPresetDef = document.modelContext._tools.get("apply_classroom_preset");
       const importGuideDef = document.modelContext._tools.get("import_study_guide_rooms");
+      const listTplDef = document.modelContext._tools.get("list_room_templates");
+      const addTplDef = document.modelContext._tools.get("add_room_from_template");
       return {
         names,
         status,
@@ -63,7 +65,9 @@ async function fresh(url = "/editor.html") {
         searchReadOnly: searchDef?.annotations?.readOnlyHint,
         presetReadOnly: presetDef?.annotations?.readOnlyHint,
         applyConsequential: applyPresetDef?.annotations?.consequentialHint,
-        importConsequential: importGuideDef?.annotations?.consequentialHint
+        importConsequential: importGuideDef?.annotations?.consequentialHint,
+        listTplReadOnly: listTplDef?.annotations?.readOnlyHint,
+        addTplConsequential: addTplDef?.annotations?.consequentialHint
       };
     });
     assert.equal(info.status.webmcpAvailable, true);
@@ -73,6 +77,7 @@ async function fresh(url = "/editor.html") {
       "remove_room", "check_escape_room", "estimate_playtime", "preview_study_guide_import",
       "search_escape_room", "list_classroom_presets",
       "apply_classroom_preset", "import_study_guide_rooms",
+      "list_room_templates", "add_room_from_template",
       "open_teacher_review", "undo_assistant_draft"
     ]) {
       assert.ok(info.names.includes(name), `missing WebMCP tool: ${name}`);
@@ -85,6 +90,8 @@ async function fresh(url = "/editor.html") {
     assert.equal(info.presetReadOnly, true);
     assert.equal(info.applyConsequential, true);
     assert.equal(info.importConsequential, true);
+    assert.equal(info.listTplReadOnly, true);
+    assert.equal(info.addTplConsequential, true);
     assert.deepEqual(page.errors, []);
     assert.deepEqual(page.external, []);
     await ctx.close();
@@ -266,6 +273,182 @@ async function fresh(url = "/editor.html") {
     assert.equal(undoRes.ok, true);
     assert.equal(await page.evaluate(() => window.cfg.rooms.length), beforeCount);
     assert.equal(await page.evaluate(() => window.cfg.classroomPreset), undefined);
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+
+  await test("upsert_room preserves all 6 quiz kinds, shuffleChoices, and ordering startLabel/endLabel while forcing verified: false", async () => {
+    const { ctx, page } = await fresh();
+    const out = await page.evaluate(async () => {
+      const upsert = document.modelContext._tools.get("upsert_room");
+      const qRes = (await upsert.execute({
+        type: "quiz",
+        title: "STEM Strongbox",
+        story: "Answer all six question types to open the lock.",
+        shuffleChoices: true,
+        questions: [
+          { kind: "short", prompt: "Who wrote Emile?", answers: ["Rousseau", "Jean-Jacques Rousseau"], verified: true },
+          { kind: "choice", prompt: "SI unit of force?", choices: ["Joule", "Newton", "Watt"], correct: 1, verified: true },
+          { kind: "truefalse", prompt: "Water boils at 100 °C at sea level.", tfCorrect: true, verified: true },
+          { kind: "multi", prompt: "Select all prime numbers.", choices: ["2", "4", "7", "9"], correctSet: [0, 2], verified: true },
+          { kind: "number", prompt: "Approximate pi?", numAnswer: "3.14", tolerance: 0.05, unit: "rad", verified: true },
+          { kind: "blank", prompt: "[[John Dewey|Dewey]] published [[Democracy and Education]] in [[1916]].", verified: true }
+        ]
+      })).structuredContent;
+      const oRes = (await upsert.execute({
+        type: "ordering",
+        title: "Planetary Scale",
+        story: "Order the planets by diameter.",
+        startLabel: "Smallest",
+        endLabel: "Largest",
+        items: [
+          { text: "Mercury", label: "4,879 km", verified: true },
+          { text: "Earth", label: "12,742 km", verified: true }
+        ]
+      })).structuredContent;
+      const rooms = window.cfg.rooms;
+      return { qRes, oRes, quiz: rooms[rooms.length - 2], ordering: rooms[rooms.length - 1] };
+    });
+
+    assert.equal(out.qRes.ok, true);
+    assert.deepEqual(out.qRes.validationErrors, []);
+    assert.equal(out.quiz.shuffleChoices, true);
+    assert.deepEqual(out.quiz.questions.map(q => q.kind), ["short", "choice", "truefalse", "multi", "number", "blank"]);
+    assert.equal(out.quiz.questions[2].tfCorrect, true);
+    assert.deepEqual(out.quiz.questions[3].correctSet, [0, 2]);
+    assert.equal(out.quiz.questions[4].numAnswer, "3.14");
+    assert.equal(out.quiz.questions[4].tolerance, 0.05);
+    assert.equal(out.quiz.questions[4].unit, "rad");
+    assert.ok(out.quiz.questions.every(q => q.verified === false), "every quiz question must be forced verified: false");
+    assert.match(out.qRes.answerKey[2], /\*\*True\*\*/);
+    assert.match(out.qRes.answerKey[3], /\*\*2, 7\*\*/);
+    assert.match(out.qRes.answerKey[4], /\*\*3\.14 ± 0\.05 rad\*\*/);
+
+    assert.equal(out.oRes.ok, true);
+    assert.deepEqual(out.oRes.validationErrors, []);
+    assert.equal(out.ordering.startLabel, "Smallest");
+    assert.equal(out.ordering.endLabel, "Largest");
+    assert.ok(out.ordering.items.every(it => it.verified === false), "every ordering item must be forced verified: false");
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+
+  await test("upsert_room supports pairs, passage, and specimens look while strictly forcing verified: false", async () => {
+    const { ctx, page } = await fresh();
+    const out = await page.evaluate(async () => {
+      const upsert = document.modelContext._tools.get("upsert_room");
+      const specRes = (await upsert.execute({
+        type: "matching",
+        title: "Specimen Cabinet",
+        story: "Match each mineral specimen to its clue.",
+        look: "specimens",
+        cards: [
+          { term: "Quartz", detail: "SiO2", clue: "Scratches glass easily.", verified: true },
+          { term: "Calcite", detail: "CaCO3", clue: "Fizzes in dilute acid.", verified: true }
+        ]
+      })).structuredContent;
+      const pairsRes = (await upsert.execute({
+        type: "pairs",
+        title: "Chemical Symbols",
+        story: "Connect each element to its symbol.",
+        leftHeading: "Element",
+        rightHeading: "Symbol",
+        pairs: [
+          { left: "Sodium", right: "Na", source: "Table", verified: true },
+          { left: "Potassium", right: "K", source: "Table", verified: true }
+        ]
+      })).structuredContent;
+      const passRes = (await upsert.execute({
+        type: "passage",
+        title: "Historic Manuscript",
+        story: "Restore the missing terms in the manuscript.",
+        passage: "[[John Dewey|Dewey]] published [[Democracy and Education]] in [[1916]].",
+        wordBank: true,
+        decoys: ["Plato", "1896"],
+        source: "Ch. 1",
+        verified: true
+      })).structuredContent;
+      const rooms = window.cfg.rooms;
+      return {
+        specRes, pairsRes, passRes,
+        spec: rooms[rooms.length - 3],
+        pairs: rooms[rooms.length - 2],
+        passage: rooms[rooms.length - 1]
+      };
+    });
+
+    assert.equal(out.specRes.ok, true);
+    assert.deepEqual(out.specRes.validationErrors, []);
+    assert.equal(out.spec.look, "specimens");
+    assert.ok(out.spec.cards.every(c => c.verified === false));
+
+    assert.equal(out.pairsRes.ok, true);
+    assert.deepEqual(out.pairsRes.validationErrors, []);
+    assert.equal(out.pairs.leftHeading, "Element");
+    assert.equal(out.pairs.rightHeading, "Symbol");
+    assert.deepEqual(out.pairsRes.answerKey, ["1. Sodium → Na", "2. Potassium → K"]);
+    assert.ok(out.pairs.pairs.every(p => p.verified === false));
+
+    assert.equal(out.passRes.ok, true);
+    assert.deepEqual(out.passRes.validationErrors, []);
+    assert.equal(out.passage.wordBank, true);
+    assert.deepEqual(out.passage.decoys, ["Plato", "1896"]);
+    assert.equal(out.passage.verified, false, "passage room itself must be forced verified: false");
+    assert.deepEqual(out.passRes.answerKey, ["Blank 1: John Dewey", "Blank 2: Democracy and Education", "Blank 3: 1916"]);
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+
+  await test("list_room_templates and add_room_from_template expose all 10 templates, keep verified: false, and roll back via undo_assistant_draft", async () => {
+    const { ctx, page } = await fresh();
+    const beforeCount = await page.evaluate(() => window.cfg.rooms.length);
+
+    const listed = await page.evaluate(async () => {
+      const before = JSON.stringify(window.cfg);
+      const listTool = document.modelContext._tools.get("list_room_templates");
+      const all = (await listTool.execute({})).structuredContent;
+      const stem = (await listTool.execute({ discipline: "STEM/Math" })).structuredContent;
+      return { unchanged: before === JSON.stringify(window.cfg), all, stem };
+    });
+    assert.equal(listed.unchanged, true, "list_room_templates must be strictly read-only");
+    assert.equal(listed.all.disciplines.length, 6);
+    assert.equal(listed.all.templates.length, 10);
+    assert.ok(listed.all.templates.every(t => t.id && t.name && t.desc && t.roomType && Array.isArray(t.disciplines) && t.itemSummary));
+    assert.ok(listed.stem.templates.length >= 2 && listed.stem.templates.every(t => t.disciplines.includes("STEM/Math")));
+
+    const added = await page.evaluate(async () => {
+      const addTool = document.modelContext._tools.get("add_room_from_template");
+      const bad = (await addTool.execute({ templateId: "no-such-template" })).structuredContent;
+      const r1 = (await addTool.execute({ templateId: "pairs-board", title: "Biology Terms" })).structuredContent;
+      const r2 = (await addTool.execute({ templateId: "cloze-manuscript", title: "Lab Summary" })).structuredContent;
+      const rooms = window.cfg.rooms;
+      return {
+        bad,
+        r1,
+        r2,
+        totalRooms: rooms.length,
+        pairsRoom: rooms[rooms.length - 2],
+        passageRoom: rooms[rooms.length - 1]
+      };
+    });
+    assert.equal(added.bad.ok, false);
+    assert.equal(added.r1.ok, true);
+    assert.equal(added.r2.ok, true);
+    assert.equal(added.totalRooms, beforeCount + 2);
+    assert.equal(added.pairsRoom.type, "pairs");
+    assert.equal(added.pairsRoom.title, "Biology Terms");
+    assert.equal(added.pairsRoom.pairs.length, 5);
+    assert.ok(added.pairsRoom.pairs.every(p => p.verified === false && !p.left && !p.right));
+    assert.equal(added.passageRoom.type, "passage");
+    assert.equal(added.passageRoom.title, "Lab Summary");
+    assert.equal(added.passageRoom.verified, false);
+    assert.equal(added.passageRoom.passage, "");
+    assert.ok(added.r2.report.roomMix && added.r2.report.roomMix.roomTypes.includes("pairs") && added.r2.report.roomMix.roomTypes.includes("passage"));
+
+    // Undo assistant draft rolls back both template additions cleanly
+    const undoRes = await page.evaluate(() => window.escapeRoomMCP.undoDraft({ skipConfirm: true }));
+    assert.equal(undoRes.ok, true);
+    assert.equal(await page.evaluate(() => window.cfg.rooms.length), beforeCount);
     assert.deepEqual(page.errors, []);
     await ctx.close();
   });

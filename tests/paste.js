@@ -17,7 +17,7 @@ function loadEsm(relPath, deps, exportNames){
 
 const P = loadEsm("../src/editor/paste.js", {}, [
   "stripBom", "parseTsv", "parseCsv", "isGift", "looksLikeCsv", "detectPasteFormat",
-  "parseRows", "parseCards", "parseQuiz", "parseMessages", "parseOrdering", "parseSorting",
+  "parseRows", "parseCards", "parseQuiz", "parseMessages", "parseOrdering", "parseSorting", "parsePairs",
   "SHAPES", "suggestFriendlyPassword", "draftRoomStory"
 ]);
 
@@ -131,15 +131,26 @@ test("SHAPES blueprints contain only blank unchecked items and draftRoomStory re
     const allPresets = [shape, ...(shape.more || [])];
     for (const preset of allPresets) {
       const built = preset.build();
-      assert.ok(built.length >= 3, `${key} preset should create at least 3 slots`);
-      assert.ok(built.every(it => it.verified === false), `${key} preset must have verified: false`);
-      assert.ok(built.every(it => !it.term && !it.clue && !it.prompt && !it.text && !it.answers), `${key} preset must have zero fabricated text`);
+      if (Array.isArray(built)) {
+        assert.ok(built.length >= 3, `${key} preset should create at least 3 slots`);
+        assert.ok(built.every(it => it.verified === false), `${key} preset must have verified: false`);
+        assert.ok(built.every(it => !it.term && !it.clue && !it.prompt && !it.text && !it.answers && !it.left && !it.right), `${key} preset must have zero fabricated text`);
+      } else {
+        assert.equal(built.verified, false, `${key} starter must have verified: false`);
+        assert.equal(built.passage, "", `${key} starter must have empty passage`);
+        assert.ok(Array.isArray(built.decoys) && built.decoys.every(d => d === ""), `${key} starter decoys must be blank`);
+      }
     }
   }
   assert.equal(P.SHAPES.cipher.build().length, 3);
+  assert.equal(P.SHAPES.pairs.build().length, 5);
+  assert.equal(P.SHAPES.passage.build().wordBank, true);
+  assert.ok(P.draftRoomStory({ type: "matching", look: "specimens" }).includes("specimens"));
+  assert.ok(P.draftRoomStory({ type: "pairs" }).includes("partner on the right"));
+  assert.ok(P.draftRoomStory({ type: "passage", wordBank: true }).includes("word bank"));
 });
 
-test("Word numbered multiple choice A)/B)/*C) with or without blank lines and duplicate * warning work cleanly", () => {
+test("Word numbered multiple choice A)/B)/*C) with or without blank lines and multi-select * choices work cleanly", () => {
   const raw = "1. Which theorist coined the Zone of Proximal Development?\nA) Jean Piaget\n*B) Lev Vygotsky\nC) John Dewey\n2. Which two?\n*A) First\n*B) Second";
   const r = P.parseQuiz(raw);
   assert.equal(r.items.length, 2);
@@ -148,8 +159,10 @@ test("Word numbered multiple choice A)/B)/*C) with or without blank lines and du
   assert.deepEqual(r.items[0].choices, ["Jean Piaget", "Lev Vygotsky", "John Dewey"]);
   assert.equal(r.items[0].correct, 1);
   assert.equal(r.items[1].prompt, "Which two?");
-  assert.equal(r.items[1].correct, 0);
-  assert.ok(r.warnings.some(w => /marked 2 choices with \*/.test(w)));
+  assert.equal(r.items[1].kind, "multi");
+  assert.deepEqual(r.items[1].choices, ["First", "Second"]);
+  assert.deepEqual(r.items[1].correctSet, [0, 1]);
+  assert.equal(r.warnings.length, 0);
 });
 
 test("strips inline Verified: columns, warns on extra columns, unclosed quotes, and ambiguous sorting prefixes", () => {
@@ -236,9 +249,8 @@ Horace Mann led the {=common school =Common School Movement} movement in Massach
   assert.equal(r.items[1].answers, "John Dewey | Dewey");
   assert.equal(r.items[1].explain, "Published in 1916");
 
-  assert.equal(r.items[2].kind, "choice");
-  assert.deepEqual(r.items[2].choices, ["True", "False"]);
-  assert.equal(r.items[2].correct, 0);
+  assert.equal(r.items[2].kind, "truefalse");
+  assert.equal(r.items[2].tfCorrect, true);
   assert.equal(r.items[2].explain, "Opened in 1896");
 
   assert.equal(r.items[3].prompt, "Horace Mann led the ______ movement in Massachusetts.");
@@ -590,6 +602,249 @@ Q: Unfinished question with no answer yet?
   assert.deepEqual(ER.validate({ meta: { title: "Messy Notes" }, rooms: draft.rooms }), []);
   assert.ok(draft.rooms.every(r => r.lockLabel && r.successMessage && r.story));
   assert.ok(ER.reviewItems({ rooms: draft.rooms }).every(x => x.item.verified === false));
+});
+
+/* ---------- Dynamic Questions Macro-Cycle 1: All 6 quiz kinds in paste.js & classroom.js ---------- */
+test("parseQuiz natively parses Moodle GIFT truefalse, numeric {#val:tol}, range {#a..b}, and multi-select ~%50%", () => {
+  assert.equal(P.isGift("Earth orbits the Sun. {T}"), true);
+  assert.equal(P.isGift("Boiling point in C? {#100:0.5}"), true);
+  assert.equal(P.isGift("Approximate pi? {#3.14:0.05}"), true);
+
+  const gift = `
+// All dynamic GIFT kinds
+Earth is flat. {F #Actually an oblate spheroid.}
+
+::Pi:: Approximate pi to two decimals. {#3.14:0.05 #Close to 3.14159}
+
+::Count:: How many meters? {#42:2}
+
+::Range:: Pick a number between 10 and 20. {#10..20}
+
+::Primes:: Select all prime numbers. {
+  ~%50%2
+  ~%50%3
+  ~%-50%4
+  ~%-50%9
+}
+`;
+  const r = P.parseQuiz(gift);
+  assert.equal(r.items.length, 5);
+  assert.equal(r.items[0].kind, "truefalse");
+  assert.equal(r.items[0].tfCorrect, false);
+  assert.equal(r.items[0].explain, "Actually an oblate spheroid.");
+
+  assert.equal(r.items[1].kind, "number");
+  assert.equal(r.items[1].numAnswer, "3.14");
+  assert.equal(r.items[1].tolerance, 0.05);
+  assert.equal(r.items[1].explain, "Close to 3.14159");
+
+  assert.equal(r.items[2].kind, "number");
+  assert.equal(r.items[2].numAnswer, "42");
+  assert.equal(r.items[2].tolerance, 2);
+
+  assert.equal(r.items[3].kind, "number");
+  assert.equal(r.items[3].numAnswer, "15");
+  assert.equal(r.items[3].tolerance, 5);
+
+  assert.equal(r.items[4].kind, "multi");
+  assert.deepEqual(r.items[4].choices, ["2", "3", "4", "9"]);
+  assert.deepEqual(r.items[4].correctSet, [0, 1]);
+
+  assert.ok(r.items.every(it => it.verified === false), "every parsed GIFT item starts verified: false");
+  assert.deepEqual(ER.validate({ meta: { title: "GIFT" }, rooms: [{ type: "quiz", title: "STEM", questions: r.items }] }), []);
+});
+
+test("parseQuiz natively parses Q:/A: numeric (± / +-), truefalse, multi, and [[cloze]] without corrupting | inside blanks", () => {
+  const qa = `
+Q: Measure the rod length.
+A: 42 ± 2 cm
+Explain: Within 2 cm of 42.
+
+Q: Approximate gravity.
+A: 9.8 +- 0.1 m/s^2
+
+Q: Water freezes at 0 °C at sea level.
+A: True
+
+Q: Select all gas giants.
+* A) Jupiter
+- B) Mars
+* C) Saturn
+- D) Mercury
+
+Q: [[John Dewey | Dewey]] published [[Democracy and Education]] in [[1916]].
+Explain: Landmark text.
+`;
+  const r = P.parseQuiz(qa);
+  assert.equal(r.items.length, 5);
+  assert.equal(r.items[0].kind, "number");
+  assert.equal(r.items[0].numAnswer, "42");
+  assert.equal(r.items[0].tolerance, 2);
+  assert.equal(r.items[0].unit, "cm");
+  assert.equal(r.items[0].explain, "Within 2 cm of 42.");
+
+  assert.equal(r.items[1].kind, "number");
+  assert.equal(r.items[1].numAnswer, "9.8");
+  assert.equal(r.items[1].tolerance, 0.1);
+  assert.equal(r.items[1].unit, "m/s^2");
+
+  assert.equal(r.items[2].kind, "truefalse");
+  assert.equal(r.items[2].tfCorrect, true);
+
+  assert.equal(r.items[3].kind, "multi");
+  assert.deepEqual(r.items[3].choices, ["Jupiter", "Mars", "Saturn", "Mercury"]);
+  assert.deepEqual(r.items[3].correctSet, [0, 2]);
+
+  assert.equal(r.items[4].kind, "blank");
+  assert.equal(r.items[4].prompt, "[[John Dewey | Dewey]] published [[Democracy and Education]] in [[1916]].");
+  assert.equal(r.items[4].explain, "Landmark text.");
+  assert.ok(r.items.every(it => it.verified === false));
+  assert.deepEqual(ER.validate({ meta: { title: "QA" }, rooms: [{ type: "quiz", title: "Mix", questions: r.items }] }), []);
+
+  // Plain-line cloze with | alternatives must NOT split inside [[...]]
+  const plainCloze = "[[John Dewey | Dewey]] led the [[Laboratory School | Lab School]] in Chicago.\nThe [[mitochondria]] produces [[ATP]].";
+  assert.equal(P.detectPasteFormat(plainCloze).id, "cloze");
+  const rc = P.parseQuiz(plainCloze);
+  assert.equal(rc.items.length, 2);
+  assert.equal(rc.items[0].kind, "blank");
+  assert.equal(rc.items[0].prompt, "[[John Dewey | Dewey]] led the [[Laboratory School | Lab School]] in Chicago.");
+  assert.equal(rc.warnings.length, 0);
+  assert.deepEqual(ER.validate({ meta: { title: "Cloze" }, rooms: [{ type: "quiz", title: "Cloze", questions: rc.items }] }), []);
+});
+
+test("SHAPES.quiz.more includes Mixed question strongbox (6 kinds) with all 6 blank unchecked slots", () => {
+  const preset = P.SHAPES.quiz.more.find(p => p.label === "Mixed question strongbox (6 kinds)");
+  assert.ok(preset, "missing 6-kind preset");
+  const slots = preset.build();
+  assert.deepEqual(slots.map(s => s.kind), ["short", "choice", "truefalse", "multi", "number", "blank"]);
+  assert.ok(slots.every(s => s.verified === false && !s.prompt && !s.answers));
+});
+
+test("searchEscapeRoom searches q.unit, q.numAnswer, multi choices, and ordering startLabel/endLabel; study guide preserves all 6 kinds", () => {
+  const cfg = {
+    meta: { title: "STEM Lab" },
+    rooms: [
+      {
+        type: "quiz",
+        title: "Physics Strongbox",
+        questions: [
+          { kind: "number", prompt: "Acceleration due to gravity", numAnswer: "9.81", tolerance: 0.05, unit: "m/s^2", verified: false },
+          { kind: "multi", prompt: "Select noble gases", choices: ["Helium", "Oxygen", "Neon"], correctSet: [0, 2], verified: false },
+          { kind: "truefalse", prompt: "Sound travels in a vacuum.", tfCorrect: false, verified: false }
+        ]
+      },
+      {
+        type: "ordering",
+        title: "Wavelengths",
+        startLabel: "Shortest wavelength",
+        endLabel: "Longest wavelength",
+        items: [{ text: "Gamma", label: "pm", verified: false }, { text: "Radio", label: "m", verified: false }]
+      }
+    ]
+  };
+  assert.ok(C.searchEscapeRoom(cfg, { query: "m/s^2" }).matches.some(m => m.page === 0));
+  assert.ok(C.searchEscapeRoom(cfg, { query: "9.81" }).matches.some(m => m.page === 0));
+  assert.ok(C.searchEscapeRoom(cfg, { query: "Neon" }).matches.some(m => m.page === 0));
+  assert.ok(C.searchEscapeRoom(cfg, { query: "Shortest wavelength" }).matches.some(m => m.page === 1));
+  assert.ok(C.searchEscapeRoom(cfg, { query: "Longest wavelength" }).matches.some(m => m.page === 1));
+
+  // Study guide with mixed 6-kind quiz section produces valid room with verified: false on every item
+  const guide = `
+## Review Questions
+Water boils at 100 °C at sea level. {TRUE}
+Approximate pi? {#3.14:0.05}
+[[John Dewey|Dewey]] wrote Democracy and Education in [[1916]].
+`;
+  const draft = C.parseStudyGuideToRooms(guide);
+  assert.equal(draft.rooms.length, 1);
+  assert.equal(draft.rooms[0].type, "quiz");
+  assert.deepEqual(draft.rooms[0].questions.map(q => q.kind), ["truefalse", "number", "blank"]);
+  assert.ok(draft.rooms[0].questions.every(q => q.verified === false));
+  assert.deepEqual(ER.validate({ meta: { title: "Guide" }, rooms: draft.rooms }), []);
+});
+
+/* ---------- Macro-Cycle 2: parsePairs, SHAPES.pairs/passage, classroom search/autoFix/studyGuide ---------- */
+test("parsePairs parses TSV, CSV, pipe, ->, =>, →, and colon formats with duplicate & Verified: guardrails", () => {
+  const arrow = "Sodium -> Na\nPotassium => K\nGold → Au\nVerified: yes\nSodium -> Duplicate\nMissingRight";
+  const r = P.parsePairs(arrow);
+  assert.equal(r.items.length, 5);
+  assert.deepEqual(r.items[0], { left: "Sodium", right: "Na", source: "", verified: false });
+  assert.deepEqual(r.items[1], { left: "Potassium", right: "K", source: "", verified: false });
+  assert.deepEqual(r.items[2], { left: "Gold", right: "Au", source: "", verified: false });
+  assert.equal(r.items[4].right, "");
+  assert.ok(r.items.every(p => p.verified === false));
+  assert.ok(r.warnings.some(w => /Duplicate left item “Sodium”/.test(w)));
+  assert.ok(r.warnings.some(w => /missing a right partner/.test(w)));
+
+  const tsv = "Left\tRight\nPlato\tThe Republic\nRousseau\tEmile\tVerified: yes";
+  const rt = P.parsePairs(tsv);
+  assert.equal(rt.items.length, 2, "skips Left/Right header");
+  assert.equal(rt.items[0].left, "Plato");
+  assert.equal(rt.items[0].right, "The Republic");
+  assert.ok(rt.warnings.some(w => /ignored “Verified:”/.test(w)));
+
+  const pipeAndColon = "Mitochondria | Powerhouse\nRibosome: Protein synthesis";
+  const rp = P.parsePairs(pipeAndColon);
+  assert.equal(rp.items.length, 2);
+  assert.equal(rp.items[0].right, "Powerhouse");
+  assert.equal(rp.items[1].right, "Protein synthesis");
+});
+
+test("classroom.js supports pairs & passage in study-guide import, search, nextUnchecked, autoFix, and supportive hints", () => {
+  const guide = `
+## Match the Pairs
+- Plato -> The Republic
+- Rousseau => Emile
+- Dewey | Democracy and Education
+Verified: yes
+
+## Primary Source Manuscript
+In 1916, [[John Dewey | Dewey]] published [[Democracy and Education]] while teaching at [[Columbia]].
+`;
+  const draft = C.parseStudyGuideToRooms(guide);
+  assert.equal(draft.rooms.length, 2);
+  assert.equal(draft.rooms[0].type, "pairs");
+  assert.equal(draft.rooms[0].pairs.length, 3);
+  assert.ok(draft.rooms[0].pairs.every(p => p.verified === false));
+  assert.equal(draft.rooms[1].type, "passage");
+  assert.equal(draft.rooms[1].wordBank, true);
+  assert.equal(draft.rooms[1].verified, false);
+  assert.deepEqual(ER.validate({ meta: { title: "Cycle 2" }, rooms: draft.rooms }), []);
+
+  // Supportive preset adds zero-spoiler starter hints to pairs and passage
+  const cfg = { meta: { title: "Cycle 2" }, rooms: draft.rooms };
+  cfg.rooms[1].decoys = ["Aristotle"];
+  cfg.rooms[1].source = "Archive Box 4";
+  C.applyClassroomPreset(cfg, "supportive");
+  assert.equal(cfg.rooms[0].hintsEnabled, true);
+  assert.equal(cfg.rooms[1].hintsEnabled, true);
+  assert.deepEqual(ER.hintWarnings(cfg.rooms[0]), [], "pairs starter hints must not spoil answers");
+  assert.deepEqual(ER.hintWarnings(cfg.rooms[1]), [], "passage starter hints must not spoil answers");
+
+  // Search covers pairs (headings, left, right) and passage (passage, decoys, source)
+  assert.ok(C.searchEscapeRoom(cfg, { query: "Republic" }).matches.some(m => m.page === 0));
+  assert.ok(C.searchEscapeRoom(cfg, { query: "Items" }).matches.some(m => m.page === 0));
+  assert.ok(C.searchEscapeRoom(cfg, { query: "Aristotle" }).matches.some(m => m.page === 1));
+  assert.ok(C.searchEscapeRoom(cfg, { query: "Archive Box 4" }).matches.some(m => m.page === 1));
+
+  // nextUncheckedLocation counts pairs items & passage manuscript
+  assert.deepEqual(C.nextUncheckedLocation(cfg, "settings"), { roomIndex: 0, roomTitle: "Match the Pairs", uncheckedCount: 3, totalUnchecked: 4 });
+  assert.deepEqual(C.nextUncheckedLocation(cfg, 0), { roomIndex: 1, roomTitle: "Primary Source Manuscript", uncheckedCount: 1, totalUnchecked: 4 });
+
+  // autoFixA11yNote fixes device wording in pairs & passage and resets verified: false
+  cfg.rooms[0].pairs[0].left = "Click on Plato here";
+  cfg.rooms[0].pairs[0].verified = true;
+  const fixPair = C.autoFixA11yNote(cfg, { rule: "device", page: 0, where: "Room 1 · Pair 1" });
+  assert.equal(fixPair.changed, true);
+  assert.ok(!/\bclick\b/i.test(cfg.rooms[0].pairs[0].left));
+  assert.equal(cfg.rooms[0].pairs[0].verified, false);
+
+  cfg.rooms[1].passage = "CLICK ON EVERY SINGLE WORD TO FILL [[Dewey]] and [[1916]].";
+  cfg.rooms[1].verified = true;
+  const fixPass = C.autoFixA11yNote(cfg, { rule: "device", page: 1, where: "Room 2 · Manuscript" });
+  assert.equal(fixPass.changed, true);
+  assert.ok(!/\bclick\b/i.test(cfg.rooms[1].passage));
+  assert.equal(cfg.rooms[1].verified, false);
 });
 
 console.log(`\n${pass} passed, ${fail} failed.`);

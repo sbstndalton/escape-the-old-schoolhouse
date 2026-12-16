@@ -53,7 +53,12 @@ export const ICONS = {
   packet: '<path d="M7 3.5h8.5L19 7v11.5H7z" fill="currentColor" fill-opacity=".12"/><path d="M15.5 3.5V7H19M10 10.5h6M10 13.8h4.5M5 7v13.5h11.5"/>',
   wrench: '<path d="M19.8 6.8a4.5 4.5 0 0 1-5.9 5.6l-6.6 6.6a2 2 0 1 1-2.8-2.8l6.6-6.6a4.5 4.5 0 0 1 5.7-5.8L14.3 6.3l3 3z" fill="currentColor" fill-opacity=".14"/><circle cx="6" cy="17.6" r=".7" fill="currentColor" stroke="none"/>',
   library: '<rect x="4" y="3.5" width="16" height="17" rx="1.4" fill="currentColor" fill-opacity=".1"/><path d="M4 12h16M8 3.5V12M12 3.5V12M15.8 5.2l1.8 6.8M8 12v8.5M12.5 12v8.5M16 12v8.5"/>',
-  search: '<circle cx="10.6" cy="10.6" r="6.3" fill="currentColor" fill-opacity=".12"/><path d="M15.2 15.2 20 20M8.2 8.2a3.4 3.4 0 0 1 4.2-.5"/>'
+  search: '<circle cx="10.6" cy="10.6" r="6.3" fill="currentColor" fill-opacity=".12"/><path d="M15.2 15.2 20 20M8.2 8.2a3.4 3.4 0 0 1 4.2-.5"/>',
+  pairs: '<circle cx="6.2" cy="7.5" r="2.7" fill="currentColor" fill-opacity=".15"/><circle cx="17.8" cy="16.5" r="2.7" fill="currentColor" fill-opacity=".15"/><circle cx="6.2" cy="16.5" r="2.7" fill="currentColor" fill-opacity=".1"/><circle cx="17.8" cy="7.5" r="2.7" fill="currentColor" fill-opacity=".1"/><path d="M8.9 7.5c3.6 0 2.6 9 6.2 9M8.9 16.5h2.2M12.9 7.5h2.2"/>',
+  scroll: '<path d="M9.5 4.5h8a2 2 0 0 1 2 2v1H17v10a2.5 2.5 0 0 1-2.5 2.5h-8a2 2 0 0 1-2-2v-1H7v-10a2.5 2.5 0 0 1 2.5-2.5z" fill="currentColor" fill-opacity=".12"/><path d="M17.5 4.5a2 2 0 0 0-2 2v1M6.5 20a2 2 0 0 0 2-2v-1M9.6 9.8h4.8M9.6 13h4.8M9.6 16.2h3.2"/>',
+  specimen: '<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="currentColor" fill-opacity=".1"/><path d="M3.5 7.5h17"/><circle cx="11.2" cy="13.2" r="3.4" fill="currentColor" fill-opacity=".14"/><path d="M13.8 15.8 16.8 18.5M6.5 5.8h.4M17.1 5.8h.4"/>',
+  hash: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" fill-opacity=".1"/><path d="M9.8 7.2 8.4 16.8M15.6 7.2l-1.4 9.6M7.2 10.2h9.8M6.8 14h9.8"/>',
+  brackets: '<rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor" fill-opacity=".08" stroke="none"/><path d="M8.5 5.5H5v13h3.5M15.5 5.5H19v13h-3.5M8.5 15.2h7"/>'
 };
 export const Icon = ({ name }) => {
   const svg = typeof name === "string" && Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : "";

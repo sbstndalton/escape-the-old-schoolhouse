@@ -56,15 +56,28 @@ function hostile() {
       { type: "matching", title: t(), story: t(), reference: t(), cluesHeading: t(), lockLabel: t(), successMessage: t(), failMessage: t(), look: "portraits", debrief: t(), hintsEnabled: true, hints: [t(), t()],
         cards: [{ term: t(), detail: t(), icon: t(), clue: t(), source: t() }, { term: "B" + t(), detail: t(), clue: t() }, { term: "C" + t(), detail: t() }] },
       { type: "matching", title: t(), look: "books", cards: [{ term: "x" + t(), clue: t() }] },
-      { type: "quiz", title: t(), story: t(), lockLabel: t(), debrief: t(), hintsEnabled: true, hints: [t()], questions: [{ kind: "short", prompt: t(), answers: "a|" + t(), explain: t() }, { kind: "choice", prompt: t(), choices: [t(), t()], correct: 1, explain: t() }] },
-      { type: "ordering", title: t(), story: t(), lockLabel: t(), debrief: t(), items: [{ text: t(), label: t() }, { text: t(), label: t() }] },
+      { type: "quiz", title: t(), story: t(), lockLabel: t(), debrief: t(), shuffleChoices: true, hintsEnabled: true, hints: [t()], questions: [
+        { kind: "short", prompt: t(), answers: "a|" + t(), explain: t() },
+        { kind: "choice", prompt: t(), choices: [t(), t()], correct: 1, explain: t() },
+        { kind: "truefalse", prompt: t(), tfCorrect: true, explain: t() },
+        { kind: "multi", prompt: t(), choices: [t(), t(), t()], correctSet: [0, 2], explain: t() },
+        { kind: "number", prompt: t(), numAnswer: "42", tolerance: 2, unit: t(), explain: t() },
+        { kind: "blank", prompt: t() + ' [[<img src=x onerror="window.__pwned=91">|<script>window.__pwned=92</script>]] ' + t(), explain: t() }
+      ] },
+      { type: "ordering", title: t(), story: t(), lockLabel: t(), debrief: t(), startLabel: t(), endLabel: t(), items: [{ text: t(), label: t() }, { text: t(), label: t() }] },
       { type: "sorting", title: t(), story: t(), lockLabel: t(), debrief: t(), categories: [t(), t()], items: [{ text: t(), category: 0 }, { text: t(), category: 1 }] },
       { type: "constructor", title: t(), story: t() },
       { type: "reflection", title: t(), story: t(), buttonLabel: t(), resultHeading: t(), resultNote: t(),
         profiles: [{ key: '"><img src=x onerror="window.__pwned=55">', name: t(), desc: t(), who: t(), next: t() }, { key: "b", name: t(), desc: t() }],
         questions: [{ prompt: t(), options: [{ text: t(), profile: '"><img src=x onerror="window.__pwned=55">' }, { text: t(), profile: "b" }] }] },
       { type: "cipher", title: t(), story: t(), reference: t(), lockLabel: t(), successMessage: t(), failMessage: t(), shift: '<img src=x onerror="window.__pwned=44">', hintsEnabled: true, hints: [t()],
-        messages: [{ text: t(), answers: "a|" + t() }, { text: "plain " + t(), answers: t() }] }
+        messages: [{ text: t(), answers: "a|" + t() }, { text: "plain " + t(), answers: t() }] },
+      { type: "matching", title: t(), look: "specimens", story: t(), debrief: t(), cards: [{ term: "S1 " + t(), detail: t(), clue: t() }, { term: "S2 " + t(), detail: t(), clue: t() }] },
+      { type: "pairs", title: t(), story: t(), debrief: t(), leftHeading: t(), rightHeading: t(), lockLabel: t(), hintsEnabled: true, hints: [t()],
+        pairs: [{ left: t(), right: t(), source: t() }, { left: "B " + t(), right: "R " + t() }] },
+      { type: "passage", title: t(), story: t(), debrief: t(), lockLabel: t(), wordBank: true, hintsEnabled: true, hints: [t()],
+        passage: t() + ' [[<img src=x onerror="window.__pwned=93">|<script>window.__pwned=94</script>]] ' + t() + ' [[safe]]',
+        decoys: [t(), '<svg onload="window.__pwned=95"></svg>'], source: t() }
     ]
   };
 }
@@ -212,7 +225,7 @@ const unsafe = page => page.evaluate(() => {
     assert.match(await page.textContent(".rules"), /Wrong answers cost nothing/, "a penalty that isn't a number counts as none");
     await page.click("#draft"); await papers("title");
     await page.click("#begin");
-    for (let n = 1; n <= 8; n++) {
+    for (let n = 1; n <= 11; n++) {
       await page.locator("#stage h2").first().waitFor();
       if (n === 1) { await page.fill("#answer", "zz"); await page.click("#try"); await page.click("#hint-btn"); await page.click("#hint-btn"); }   // wrong try: messages and both hints
       await papers("room " + n);
@@ -220,14 +233,14 @@ const unsafe = page => page.evaluate(() => {
     }
     // the recap after a solve (what each room taught, the teacher's "why it matters", Crumb's line) and the certificate's
     // stamps and one-minute paper are text too: solve each kind of room and check the page
-    for (const n of [1, 3, 4, 5, 8]) {
+    for (const n of [1, 3, 4, 5, 8, 9, 10, 11]) {
       await page.evaluate(n => go(n), n); await page.locator("#stage h2").first().waitFor(); await page.waitForTimeout(250);
       await page.evaluate(() => pass("Solved")); await page.locator("#debrief").waitFor();
       assert.match(await page.textContent("#debrief"), /<img src=x onerror=/, `room ${n}: the recap shows the attack as text`);
       assert.match(await page.textContent("#quip"), /Professor Crumb/);
       await papers(`room ${n}, solved with its recap`);
     }
-    await page.evaluate(() => { const r = ROOMS[6]; S.reflection = { room: r, first: r.profiles[0], second: r.profiles[1] }; go(9); });
+    await page.evaluate(() => { const r = ROOMS[6]; S.reflection = { room: r, first: r.profiles[0], second: r.profiles[1] }; go(12); });
     await page.locator("#exit-password").waitFor();
     await page.fill("#minute-paper", P(61)); assert.match(await page.textContent("#mp-print"), /^One-minute paper: /, "the one-minute paper is mirrored as text for printing");
     await papers("certificate");

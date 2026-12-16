@@ -29,12 +29,22 @@ const AXE = require.resolve("axe-core/axe.min.js");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 390, height: 844 };
 
-const QUIZ = { type: "quiz", title: "The Strongbox", story: "Two questions guard the strongbox.", lockLabel: "Strongbox", hintsEnabled: false, questions: [
+const QUIZ = { type: "quiz", title: "The Strongbox", story: "Six questions guard the strongbox.", lockLabel: "Strongbox", hintsEnabled: false, questions: [
   { kind: "short", prompt: "Who wrote *Democracy and Education*?", answers: "Dewey|John Dewey" },
-  { kind: "choice", prompt: "Which philosophy stresses a common core of knowledge?", choices: ["Essentialism", "Existentialism", "Progressivism"], correct: 0 }] };
+  { kind: "choice", prompt: "Which philosophy stresses a common core of knowledge?", choices: ["Essentialism", "Existentialism", "Progressivism"], correct: 0 },
+  { kind: "truefalse", prompt: "John Dewey argued that schools should be small democracies.", tfCorrect: true },
+  { kind: "multi", prompt: "Select the student-centered practices.", choices: ["Project inquiry", "Silent rote copying", "Collaborative workshops"], correctSet: [0, 2] },
+  { kind: "number", prompt: "In what year was *Democracy and Education* published?", numAnswer: 1916, tolerance: 0, unit: "year" },
+  { kind: "blank", prompt: "John [[Dewey]] published his landmark book in [[1916]]." }] };
 const CIPHER = { type: "cipher", title: "The Telegraph Office", story: "A telegram is in code. Turn the wheel until it reads.", lockLabel: "Telegraph lock", shift: 4, hintsEnabled: false, messages: [
   { text: "This thinker said schools should be small democracies where children learn by doing.", answers: "Dewey|John Dewey" },
   { text: "She opened the first Casa dei Bambini in Rome.", answers: "Montessori|Maria Montessori" }] };
+const PAIRS = { type: "pairs", title: "The Switchboard", story: "Connect each educational thinker with their signature work.", leftHeading: "Thinkers", rightHeading: "Key works", lockLabel: "Switchboard lock", hintsEnabled: false, pairs: [
+  { left: "John Dewey", right: "Democracy and Education" },
+  { left: "Maria Montessori", right: "Casa dei Bambini" },
+  { left: "Paulo Freire", right: "Pedagogy of the Oppressed" }] };
+const PASSAGE = { type: "passage", title: "The Scriptorium", story: "Fill each blank in the archival manuscript.", lockLabel: "Scriptorium lock", wordBank: true, decoys: ["Behaviorism", "Scholasticism"], hintsEnabled: false,
+  passage: "John [[Dewey]] argued that schools should work as small [[democracies]].\n\nMaria [[Montessori]] created prepared classrooms for young children." };
 const TIMELINE = ["Plato", "Rousseau", "Horace", "Montessori", "Dewey", "Freire", "Adler"];
 const SORT = [0, 1, 0, 1, 0, 1, 0, 1];
 
@@ -103,15 +113,34 @@ async function tour(page, visit) {
     await page.click("#describe"); await page.click("#examine .listen"); await visit("room 1, reading the description aloud"); await esc(); }
   await page.fill("#answer", "learn"); await page.click("#try"); await visit("room 1, solved");
   await page.evaluate(() => { ROOMS[0].look = "cards"; }); await room(page, 1); await visit("room 1, plain cards");
+  await page.evaluate(() => { ROOMS[0].look = "specimens"; }); await room(page, 1); await visit("room 1, specimens");
   await page.evaluate(() => { ROOMS[0].look = "books"; });
   await room(page, 2); await visit("room 2, portraits");
   await page.evaluate(q => { window.__keep = ROOMS[2]; ROOMS[2] = q; }, QUIZ); await room(page, 3); await visit("quiz room");
   if (!page.old) { await page.locator(".slip .listen").nth(1).click(); await visit("quiz room, reading a question aloud"); await page.locator(".slip .listen").nth(1).click(); }
-  await page.fill("input[name=q0]", "nobody"); await page.check("input[name=q1][value='1']"); await page.click("#try"); await visit("quiz room, wrong try");
+  await page.fill("input[name=q0]", "nobody"); await page.check("input[name=q1][value='1']");
+  if (await page.locator("input[name=q2]").count()) {
+    await page.check("input[name=q2][value='true']");
+    await page.check("input[name=q3][value='0']");
+    await page.fill("input[name=q4]", "1920");
+    await page.fill("input[name=q5_b0]", "Dewey");
+    await page.fill("input[name=q5_b1]", "1900");
+  }
+  await page.click("#try"); await visit("quiz room, wrong try");
   await page.evaluate(c => { ROOMS[2] = c; }, CIPHER); await room(page, 3); await visit("cipher room");
   for (let i = 0; i < 4; i++) await page.click(".turn[data-d='1']");
   await page.fill("input[name=c0]", "Dewey"); await page.fill("input[name=c1]", "nobody"); await page.click("#try"); await visit("cipher room, decoded, wrong try");
   if (!page.old) { await page.click("#describe"); await visit("cipher room, description open"); await esc(); }
+  await page.evaluate(p => { ROOMS[2] = p; }, PAIRS); await room(page, 3); await visit("pairs room");
+  await page.click(".pair-opt[data-i='0'][data-v='0']");
+  await page.click(".pair-opt[data-i='1'][data-v='2']");
+  await page.click(".pair-opt[data-i='2'][data-v='1']");
+  await page.click("#try"); await visit("pairs room, wrong try");
+  await page.evaluate(p => { ROOMS[2] = p; }, PASSAGE); await room(page, 3); await visit("passage room");
+  await page.click('.wb-chip[data-word="Dewey"]');
+  await page.click('.wb-chip[data-word="Behaviorism"]');
+  await page.click('.wb-chip[data-word="Montessori"]');
+  await page.click("#try"); await visit("passage room, wrong try");
   await page.evaluate(() => { ROOMS[2] = window.__keep; }); await room(page, 3); await visit("room 3, timeline");
   await solveTimeline(page); await page.click("#try"); await visit("room 3, solved");
   await room(page, 4); await visit("room 4, slips and stamps");
@@ -139,7 +168,7 @@ const LAYER = `(() => { const ex = document.querySelector("#examine"), pa = docu
   return aq ? aq : ex && !ex.hidden ? ex : pa && !pa.hidden ? pa : document.querySelector("#scene") || document.body; })()`;
 const HELPERS = `
   const layer = ${LAYER};
-  const shown = el => { if (!el.getClientRects().length) return false; const dt = el.closest("details:not([open])"); if (dt && el !== dt) { const sm = el.closest("summary"); if (!sm || sm.parentElement !== dt) return false; } const cs = getComputedStyle(el); return cs.visibility !== "hidden" && +cs.opacity > 0.01 || el.matches("input[type=radio]"); };
+  const shown = el => { if (!el.getClientRects().length) return false; const dt = el.closest("details:not([open])"); if (dt && el !== dt) { const sm = el.closest("summary"); if (!sm || sm.parentElement !== dt) return false; } const cs = getComputedStyle(el); return cs.visibility !== "hidden" && +cs.opacity > 0.01 || el.matches("input[type=radio],input[type=checkbox]"); };
   const name = el => (el.id ? "#" + el.id : el.tagName.toLowerCase() + (el.classList.length ? "." + [...el.classList].join(".") : "")) + " “" + (el.getAttribute("aria-label") || el.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 40) + "”";
 `;
 function checkFocus() {
@@ -164,7 +193,7 @@ function checkFocus() {
 }
 function checkTargets() {
   // HELPERS
-  const BIG = ".a11yq button,.listen,.clue-done,#copy-pw,#scratch-box summary,#study-review summary,.nub,.stamp,.lever input,.stud,#watch,#sound-toggle,#fs-toggle,.x,.qnav .n,.seg button,#try,#hint-btn,.desc,.pushplate,#begin,.page li button,.grip,.story,.icard,.hint,.rules,.result,.grab";
+  const BIG = ".a11yq button,.listen,.clue-done,#copy-pw,#scratch-box summary,#study-review summary,.nub,.stamp,.lever input,.stud,#watch,#sound-toggle,#fs-toggle,.x,.qnav .n,.seg button,#try,#hint-btn,.desc,.pushplate,#begin,.page li button,.grip,.story,.icard,.hint,.rules,.result,.grab,.pair-chip,.pair-opt,.pair-clear,.wb-chip,.specimen > button";
   const PAPER = ".story .go,.icard .no,.hint .hb,.rules .rb,.result .h,.ev .pick";      // heading buttons stretched over their whole paper: the paper is the target
   const out = [];
   for (const el of layer.querySelectorAll("a[href],button,input,select,textarea,[role=spinbutton],.nub,.grip,.klabel")) {
@@ -307,12 +336,15 @@ const TEXTS = {
   "room 1, wrong try and a hint": [["Result message", "#msg", "read"], ["Hint paper", ".hint > span", "read"], ["Hint heading", ".hint .hb", "label"], ["Clue check-off button (done)", ".icard .clue-done[aria-pressed=true] .cd-lbl", "label"], ["Dial characters", ".dial .strip i:nth-child(2)", "big"], ["Typed code", "#answer", "big"]],
   "room 1, solved": [["Unlocked result message", ".unlock-island > .msg", "read"], ["Go through the door", "#onward", "big"], ["Debrief heading", ".unlock-island .debrief h3", "label"], ["Debrief item", ".unlock-island .debrief li", "read"], ["Debrief why", ".unlock-island .debrief .why", "read"], ["Professor Crumb solved quip", ".unlock-island .quip p", "read"]],
   "room 1, plain cards": [["Card name", ".mcard strong", "read"], ["Card code tab", ".mcard .badge", "big"]],
+  "room 1, specimens": [["Specimen name", ".specimen strong", "read"], ["Specimen code", ".specimen .plate b", "big"]],
   "room 2, portraits": [["Portrait name plate", ".pname strong", "read"], ["Portrait dates", ".pname .yrs", "read"], ["Portrait code", ".plate", "label"], ["Key ring: a solved key's number", ".door.open b", "label"]],
-  "quiz room, wrong try": [["Question", ".slip legend", "read"], ["Question number", ".slip .qn", "label"], ["Choice", ".lever .lt", "read"], ["Typed answer", ".typer input", "read"],
+  "quiz room, wrong try": [["Question", ".slip legend", "read"], ["Question number", ".slip .qn", "label"], ["Choice", ".lever .lt", "read"], ["Multi-select hint", ".multi-note", "read"], ["Numeric unit", ".num-unit", "label"], ["Cloze sentence", ".cloze-p", "read"], ["Cloze blank", ".cloze-in", "read"], ["Typed answer", ".typer input", "read"],
     ["Handle tag", ".klabel", "read"], ["Counter digits", ".counter span", "big"], ["Counter words", ".counter em", "label"]],
   "cipher room": [["Message in code", ".cmsg legend .code", "read"], ["What the message reads now", ".slip .dec", "read"], ["Wheel readout", ".cwheel .set", "label"],
     ["Turn buttons", ".turn span", "label"], ["Message number", ".cmsg .qn", "label"], ["How to work the lock", "#how", "read"]],
   "cipher room, decoded, wrong try": [["Decoded message", ".slip .dec", "read"], ["Typed answer", ".typer input", "read"], ["Check tag (right)", ".chk-tag[data-state=ok] span", "label"], ["Check tag (try again)", ".chk-tag[data-state=no] span", "label"], ["Counter digits", ".counter span", "big"], ["Result", "#msg", "read"]],
+  "pairs room, wrong try": [["Switchboard heading", ".pair-head", "label"], ["Partner chip", ".pair-chip .pc-txt", "read"], ["Partner code badge", ".pair-chip .code", "label"], ["Pair prompt", ".pair-left", "read"], ["Matched partner readout", ".pair-picked", "read"], ["Selected pair button", ".pair-opt.on", "label"], ["Unselected pair button", ".pair-opt:not(.on)", "label"], ["Clear match button", ".pair-clear", "label"]],
+  "passage room, wrong try": [["Word bank heading", ".word-bank .wb-lbl", "label"], ["Word bank chip (unused)", ".wb-chip:not([data-used=true])", "label"], ["Word bank chip (used)", ".wb-chip[data-used=true]", "label"], ["Manuscript text", ".manuscript .cloze-p", "read"], ["Manuscript blank (right)", ".manuscript .cloze-in[data-check=ok]", "read"], ["Manuscript blank (try again)", ".manuscript .cloze-in[data-check=no]", "read"], ["Blank status badge (right)", ".pb-tag[data-state=ok] span", "label"], ["Blank status badge (try again)", ".pb-tag[data-state=no] span", "label"]],
   "room 3, solved": [["Timeline card", "#order .t", "read"], ["Position number", "#order .grip", "label"], ["Stamped date", ".when", "label"]],
   "room 4, some slips stamped": [["Slip text", ".ev .txt", "read"], ["Slip number", ".ev .pick", "label"], ["Empty stamp box", ".seg button:not(.on)", "label"], ["Stamped box", ".seg button.on", "label"], ["Rubber stamp label", ".stamp .base", "label"]],
   "room 5, second question": [["Mirror question", ".qcard:not([hidden]) legend", "read"], ["Option", ".qcard:not([hidden]) .lt", "read"], ["Question number button", ".qnav .n:not(.done)", "label"], ["Answered number button", ".qnav .n.done", "label"], ["Next plate", "#try", "big"]],

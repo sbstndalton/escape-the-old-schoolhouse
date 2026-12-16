@@ -5,7 +5,7 @@
    back. The page address says where you are (#step=name, #step=room&room=2&part=questions, #advanced&room=2), so
    the browser's Back and Forward buttons work, and a reload stays put.
    ===================================================================== */
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { RadioGroup, Radio } from "@ui-sdk/react/radio";
 import { Checkbox } from "@ui-sdk/react/checkbox";
 import { S, ER, SAMPLE, clone, changed, pushUndoPoint, undo, redo, canUndo, canRedo, resetHistory, rerender, say, saveNow, saveMeta, unbacked, when, download, gameHtml, slug, backedUp, lsDel, keyOf, writeLib,
@@ -13,8 +13,9 @@ import { S, ER, SAMPLE, clone, changed, pushUndoPoint, undo, redo, canUndo, canR
 import { Icon } from "./controls.jsx";
 import { ask, toast } from "./layers.jsx";
 import { lmsAssignmentText, moodleGiftQuiz } from "./sheets.js";
-import { TYPES, PAGES, roomStatus, blankQuestion, blankCard, blankMessage } from "./rooms.jsx";
-import { closeCabinet, benchMq, SaveStatus } from "./workshop.jsx";
+import { TYPES, PAGES, roomStatus, blankQuestion, blankCard, blankMessage, blankPair, clozeBlanks, insertBlankToken, formatNumberAnswer, seedQuestionKind, quizPreviewOf, parseDecoyList, parsePairsSafe } from "./rooms.jsx";
+import { closeCabinet, benchMq, SaveStatus, TemplateGallery } from "./workshop.jsx";
+import { buildTemplateRoom } from "./templates.js";
 import { backup, blankConfig, parseSaved, startEscapeRoom, openPreview, openAnswerSheet, openTeacherCard, openPaperPacket, readyToDownload, needsPassword, suggestPassword,
   makeClassLink, linkFresh, linkWords, LinkNotes, copyText, askA11y } from "./actions.jsx";
 import { QUIZ_Q, ROOM_KIND, LMS, deliveryWords } from "./words.js";
@@ -416,7 +417,7 @@ function Library(){
 }
 
 /* ---------- 4 Your rooms, and adding one ---------- */
-export const PARTS = { quiz: ["questions", "story"], matching: ["cards", "clues", "story"], cipher: ["messages", "story"] };
+export const PARTS = { quiz: ["questions", "story"], matching: ["cards", "clues", "story"], cipher: ["messages", "story"], pairs: ["pairs", "story"], passage: ["passage", "story"] };
 const roomSeq = () => S.cfg.rooms.flatMap((room, r) => (PARTS[room.type] || ["advanced"]).map(p => [r, p]));
 const roomHash = (r, part) => hashFor("room", { room: r + 1, part });
 function afterRooms(){ const s = roomSeq()[0]; return s ? roomHash(s[0], s[1]) : hashFor("facts"); }
@@ -464,9 +465,10 @@ WSTEPS.rooms = {
             pushUndoPoint();
             const clean = rooms.map(rm => {
               const copy = clone(rm);
-              for (const listKey of ["cards", "questions", "items", "messages", "profiles"]) {
+              for (const listKey of ["cards", "questions", "items", "messages", "profiles", "pairs"]) {
                 if (Array.isArray(copy[listKey])) copy[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
               }
+              if ("verified" in copy) copy.verified = false;
               ER.reviewItems({ rooms: [copy] }).forEach(x => { x.item.verified = false; });
               return copy;
             });
@@ -476,6 +478,27 @@ WSTEPS.rooms = {
             if (det) det.open = false;
             renderWizard();
             say(`Added ${clean.length} ${clean.length === 1 ? "room" : "rooms"} from your notes. Every item starts unchecked.`);
+          }} />
+        </div>
+      </details>
+      <details id="wiz-tpl-fold" className="pfold" style={{ marginTop: ".75rem" }}>
+        <summary><Icon name="library" /><span>Or pick a ready-made blank template by subject</span></summary>
+        <div className="pfold-body">
+          <TemplateGallery onPick={t => {
+            const built = buildTemplateRoom(t.id);
+            if (!built) return;
+            pushUndoPoint();
+            for (const listKey of ["cards", "questions", "items", "messages", "profiles", "pairs"]) {
+              if (Array.isArray(built[listKey])) built[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
+            }
+            if ("verified" in built) built.verified = false;
+            ER.reviewItems({ rooms: [built] }).forEach(x => { x.item.verified = false; });
+            S.cfg.rooms.push(built);
+            changed({ immediate: true });
+            const det = document.getElementById("wiz-tpl-fold");
+            if (det) det.open = false;
+            renderWizard();
+            say(`Added ${t.name}. Every item starts unchecked.`);
           }} />
         </div>
       </details>
@@ -490,6 +513,8 @@ const KIND_OPTS = [
   { value: "quiz", title: "Quiz questions", pic: "key", desc: "Students answer questions to open the lock, like a chapter quiz.", eg: "For example: “Who wrote Democracy and Education (1916)?” Answer: John Dewey." },
   { value: "matching", title: "Match clues to cards", pic: "lock", desc: "Students match each clue to a person or idea. The codes on the matched cards open a padlock.", eg: "For example: the clue “learning by doing” matches the card “Progressivism”." },
   { value: "cipher", title: "Secret message (cipher wheel)", pic: "wheel", desc: "Students turn a cipher wheel to decode a message you write, then type the answer it points to.", eg: "For example: the message “This thinker said children learn by doing” decodes, and the answer is Dewey." },
+  { value: "pairs", title: "Match the pairs", pic: "pairs", desc: "Students connect each item on the left to its matching partner on the right (terms, causes, equations, translations).", eg: "For example: connect “Progressivism” to “John Dewey”." },
+  { value: "passage", title: "Fill-in-the-blanks manuscript", pic: "scroll", desc: "A short reading or primary source with [[missing words]] and an optional Word Bank.", eg: "For example: “John Dewey published [[Democracy and Education]] in [[1916]].”" },
   { value: "ordering", title: "Put in order (timeline)", pic: "glass", desc: "Students put events or steps in the right order. You set this kind up in Advanced mode.", eg: "For example: put five education laws in order, oldest first." },
   { value: "sorting", title: "Sort into groups", pic: "trays", desc: "Students sort each item into a group. You set this kind up in Advanced mode.", eg: "For example: is each classroom scene traditional or progressive?" },
   { value: "reflection", title: "Reflection (no wrong answers)", pic: "mirror", desc: "Students answer questions about their own views and get a result. You set this kind up in Advanced mode.", eg: "For example: “Your philosophy of education is closest to…”" }];
@@ -498,7 +523,7 @@ WSTEPS.add = {
   back: () => hashFor("rooms"),
   body: () => <>
     <WRadios name="kind" legend="What kind of puzzle should the next room be?" asH1 hint="Not sure? Start with quiz questions." value={WIZ.kind} options={KIND_OPTS} set={v => { WIZ.kind = v; rerender(); }} />
-    <WHelp><p>Quiz questions, Match clues to cards and Secret message are set up right here, step by step. The other kinds are set up in Advanced mode, where every setting is on one page.</p>
+    <WHelp><p>Quiz questions, Match clues to cards, Secret message, Match the pairs and Fill-in-the-blanks manuscript are set up right here, step by step. The other kinds are set up in Advanced mode, where every setting is on one page.</p>
       <p>You can add more rooms later, and change their order on the “Your rooms” page.</p></WHelp>
   </>,
   check: () => WIZ.kind ? [] : [{ key: "kind", target: "kind-quiz", text: "Choose what kind of puzzle the room should be" }],
@@ -519,6 +544,8 @@ const ROOM_PART = {
   cards: { title: r => `Room ${r + 1}: Who or what is on each card?`, body: r => cardsBody(S.cfg.rooms[r], r), check: r => cardsCheck(S.cfg.rooms[r]) },
   clues: { title: r => `Room ${r + 1}: Write the clue for each card`, body: r => cluesBody(S.cfg.rooms[r], r), check: r => cluesCheck(S.cfg.rooms[r]) },
   messages: { title: r => `Room ${r + 1}: Write the secret messages`, body: r => cipherBody(S.cfg.rooms[r], r), check: r => cipherCheck(S.cfg.rooms[r]) },
+  pairs: { title: r => `Room ${r + 1}: Write the pairs to match`, body: r => pairsBody(S.cfg.rooms[r], r), check: r => pairsCheck(S.cfg.rooms[r]) },
+  passage: { title: r => `Room ${r + 1}: Write the manuscript with blanks`, body: r => passageBody(S.cfg.rooms[r], r), check: r => passageCheck(S.cfg.rooms[r]) },
   story: { title: r => `Room ${r + 1}: What do students read when they walk in?`, body: r => storyBody(S.cfg.rooms[r], r), check: r => storyCheck(S.cfg.rooms[r]) },
   advanced: { title: r => `Room ${r + 1}: ${ROOM_KIND[S.cfg.rooms[r].type] || "A room"}`, check: () => [],
     body: r => <>
@@ -555,14 +582,23 @@ function quizBody(room, r){
       hint="Paste from Word, Excel, Google Sheets, or a quiz bank (Question | Answer, or Q:/A: blocks). Everything pasted starts unchecked."
       example={"Who wrote Democracy and Education (1916)? | John Dewey | Dewey\n\nQ: Which philosophy centers on the Great Books?\n- Essentialism\n* Perennialism"}
       parse={parseQuiz}
-      previewOf={q => <><b>{q.prompt || "(no prompt)"}</b>{q.kind === "choice" ? ` (${q.choices.length} choices)` : q.answers ? ` → ${q.answers}` : ""}</>} />
+      previewOf={quizPreviewOf} />
     {err ? <Err id="wiz-q-err" text={err.text} /> : null}
     {qs.length ? qs.map((q, i) => <QuestionBox key={i} room={room} q={q} i={i} />) : <p id="wiz-q-empty">No questions yet. Add your first question. Students must get them all right to open the lock.</p>}
     <div className="wacts" style={{ marginTop: "1rem" }}><Btn className="stamp" id="wiz-add-q" onClick={add}><Icon name="plus" />{qs.length ? "Add another question" : "Add a question"}</Btn></div>
   </>;
 }
+const WIZ_Q_KINDS = [
+  { value: "short", title: "Short answer" },
+  { value: "choice", title: "Multiple choice" },
+  { value: "truefalse", title: "True / False" },
+  { value: "multi", title: "Select all" },
+  { value: "number", title: "Number" },
+  { value: "blank", title: "Fill in blank" }
+];
 function QuestionBox({ room, q, i }){
   const N = i + 1, qs = room.questions;
+  const kind = WIZ_Q_KINDS.some(o => o.value === q.kind) ? q.kind : "short";
   const parts = () => String(q.answers || "").split("|").map(x => x.trim());
   const setPart = (j, v) => { const p = parts(); p[j] = v; q.answers = p.join(" | "); };
   const remove = async () => {
@@ -570,7 +606,7 @@ function QuestionBox({ room, q, i }){
     qs.splice(i, 1); changed(); renderWizard(); (document.getElementById(`q${Math.min(N, qs.length)}-prompt`) || document.getElementById("wiz-add-q")).focus(); say(`Question ${N} removed.`);
   };
   let answerPart;
-  if (q.kind === "choice") {
+  if (kind === "choice") {
     q.choices = q.choices || [];
     const ce = wErr(`q${N}-choices`) || wErr(`q${N}-correct`);
     answerPart = <RadioGroup render={<fieldset className="wradios" aria-describedby={ce ? `q${N}-choices-err` : undefined} />} name={`q${N}-correct`}
@@ -588,6 +624,59 @@ function QuestionBox({ room, q, i }){
       </div>)}
       <Btn className="inkline" id={`q${N}-add-c`} onClick={() => { q.choices.push(""); changed(); renderWizard(); document.getElementById(`q${N}-c${q.choices.length - 1}`).focus(); }}><Icon name="plus" />Add a choice</Btn>
     </RadioGroup>;
+  } else if (kind === "truefalse") {
+    answerPart = <WRadios name={`q${N}-tf`} legend="Correct answer" cls="wkinds" value={q.tfCorrect === false ? "false" : "true"}
+      options={[{ value: "true", title: "True" }, { value: "false", title: "False" }]}
+      set={v => { q.tfCorrect = v === "true"; wUnverify(q); changed(); renderWizard(); say(`Question ${N} set to ${q.tfCorrect ? "True" : "False"}.`); }} />;
+  } else if (kind === "multi") {
+    q.choices = q.choices || ["", "", "", ""];
+    if (!Array.isArray(q.correctSet)) q.correctSet = [0];
+    const ce = wErr(`q${N}-choices`) || wErr(`q${N}-correct`);
+    const toggle = (j, on) => {
+      const set = new Set((q.correctSet || []).map(Number).filter(n => n >= 0 && n < q.choices.length));
+      if (on) set.add(j); else set.delete(j);
+      q.correctSet = [...set].sort((a, b) => a - b);
+      wUnverify(q); changed(); renderWizard();
+      say(`Choice ${j + 1} ${on ? "marked as a correct answer" : "unmarked"}.`);
+    };
+    answerPart = <fieldset className="wradios" aria-describedby={ce ? `q${N}-choices-err` : undefined}>
+      <legend><span className="wlegend">Choices (select every right answer)</span></legend>
+      <p className="whint">Write the choices and tick every right answer.</p>
+      {ce ? <Err id={`q${N}-choices-err`} text={ce.text} /> : null}
+      {q.choices.map((c, j) => <div className="wline" key={j}>
+        <WField id={`q${N}-c${j}`} label={`Choice ${j + 1}`} value={c} item={q} set={v => { q.choices[j] = v; }} />
+        <WCheck id={`q${N}-ok${j}`} checked={(q.correctSet || []).includes(j)} onChange={on => toggle(j, on)}>
+          Correct<span className="sr">{` (choice ${j + 1})`}</span>
+        </WCheck>
+        <Btn className="inkline red" onClick={() => {
+          q.choices.splice(j, 1);
+          q.correctSet = (q.correctSet || []).map(Number).filter(idx => idx !== j && idx >= 0 && idx <= q.choices.length).map(idx => idx > j ? idx - 1 : idx);
+          wUnverify(q); changed(); renderWizard();
+          (document.getElementById(`q${N}-c${Math.min(j, q.choices.length - 1)}`) || document.getElementById(`q${N}-add-c`)).focus(); say(`Choice ${j + 1} removed.`);
+        }}><Icon name="x" />Remove<span className="sr">{` choice ${j + 1}`}</span></Btn>
+      </div>)}
+      <Btn className="inkline" id={`q${N}-add-c`} onClick={() => { q.choices.push(""); changed(); renderWizard(); document.getElementById(`q${N}-c${q.choices.length - 1}`).focus(); }}><Icon name="plus" />Add a choice</Btn>
+    </fieldset>;
+  } else if (kind === "number") {
+    answerPart = <>
+      <WField id={`q${N}-num`} label="Correct number" value={q.numAnswer} item={q} placeholder="e.g. 1916 or 3.14" set={v => { q.numAnswer = v; }} />
+      <div className="wline">
+        <WField id={`q${N}-tol`} label="Allowed tolerance (±)" value={q.tolerance ?? 0} item={q} placeholder="e.g. 0 or 0.05" hint="0 for an exact match." set={v => { q.tolerance = v; }} />
+        <WField id={`q${N}-unit`} label="Unit (optional)" value={q.unit} item={q} placeholder="e.g. cm, °C, %" set={v => { q.unit = v; }} />
+      </div>
+    </>;
+  } else if (kind === "blank") {
+    const blanks = clozeBlanks(q.prompt);
+    answerPart = <>
+      <div className="inline-act">
+        <Btn className="inkline insert-blank" id={`q${N}-insert-blank`} onClick={() => { insertBlankToken(q, document.getElementById(`q${N}-prompt`), wUnverify); renderWizard(); }}>
+          <Icon name="plus" />Insert [[blank]]
+        </Btn>
+      </div>
+      {blanks.length
+        ? <p className="whint" id={`q${N}-blanks`} role="status">{`${blanks.length} ${blanks.length === 1 ? "blank" : "blanks"} ready: ${blanks.map(b => b.primary).join(", ")}`}</p>
+        : <p className="ferr" id={`q${N}-blanks`} role="status">No [[blanks]] yet. Wrap at least one missing answer in [[double brackets]].</p>}
+    </>;
   } else {
     const p = parts();
     answerPart = <>
@@ -602,10 +691,12 @@ function QuestionBox({ room, q, i }){
     </>;
   }
   return <fieldset className="wq-item" id={`q${N}`}><legend>{`Question ${N}`}</legend>
-    <WField id={`q${N}-prompt`} label="Question" area rows={2} value={q.prompt} item={q} set={v => { q.prompt = v; }} />
-    <WRadios name={`q${N}-kind`} legend="How do students answer?" cls="wkinds" value={q.kind === "choice" ? "choice" : "short"}
-      options={[{ value: "short", title: "They type it" }, { value: "choice", title: "Multiple choice" }]}
-      set={v => { q.kind = v; if (v === "choice" && !(q.choices || []).length) q.choices = ["", "", "", ""]; wUnverify(q); changed(); renderWizard(); }} />
+    <WField id={`q${N}-prompt`} label={kind === "blank" ? "Sentence with [[blanks]]" : kind === "truefalse" ? "Statement" : "Question"} area rows={2} value={q.prompt} item={q}
+      hint={kind === "blank" ? "Wrap each missing answer in double brackets, e.g. John Dewey published [[Democracy and Education]] in [[1916]]. Use | for alternates." : undefined}
+      set={v => { q.prompt = v; }} />
+    <WRadios name={`q${N}-kind`} legend="How do students answer?" cls="wkinds" value={kind}
+      options={WIZ_Q_KINDS}
+      set={v => { const prev = kind; q.kind = v; seedQuestionKind(q, prev, v); wUnverify(q); changed(); renderWizard(); }} />
     {answerPart}
     <WField id={`q${N}-explain`} label="Why is that right? (optional)" area rows={2} value={q.explain} set={v => { q.explain = v; }}
       hint="Shown after students solve the room, so they see the reason as well as the answer." />
@@ -616,13 +707,30 @@ function quizCheck(room){
   const out = [], qs = room.questions || [];
   if (!qs.length) out.push({ key: "questions", target: "wiz-add-q", text: "Add at least one question" });
   qs.forEach((q, i) => {
-    const N = i + 1;
-    if (!String(q.prompt || "").trim()) out.push({ key: `q${N}-prompt`, target: `q${N}-prompt`, text: `Write question ${N}` });
-    if (q.kind === "choice") {
+    const N = i + 1, kind = q.kind || "short";
+    const hasPrompt = !!String(q.prompt || "").trim();
+    if (!hasPrompt) out.push({ key: `q${N}-prompt`, target: `q${N}-prompt`, text: `Write question ${N}` });
+    if (kind === "choice") {
       const filled = (q.choices || []).filter(c => String(c).trim());
       if (filled.length < 2) { const j = Math.max(0, (q.choices || []).findIndex(c => !String(c).trim())); out.push({ key: `q${N}-choices`, target: (q.choices || []).length ? `q${N}-c${j}` : `q${N}-add-c`, text: `Question ${N} needs at least 2 choices` }); }
       else if (!(q.correct >= 0 && String((q.choices || [])[q.correct] || "").trim())) out.push({ key: `q${N}-correct`, target: `q${N}-ok0`, text: `Question ${N}: mark which choice is correct` });
-    } else if (!ER.accepted(q.answers).length) out.push({ key: `q${N}-a0`, target: `q${N}-a0`, text: `Question ${N} needs a correct answer` });
+    } else if (kind === "truefalse") {
+      if (typeof q.tfCorrect !== "boolean") out.push({ key: `q${N}-tf`, target: `q${N}-tf-true`, text: `Question ${N}: choose True or False` });
+    } else if (kind === "multi") {
+      const filled = (q.choices || []).filter(c => String(c).trim());
+      const valid = (q.correctSet || []).filter(j => j >= 0 && String((q.choices || [])[j] || "").trim());
+      if (filled.length < 2) { const j = Math.max(0, (q.choices || []).findIndex(c => !String(c).trim())); out.push({ key: `q${N}-choices`, target: (q.choices || []).length ? `q${N}-c${j}` : `q${N}-add-c`, text: `Question ${N} needs at least 2 choices` }); }
+      else if (!valid.length) out.push({ key: `q${N}-correct`, target: `q${N}-ok0`, text: `Question ${N}: mark at least one correct choice` });
+    } else if (kind === "number") {
+      const numStr = String(q.numAnswer ?? "").trim();
+      if (!numStr || !Number.isFinite(Number(numStr))) out.push({ key: `q${N}-num`, target: `q${N}-num`, text: `Question ${N} needs a valid number answer` });
+      const tolStr = String(q.tolerance ?? "").trim();
+      if (tolStr && (!Number.isFinite(Number(tolStr)) || Number(tolStr) < 0)) out.push({ key: `q${N}-tol`, target: `q${N}-tol`, text: `Question ${N}: tolerance must be 0 or greater` });
+    } else if (kind === "blank") {
+      if (hasPrompt && !clozeBlanks(q.prompt).length) out.push({ key: `q${N}-prompt`, target: `q${N}-prompt`, text: `Question ${N} needs at least one [[blank]] in double brackets` });
+    } else if (!ER.accepted(q.answers).length) {
+      out.push({ key: `q${N}-a0`, target: `q${N}-a0`, text: `Question ${N} needs a correct answer` });
+    }
   });
   return out;
 }
@@ -752,6 +860,100 @@ function cluesCheck(room){
   if (!out.length && !cards.some(c => String(c.clue || "").trim())) out.push({ key: "clues", target: cards.length ? "c1-extra" : "wiz-lock-line", text: "Write at least one clue" });
   return out;
 }
+/* Match the pairs */
+function pairsBody(room, r){
+  const ps = room.pairs = room.pairs || [];
+  const err = wErr("pairs");
+  const add = () => { ps.push(blankPair()); changed(); renderWizard(); document.getElementById(`p${ps.length}-left`)?.focus(); say(`Pair ${ps.length} added.`); };
+  return <>
+    <H1>{`Room ${r + 1}: Write the pairs to match`}</H1>
+    <p className="whint">Write each item on the left alongside its matching partner on the right. Students see the right column shuffled and connect every pair.</p>
+    <WHelp><p>Works for vocabulary and definitions, causes and effects, thinkers and books, equations and solutions, or translations. Four to eight pairs works well.</p>
+      <HintsLater r={r} /></WHelp>
+    <BlueprintBar id="wiz-bp-pairs" type="pairs" list={ps} onApply={() => renderWizard()} />
+    <PasteFold id="wiz-paste-pairs" noun="pair" plural="pairs" targetList={ps} onAfterAdd={() => renderWizard()}
+      hint="Paste one pair per line as Left | Right (or two columns from Excel, Google Sheets, or Quizlet)."
+      example={"Progressivism | John Dewey\nPrepared environment | Maria Montessori"}
+      parse={parsePairsSafe}
+      previewOf={p => <><b>{p.left || "(no left item)"}</b>{p.right ? ` ↔ ${p.right}` : ""}</>} />
+    <div className="wline">
+      <WField id="pairs-left-h" label="Left column heading" value={room.leftHeading} set={v => { room.leftHeading = v; }} placeholder="e.g. Term" />
+      <WField id="pairs-right-h" label="Right column heading" value={room.rightHeading} set={v => { room.rightHeading = v; }} placeholder="e.g. Match" />
+    </div>
+    {err ? <Err id="wiz-p-err" text={err.text} /> : null}
+    {ps.length ? ps.map((p, i) => {
+      const N = i + 1;
+      return <fieldset className="wq-item" id={`p${N}`} key={i}><legend>{`Pair ${N}`}</legend>
+        <div className="wline">
+          <WField id={`p${N}-left`} label="Left item" value={p.left} item={p} set={v => { p.left = v; }} />
+          <WField id={`p${N}-right`} label="Matching partner" value={p.right} item={p} set={v => { p.right = v; }} />
+        </div>
+        <div className="tools" style={{ marginTop: ".5rem" }}><Btn className="inkline red" id={`p${N}-remove`} onClick={async () => {
+          if (!(await ask(`Remove pair ${N}?`, [p.left ? `“${String(p.left).slice(0, 90)}”` : null, "This can't be undone."], { ok: "Remove pair", danger: true }))) return;
+          ps.splice(i, 1); changed(); renderWizard(); (document.getElementById(`p${Math.min(N, ps.length)}-left`) || document.getElementById("wiz-add-pair"))?.focus(); say(`Pair ${N} removed.`);
+        }}><Icon name="x" />{`Remove pair ${N}`}</Btn></div>
+      </fieldset>;
+    }) : <p id="wiz-p-empty">No pairs yet. Add at least two pairs.</p>}
+    <div className="wacts" style={{ marginTop: "1rem" }}><Btn className="stamp" id="wiz-add-pair" onClick={add}><Icon name="plus" />{ps.length ? "Add another pair" : "Add a pair"}</Btn></div>
+  </>;
+}
+function pairsCheck(room){
+  const out = [], ps = room.pairs || [];
+  if (ps.length < 2) out.push({ key: "pairs", target: "wiz-add-pair", text: "Add at least two pairs" });
+  ps.forEach((p, i) => {
+    const N = i + 1;
+    if (!String(p.left || "").trim()) out.push({ key: `p${N}-left`, target: `p${N}-left`, text: `Pair ${N} needs a left item` });
+    if (!String(p.right || "").trim()) out.push({ key: `p${N}-right`, target: `p${N}-right`, text: `Pair ${N} needs a matching partner` });
+  });
+  return out;
+}
+/* Fill-in-the-blanks manuscript */
+function WizPassageDecoys({ room }){
+  const [raw, setRaw] = useState(() => (room.decoys || []).join("\n"));
+  room.decoys = Array.isArray(room.decoys) ? room.decoys : [];
+  const joined = room.decoys.join("\n");
+  if (parseDecoyList(raw).join("\n") !== joined) setRaw(joined);
+  return <div className="wf">
+    <label htmlFor="wiz-passage-decoys" className="wlabel">Extra distractor words (optional)</label>
+    <p className="whint" id="wiz-passage-decoys-hint">One per line or comma-separated. Shown in the Word Bank as extra choices.</p>
+    <textarea id="wiz-passage-decoys" rows={2} value={raw} aria-describedby="wiz-passage-decoys-hint" placeholder="e.g. Behaviorism, Scholasticism"
+      onChange={e => { const v = e.target.value; setRaw(v); room.decoys = parseDecoyList(v); wUnverify(room); changed(); }} />
+  </div>;
+}
+function passageBody(room, r){
+  const blanks = clozeBlanks(room.passage);
+  const bankOn = room.wordBank !== false;
+  return <>
+    <H1>{`Room ${r + 1}: Write the manuscript with blanks`}</H1>
+    <p className="whint">Write a short paragraph or primary source and wrap each missing word in [[double brackets]]. Students fill every blank to open the lock.</p>
+    <WHelp><p>For example: “John Dewey published [[Democracy and Education]] in [[1916]], arguing that schools should be small [[democracies]].”</p>
+      <p>Use | inside brackets to accept alternates when the Word Bank is off: [[1916|nineteen sixteen]].</p>
+      <HintsLater r={r} /></WHelp>
+    <WField id="wiz-passage" label="Manuscript text with [[blanks]]" area rows={6} value={room.passage} item={room}
+      hint="Highlight a word and press Insert [[blank]], or type [[double brackets]] around each missing answer."
+      set={v => { room.passage = v; }} />
+    <div className="inline-act">
+      <Btn className="inkline insert-blank" id="wiz-passage-insert" onClick={() => { insertBlankToken(room, document.getElementById("wiz-passage"), wUnverify, "passage"); renderWizard(); }}>
+        <Icon name="plus" />Insert [[blank]]
+      </Btn>
+    </div>
+    {blanks.length
+      ? <p className="whint" id="wiz-passage-blanks" role="status">{`${blanks.length} ${blanks.length === 1 ? "blank" : "blanks"} ready: ${blanks.map(b => b.primary).join(", ")}`}</p>
+      : <p className="ferr" id="wiz-passage-blanks" role="status">No [[blanks]] yet. Wrap at least one missing word in [[double brackets]].</p>}
+    <div style={{ marginTop: ".75rem" }}>
+      <WCheck id="wiz-passage-bank" checked={bankOn} onChange={on => { room.wordBank = on; wUnverify(room); changed(); renderWizard(); say(on ? "Word Bank switched on." : "Word Bank switched off."); }}>
+        Show a clickable Word Bank for students
+      </WCheck>
+    </div>
+    {bankOn ? <WizPassageDecoys key={r} room={room} /> : null}
+  </>;
+}
+function passageCheck(room){
+  const out = [];
+  if (!String(room.passage || "").trim()) out.push({ key: "wiz-passage", target: "wiz-passage", text: "Write the manuscript text" });
+  else if (!clozeBlanks(room.passage).length) out.push({ key: "wiz-passage", target: "wiz-passage", text: "Wrap at least one missing word in [[double brackets]]" });
+  return out;
+}
 /* What students read */
 function storyBody(room, r){
   const draft = async () => {
@@ -764,6 +966,8 @@ function storyBody(room, r){
     <WField id="room-story" label="What students read" area rows={4} value={room.story} set={v => { room.story = v; }}
       hint={room.type === "cipher" ? "Say what the room is about and what to do. For example: “The telegram on the desk is in code. Turn the cipher wheel until it reads, then type your answer.”"
         : room.type === "matching" ? "Say what the room is about and what to do. For example: “The librarian left a clue for each book. Match each clue to a book, then use the books' letters to open the padlock.”"
+        : room.type === "pairs" ? "Say what the room is about and what to do. For example: “Connect each thinker on the left to the idea they championed on the right.”"
+        : room.type === "passage" ? "Say what the room is about and what to do. For example: “Restore the missing words in the manuscript to open the lock.”"
         : "Say what the room is about and what to do. For example: “The strongbox opens when every answer is right. You can try as often as you need.”"} />
     <div className="inline-act"><Btn className="inkline" id="wiz-story-draft" onClick={draft}><Icon name="pencil" />Draft a starting sentence</Btn></div>
     {room.type === "reflection" ? null : <WField id="room-debrief" label="Why does this room matter? (optional)" area rows={3} value={room.debrief} set={v => { room.debrief = v; }}
@@ -783,14 +987,32 @@ function storyCheck(room){
 const plainText = s => String(s ?? "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*(.+?)\*/g, "$1").trim();
 function factWords(room, list, it){
   if (list === "cards") return [`Card: ${plainText(it.term) || "(no name)"}${it.detail ? ` (${plainText(it.detail)})` : ""}`, String(it.clue || "").trim() ? `Clue: ${plainText(it.clue)}` : "An extra card, with no clue"];
-  if (room.type === "quiz") return [`Question: ${plainText(it.prompt) || "(not written yet)"}`, `Answer: ${it.kind === "choice" ? plainText((it.choices || [])[it.correct]) || "(none marked)" : ER.accepted(it.answers).length ? String(it.answers).split("|").map(x => x.trim()).filter(Boolean).join(" / ") : "(none yet)"}`];
+  if (room.type === "quiz") {
+    const kind = it.kind || "short";
+    if (kind === "truefalse") return [`Statement: ${plainText(it.prompt) || "(not written yet)"}`, `Answer: ${it.tfCorrect === false ? "False" : "True"}`];
+    if (kind === "multi") return [`Question: ${plainText(it.prompt) || "(not written yet)"}`, `Answers (select all): ${(it.correctSet || []).map(j => plainText((it.choices || [])[j])).filter(Boolean).join(", ") || "(none marked)"}`];
+    if (kind === "number") return [`Question: ${plainText(it.prompt) || "(not written yet)"}`, `Answer: ${formatNumberAnswer(it) || "(none yet)"}`];
+    if (kind === "blank") {
+      const shown = typeof ER.clozePlain === "function" ? ER.clozePlain(it.prompt, "blank") : plainText(it.prompt).replace(/\[\[[^\[\]]+?\]\]/g, "________");
+      const bs = clozeBlanks(it.prompt);
+      return [`Fill in blank: ${shown || "(not written yet)"}`, `Blanks: ${bs.length ? bs.map((b, idx) => `(${idx + 1}) ${b.alts.join(" / ")}`).join("; ") : "(none yet)"}`];
+    }
+    return [`Question: ${plainText(it.prompt) || "(not written yet)"}`, `Answer: ${kind === "choice" ? plainText((it.choices || [])[it.correct]) || "(none marked)" : ER.accepted(it.answers).length ? String(it.answers).split("|").map(x => x.trim()).filter(Boolean).join(" / ") : "(none yet)"}`];
+  }
   if (room.type === "cipher") return [`Message: ${plainText(it.text) || "(not written yet)"}`, `Answer: ${ER.accepted(it.answers).length ? String(it.answers).split("|").map(x => x.trim()).filter(Boolean).join(" / ") : "(none yet)"}`];
   if (room.type === "ordering") { const i = room.items.indexOf(it); return [`Number ${i + 1} in the order: ${plainText(it.text)}`, it.label ? `Shown after solving: ${plainText(it.label)}` : ""]; }
   if (room.type === "sorting") return [`Item: ${plainText(it.text)}`, `Group: ${plainText((room.categories || [])[it.category]) || "(none chosen)"}`];
+  if (room.type === "pairs") return [`${plainText(room.leftHeading) || "Left"}: ${plainText(it.left) || "(not written yet)"}`, `${plainText(room.rightHeading) || "Match"}: ${plainText(it.right) || "(not written yet)"}`];
+  if (room.type === "passage") {
+    const shown = typeof ER.clozePlain === "function" ? ER.clozePlain(it.passage, "blank") : plainText(it.passage).replace(/\[\[[^\[\]]+?\]\]/g, "________");
+    const bs = clozeBlanks(it.passage);
+    const decs = it.wordBank && (it.decoys || []).length ? ` · Extra distractors: ${it.decoys.join(", ")}` : "";
+    return [`Manuscript: ${shown.length > 140 ? shown.slice(0, 140) + "…" : shown || "(not written yet)"}`, `Blanks: ${bs.length ? bs.map((b, idx) => `(${idx + 1}) ${b.alts.join(" / ")}`).join("; ") : "(none yet)"}${decs}`];
+  }
   if (list === "profiles") return [`Result: ${plainText(it.name)}`, plainText(it.desc)];
   return [`Question: ${plainText(it.prompt)}`, (it.options || []).map(o => `${plainText(o.text)} → ${plainText((room.profiles.find(p => p.key === o.profile) || {}).name || "?")}`).join("; ")];
 }
-const NOUN = { cards: "card", questions: "question", items: "item", profiles: "result", messages: "message" };
+const NOUN = { cards: "card", questions: "question", items: "item", profiles: "result", messages: "message", pairs: "pair", passage: "manuscript" };
 const isOn = b => b.getAttribute("aria-checked") === "true";
 function nextUnchecked(){
   const boxes = [...document.querySelectorAll(".wfacts [role=checkbox]")], open = boxes.filter(b => !isOn(b));

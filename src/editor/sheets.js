@@ -9,11 +9,65 @@ export function answerSheetHtml(){
   const rooms = S.cfg.rooms.map((r, i) => {
     let body = "";
     if (r.type === "matching") { const m = ER.matching(r);
-      body = `<p><strong>Lock combination:</strong> <code>${E(m.answer)}</code> · Cards shown as: ${({ books: "books on a shelf", portraits: "framed portraits" })[ER.look(r)] || "plain cards"}</p><ol>${r.cards.map(c => `<li>${chk(c)} <strong>${F(c.term)}</strong>${c.detail ? ` (${F(c.detail)})` : ""}, code <code>${E(m.code[r.cards.indexOf(c)])}</code><br>${c.clue ? "Clue: " + F(c.clue) : "<em>Decoy card (no clue)</em>"}${src(c)}</li>`).join("")}</ol>`; }
-    if (r.type === "quiz") body = `<ol>${r.questions.map(q => `<li>${chk(q)} ${F(q.prompt)}<br><strong>Answer:</strong> ${q.kind === "choice" ? (q.choices || []).filter(c=>String(c).trim()).map((c, j) => j === q.correct ? `<u><strong>${F(c)}</strong></u> (correct)` : F(c)).join(" · ") : E(q.answers)}${src(q)}</li>`).join("")}</ol>`;
+      body = `<p><strong>Lock combination:</strong> <code>${E(m.answer)}</code> · Cards shown as: ${({ books: "books on a shelf", portraits: "framed portraits", specimens: "museum specimen plaques" })[ER.look(r)] || "plain cards"}</p><ol>${r.cards.map(c => `<li>${chk(c)} <strong>${F(c.term)}</strong>${c.detail ? ` (${F(c.detail)})` : ""}, code <code>${E(m.code[r.cards.indexOf(c)])}</code><br>${c.clue ? "Clue: " + F(c.clue) : "<em>Decoy card (no clue)</em>"}${src(c)}</li>`).join("")}</ol>`; }
+    if (r.type === "quiz") body = `<ol>${r.questions.map(q => {
+      const kind = q.kind || "short";
+      if (kind === "choice") {
+        const opts = (q.choices || []).map((c, j) => [c, j]).filter(([c]) => String(c).trim())
+          .map(([c, j]) => j === q.correct ? `<u><strong>${F(c)}</strong></u> (correct)` : F(c)).join(" · ");
+        return `<li>${chk(q)} ${F(q.prompt)}<br><strong>Answer:</strong> ${opts}${src(q)}</li>`;
+      }
+      if (kind === "truefalse") {
+        return `<li>${chk(q)} ${F(q.prompt)}<br><strong>Answer:</strong> <u><strong>${q.tfCorrect === false ? "False" : "True"}</strong></u>${src(q)}</li>`;
+      }
+      if (kind === "multi") {
+        const set = new Set((q.correctSet || []).map(Number));
+        const opts = (q.choices || []).map((c, j) => [c, j]).filter(([c]) => String(c).trim())
+          .map(([c, j]) => set.has(j) ? `<u><strong>${F(c)}</strong></u> (correct)` : F(c)).join(" · ");
+        return `<li>${chk(q)} ${F(q.prompt)} <em>(select all that apply)</em><br><strong>Answers:</strong> ${opts}${src(q)}</li>`;
+      }
+      if (kind === "number") {
+        const nVal = String(q.numAnswer ?? "").trim(), tol = Number(q.tolerance), unit = String(q.unit ?? "").trim();
+        const out = nVal + (Number.isFinite(tol) && tol > 0 ? ` ± ${tol}` : "") + (unit ? ` ${unit}` : "");
+        return `<li>${chk(q)} ${F(q.prompt)}<br><strong>Answer:</strong> <u><strong>${E(out || "?")}</strong></u>${src(q)}</li>`;
+      }
+      if (kind === "blank") {
+        const inline = String(q.prompt ?? "").split(/(\[\[[^\[\]]+?\]\])/g).map(seg => {
+          const m = seg.match(/^\[\[([^\[\]]+?)\]\]$/);
+          if (!m) return F(seg);
+          const alts = m[1].split("|").map(s => s.trim()).filter(Boolean);
+          if (!alts.length) return F(seg);
+          return `<u><strong>${E(alts[0])}</strong></u>${alts.length > 1 ? ` <em>(${E(alts.slice(1).join(" / "))})</em>` : ""}`;
+        }).join("");
+        return `<li>${chk(q)} ${inline}${src(q)}</li>`;
+      }
+      return `<li>${chk(q)} ${F(q.prompt)}<br><strong>Answer:</strong> ${E(q.answers)}${src(q)}</li>`;
+    }).join("")}</ol>`;
     if (r.type === "cipher") body = `<p><strong>Cipher wheel:</strong> students turn it ${ER.cipherShift(r)} places to read the messages.</p><ol>${(r.messages || []).map(m => `<li>${chk(m)} ${F(m.text)}<br>In code: <code>${E(ER.caesar(m.text, ER.cipherShift(r)))}</code><br><strong>Answer:</strong> ${E(m.answers)}${src(m)}</li>`).join("")}</ol>`;
-    if (r.type === "ordering") body = `<p>Correct order:</p><ol>${r.items.map(it => `<li>${chk(it)} ${F(it.text)}${it.label ? ` <strong>(${F(it.label)})</strong>` : ""}${src(it)}</li>`).join("")}</ol>`;
+    if (r.type === "ordering") {
+      const sl = String(r.startLabel || "").trim(), el = String(r.endLabel || "").trim();
+      const head = sl || el ? `Correct order (${E(sl || "first")} → ${E(el || "last")}):` : "Correct order:";
+      body = `<p>${head}</p><ol>${r.items.map(it => `<li>${chk(it)} ${F(it.text)}${it.label ? ` <strong>(${F(it.label)})</strong>` : ""}${src(it)}</li>`).join("")}</ol>`;
+    }
     if (r.type === "sorting") body = `<ol>${r.items.map(it => `<li>${chk(it)} ${F(it.text)} → <strong>${E(r.categories[it.category] || "?")}</strong>${src(it)}</li>`).join("")}</ol>`;
+    if (r.type === "pairs") {
+      const lh = E(r.leftHeading || "Left"), rh = E(r.rightHeading || "Right");
+      body = `<p><strong>Columns:</strong> ${lh} → ${rh}</p><ol>${(r.pairs || []).map(p => `<li>${chk(p)} <strong>${F(p.left)}</strong> → <u><strong>${F(p.right)}</strong></u>${src(p)}</li>`).join("")}</ol>`;
+    }
+    if (r.type === "passage") {
+      const inline = String(r.passage ?? "").split(/(\[\[[^\[\]]+?\]\])/g).map(seg => {
+        const m = seg.match(/^\[\[([^\[\]]+?)\]\]$/);
+        if (!m) return F(seg);
+        const alts = m[1].split("|").map(s => s.trim()).filter(Boolean);
+        if (!alts.length) return F(seg);
+        return `<u><strong>${E(alts[0])}</strong></u>${alts.length > 1 ? ` <em>(${E(alts.slice(1).join(" / "))})</em>` : ""}`;
+      }).join("").replace(/\n\s*\n/g, "</p><p>").replace(/\n/g, "<br>");
+      const decs = (r.decoys || []).map(d => String(d || "").trim()).filter(Boolean);
+      const bankNote = r.wordBank
+        ? `<p><strong>Word Bank:</strong> on${decs.length ? ` · Extra distractors: ${decs.map(E).join(", ")}` : ""}</p>`
+        : `<p><strong>Word Bank:</strong> off (students type each blank)</p>`;
+      body = `<div>${chk(r)} <strong>Manuscript</strong></div><p>${inline}</p>${bankNote}${src(r)}`;
+    }
     if (r.type === "reflection") body = `<p>Results:</p><ol>${r.profiles.map(p => `<li>${chk(p)} <strong>${E(p.name)}</strong>: ${F(p.desc)}${p.who ? `<br>Thinkers: ${F(p.who)}` : ""}${p.next ? `<br>Next step: ${F(p.next)}` : ""}${src(p)}</li>`).join("")}</ol>
       <p>Questions:</p><ol>${r.questions.map(q => `<li>${chk(q)} ${F(q.prompt)}<ul>${(q.options||[]).map(o => `<li>${F(o.text)} → ${E((r.profiles.find(p => p.key === o.profile) || {}).name || "?")}</li>`).join("")}</ul>${src(q)}</li>`).join("")}</ol>`;
     const hints = (r.hints || []).filter(x => String(x).trim()).length ? `<p class="hints"><strong>Hints${r.hintsEnabled ? "" : " (switched off)"}:</strong></p><ol class="hints">${r.hints.filter(x => String(x).trim()).map(x => `<li>${F(x)}</li>`).join("")}</ol>` : "";
@@ -175,18 +229,45 @@ export function paperPacketHtml(){
       const boxes = `<div class="lockrow" aria-label="Lock combination: ${m.answer.length} blank spaces"><span class="ltag">${E(r.lockLabel || "Lock combination")}:</span>${Array.from({ length: m.answer.length }, () => `<span class="lbox" aria-hidden="true"></span>`).join("")}</div>`;
       body = `<h3>Cards &amp; codes</h3>${cardsGrid}<h3>${E(r.cluesHeading || "Clues")}</h3><p class="dir">Match each clue to one card above. Write the matching codes in clue order to unlock the door.</p>${cluesList}${boxes}`;
     } else if (r.type === "quiz") {
+      const orderChoices = (list, seed) => r.shuffleChoices && list.length > 1
+        ? ER.scramble(list.length, (r.title || "") + seed).map(idx => list[idx])
+        : list;
       body = `<ol class="qlist">${(r.questions || []).map(q => {
-        if (q.kind === "choice") {
-          const choices = (q.choices || []).filter(c => String(c || "").trim());
+        const kind = q.kind || "short";
+        if (kind === "choice") {
+          const choices = orderChoices((q.choices || []).filter(c => String(c || "").trim()), q.prompt || "");
           return `<li><div class="qp">${F(q.prompt)}</div><ul class="opts">${choices.map(c =>
             `<li><span class="circ" aria-hidden="true">○</span> ${F(c)}</li>`).join("")}</ul></li>`;
+        }
+        if (kind === "truefalse") {
+          return `<li><div class="qp">${F(q.prompt)}</div><div class="sopts"><span class="sopt"><span class="circ" aria-hidden="true">○</span> True</span><span class="sopt"><span class="circ" aria-hidden="true">○</span> False</span></div></li>`;
+        }
+        if (kind === "multi") {
+          const choices = orderChoices((q.choices || []).filter(c => String(c || "").trim()), q.prompt || "");
+          return `<li><div class="qp">${F(q.prompt)} <em>(Select all that apply)</em></div><ul class="opts">${choices.map(c =>
+            `<li><span class="sq" aria-hidden="true">☐</span> ${F(c)}</li>`).join("")}</ul></li>`;
+        }
+        if (kind === "number") {
+          const unit = String(q.unit || "").trim();
+          return `<li><div class="qp">${F(q.prompt)}</div><div class="wline">Answer: <span class="rule" aria-hidden="true"></span>${unit ? ` <span class="unit">${E(unit)}</span>` : ""}</div></li>`;
+        }
+        if (kind === "blank") {
+          const safe = typeof ER.clozePlain === "function"
+            ? ER.clozePlain(q.prompt, "blank")
+            : String(q.prompt ?? "").replace(/\[\[[^\[\]]+?\]\]/g, "________");
+          return `<li><div class="qp">${F(safe)}</div></li>`;
         }
         return `<li><div class="qp">${F(q.prompt)}</div><div class="wline">Answer: <span class="rule" aria-hidden="true"></span></div></li>`;
       }).join("")}</ol>`;
     } else if (r.type === "ordering") {
       const items = r.items || [];
       const order = ER.scramble(items.length, (r.title || "") + items.map(it => it.text).join("|"));
-      body = `<p class="dir">Number each item from 1 (first) to ${items.length} (last) in the boxes below.</p><ul class="ordlist">${order.map(idx => {
+      const sl = String(r.startLabel || "").trim(), el = String(r.endLabel || "").trim();
+      const axis = sl || el ? `<p class="dir"><strong>${E(sl || "First")} → ${E(el || "Last")}</strong></p>` : "";
+      const dir = sl || el
+        ? `Number each item from 1 (${E(sl || "first")}) to ${items.length} (${E(el || "last")}) in the boxes below.`
+        : `Number each item from 1 (first) to ${items.length} (last) in the boxes below.`;
+      body = `${axis}<p class="dir">${dir}</p><ul class="ordlist">${order.map(idx => {
         const it = items[idx] || {};
         return `<li><span class="rbox" aria-hidden="true"></span><span>${F(it.text)}</span></li>`;
       }).join("")}</ul>`;
@@ -200,6 +281,36 @@ export function paperPacketHtml(){
       const strip = `<div class="alpha" aria-label="Reference alphabet A to Z">${ALPHABET.map(ch => `<span>${ch}</span>`).join("")}</div>`;
       body = `<p class="dir">Each message below is written in a Caesar cipher (every letter A–Z is shifted by the same number of places). Decode the message, then write the answer it points to.</p>${strip}<ol class="clist">${(r.messages || []).map(m =>
         `<li><div class="codeblock">${E(ER.caesar(m.text, shift))}</div><div class="wline">Decoded message: <span class="rule" aria-hidden="true"></span></div><div class="wline">Answer: <span class="rule" aria-hidden="true"></span></div></li>`).join("")}</ol>`;
+    } else if (r.type === "pairs") {
+      const pairs = r.pairs || [];
+      const order = ER.scramble(pairs.length, (r.title || "") + pairs.map(p => (p.left || "") + "|" + (p.right || "")).join("||"));
+      const lh = E(r.leftHeading || "Left"), rh = E(r.rightHeading || "Right");
+      const leftCol = `<ol class="ordlist">${pairs.map((p, idx) =>
+        `<li><span class="rbox" aria-hidden="true"></span><span><strong>${idx + 1}.</strong> ${F(p.left)}</span></li>`).join("")}</ol>`;
+      const rightCol = `<ul class="cardgrid">${order.map((origIdx, j) => {
+        const letter = String.fromCharCode(65 + j);
+        return `<li><span class="code">${letter}</span> ${F((pairs[origIdx] || {}).right)}</li>`;
+      }).join("")}</ul>`;
+      body = `<p class="dir">Write the matching letter from <strong>${rh}</strong> in the box next to each item in <strong>${lh}</strong>.</p><h3>${lh}</h3>${leftCol}<h3>${rh}</h3>${rightCol}`;
+    } else if (r.type === "passage") {
+      const safe = typeof ER.clozePlain === "function"
+        ? ER.clozePlain(r.passage, "blank")
+        : String(r.passage ?? "").replace(/\[\[[^\[\]]+?\]\]/g, "________");
+      let bankHtml = "";
+      if (r.wordBank) {
+        const words = typeof ER.passageBank === "function"
+          ? ER.passageBank(r)
+          : (() => {
+              const fromBlanks = [...String(r.passage ?? "").matchAll(/\[\[([^\[\]]+?)\]\]/g)]
+                .map(m => m[1].split("|")[0].trim()).filter(Boolean);
+              const all = [...fromBlanks, ...(r.decoys || []).map(d => String(d || "").trim()).filter(Boolean)];
+              return ER.scramble(all.length, (r.title || "") + all.join("|")).map(idx => all[idx]);
+            })();
+        if (words.length) {
+          bankHtml = `<h3>Word Bank</h3><ul class="cardgrid">${words.map(w => `<li>${E(w)}</li>`).join("")}</ul>`;
+        }
+      }
+      body = `<p class="dir">Fill in each blank in the manuscript below.${r.wordBank ? " Use words from the Word Bank." : ""}</p>${P(safe)}${bankHtml}`;
     } else if (r.type === "reflection") {
       body = `<p class="dir">There are no wrong answers. Circle the option that fits your view best for each question.</p><ol class="qlist">${(r.questions || []).map(q =>
         `<li><div class="qp">${F(q.prompt)}</div><ul class="opts">${(q.options || []).map(o =>

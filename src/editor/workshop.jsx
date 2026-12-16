@@ -10,7 +10,9 @@ import { a11yCheck } from "./check.js";
 import { searchEscapeRoom, nextUncheckedLocation } from "./classroom.js";
 import { StudyGuideImporter } from "./automate.jsx";
 import { lmsAssignmentText, moodleGiftQuiz } from "./sheets.js";
-import { TYPES, pageFor, roomStatus } from "./rooms.jsx";
+import { TYPES, pageFor, roomStatus, roomMixLabel } from "./rooms.jsx";
+import { DISCIPLINE_TAGS, listTemplates, buildTemplateRoom } from "./templates.js";
+import { ROOM_KIND } from "./words.js";
 import { backup, blankConfig, startEscapeRoom, openPreview, openAnswerSheet, openPaperPacket, readyToDownload, makeClassLink, linkFresh, copyText, LinkNotes, askA11y } from "./actions.jsx";
 import { wizGo, hashFor, guideLink } from "./wizard.jsx";
 
@@ -70,8 +72,12 @@ document.addEventListener("keydown", e => {
 /* ---------- the top rail ---------- */
 function exportFolder(){
   const notes = a11yCheck(S.cfg).length;
+  const est = ER.estimateTime(S.cfg), mix = roomMixLabel(S.cfg);
   overlay({ title: "Export", body: L => <div className="sheet">
     <h2>Export for students</h2>
+    <p className="time-badge mix-summary" id="export-mix-summary" style={{ whiteSpace: "normal", maxWidth: "100%", margin: ".25rem 0 .4rem" }}>
+      <Icon name="clock" /><span style={{ minWidth: 0 }}>{`${est.label} · ${mix}`}</span>
+    </p>
     <div className="slips">
       <div className="slip"><div className="to">To: anywhere, as a link</div><h3>Class link<Tip text="The whole escape room, packed into one web address. Paste it into Moodle, Canvas, Google Classroom or an email; students click it and play. Nothing is uploaded. If you change the escape room, copy a new link: the old one keeps the old version. The link also opens again in this editor." about="Class link" /></h3>
         <button id="export-link" className="stamp" onClick={async e => {
@@ -170,6 +176,63 @@ function FindSheet(){
 export function findFolder(){
   overlay({ title: "Find in this escape room", wide: true, body: () => <FindSheet /> });
 }
+export function TemplateGallery({ onPick }){
+  const [tag, setTag] = useState("All");
+  const list = listTemplates({ discipline: tag === "All" ? null : tag });
+  return <>
+    <p className="typed">Every starter template is a blank structure — zero pre-filled facts. All items start unchecked.</p>
+    <div className="tpl-tags" role="group" aria-label="Filter templates by subject">
+      {["All", ...DISCIPLINE_TAGS].map(d => {
+        const on = tag === d;
+        return <button key={d} type="button" className={"tpl-tag" + (on ? " on" : "")} aria-pressed={on ? "true" : "false"}
+          onClick={() => { setTag(d); say(`Showing ${d === "All" ? "all" : d} starter templates.`); }}>{d}</button>;
+      })}
+    </div>
+    <div className="tpl-grid">
+      {list.map(t => <article key={t.id} className="tpl-card">
+        <span className="tpl-meta">{`${ROOM_KIND[t.roomType] || t.roomType}${t.slotSummary ? ` · ${t.slotSummary}` : ""}`}</span>
+        <b>{t.name}</b>
+        <p>{t.desc}</p>
+        <div className="tpl-tags" aria-label="Subjects">
+          {t.disciplines.map(d => <span key={d} className="tpl-tag">{d}</span>)}
+        </div>
+        <button type="button" className="stamp" data-template={t.id} onClick={() => onPick(t)}>
+          <Icon name="plus" />Add this room<span className="sr">{`: ${t.name}`}</span>
+        </button>
+      </article>)}
+    </div>
+  </>;
+}
+export function templateGalleryFolder(){
+  const pick = t => {
+    const built = buildTemplateRoom(t.id);
+    if (!built) return;
+    pushUndoPoint();
+    for (const listKey of ["cards", "questions", "items", "messages", "profiles", "pairs"]) {
+      if (Array.isArray(built[listKey])) built[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
+    }
+    if ("verified" in built) built.verified = false;
+    if (ER.HINT_ROOMS.includes(built.type) && (!Array.isArray(built.hints) || built.hints.length < 2)) {
+      built.hints = Array.isArray(built.hints) ? built.hints.slice(0, 2) : [];
+      while (built.hints.length < 2) built.hints.push("");
+    }
+    ER.reviewItems({ rooms: [built] }).forEach(x => { x.item.verified = false; });
+    S.cfg.rooms.push(built);
+    changed({ immediate: true });
+    closeFolder();
+    choose(S.cfg.rooms.length - 1);
+    setTimeout(() => document.getElementById("page-title")?.focus({ preventScroll: true }));
+    say(`Added ${t.name}. Every item starts unchecked.`);
+  };
+  overlay({
+    title: "Starter room templates",
+    wide: true,
+    body: () => <div className="sheet" style={{ overflow: "auto", flex: 1, minHeight: 0 }}>
+      <h2>Starter room templates</h2>
+      <TemplateGallery onPick={pick} />
+    </div>
+  });
+}
 function studyGuideFolder(){
   const onImport = rooms => {
     if (!Array.isArray(rooms) || !rooms.length) return;
@@ -177,9 +240,10 @@ function studyGuideFolder(){
     const firstIdx = S.cfg.rooms.length;
     const clean = rooms.map(r => {
       const copy = clone(r);
-      for (const listKey of ["cards", "questions", "items", "messages", "profiles"]) {
+      for (const listKey of ["cards", "questions", "items", "messages", "profiles", "pairs"]) {
         if (Array.isArray(copy[listKey])) copy[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
       }
+      if ("verified" in copy) copy.verified = false;
       ER.reviewItems({ rooms: [copy] }).forEach(x => { x.item.verified = false; });
       return copy;
     });
@@ -255,9 +319,10 @@ function importRoomFolder(){
     if (!orig) return;
     pushUndoPoint();
     const copy = clone(orig);
-    for (const listKey of ["cards", "questions", "items", "messages", "profiles"]) {
+    for (const listKey of ["cards", "questions", "items", "messages", "profiles", "pairs"]) {
       if (Array.isArray(copy[listKey])) copy[listKey].forEach(it => { if (it && typeof it === "object") it.verified = false; });
     }
+    if ("verified" in copy) copy.verified = false;
     ER.reviewItems({ rooms: [copy] }).forEach(x => { x.item.verified = false; });
     S.cfg.rooms.push(copy);
     changed({ immediate: true });
@@ -320,6 +385,7 @@ function Cabinet(){
       if (S.addOpen) { document.getElementById("add-menu").scrollIntoView({ block: "nearest" }); document.querySelector("#add-menu button").focus(); } else document.getElementById("add-room").focus(); }}><Icon name="plus" />Add a room</button>
     {S.addOpen ? <div className="addmenu" id="add-menu" role="group" aria-label="Kinds of room">{Object.entries(TYPES).map(([k, t]) =>
       <button key={k} data-type={k} onClick={() => { pushUndoPoint(); S.addOpen = false; cfg.rooms.push(t.blank()); changed({ immediate: true }); choose(cfg.rooms.length - 1); say(`Room ${cfg.rooms.length} added: ${t.name}.`); }}><Icon name={t.icon} /><b>{t.name}</b><span>{t.desc}</span></button>)}
+      <button type="button" id="btn-templates" onClick={() => { S.addOpen = false; closeCabinet(false); rerender(); templateGalleryFolder(); }}><Icon name="library" /><b>Choose from starter templates…</b><span>Pick a blank room layout by subject (STEM, Science Lab, Humanities, Languages, History, Exit Tickets).</span></button>
       <button type="button" id="btn-import-room" onClick={() => { S.addOpen = false; closeCabinet(false); rerender(); importRoomFolder(); }}><Icon name="library" /><b>Copy a room from another escape room…</b><span>Reuse a room from your saved escape rooms or the sample. Every copied item starts unchecked.</span></button>
       <button type="button" id="btn-study-guide" onClick={() => { S.addOpen = false; closeCabinet(false); rerender(); studyGuideFolder(); }}><Icon name="type" /><b>Build rooms from a study guide…</b><span>Paste lecture notes, glossaries, timelines, or Q&amp;A blocks to draft multiple rooms at once.</span></button></div> : null}
     <h2 className="bay">End</h2><Drawer k="finish" ic="rosette" label="Finish & grading" />

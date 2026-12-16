@@ -17,11 +17,12 @@ const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 const isItemBlank = it => {
   if (!it || typeof it !== "object") return true;
-  if (it.verified || it.decoy === true || it.kind === "choice" || (typeof it.category === "number" && it.category > 0)) return false;
-  for (const k of ["term", "detail", "icon", "clue", "code", "prompt", "answers", "explain", "text", "label", "source"]) {
+  if (it.verified || it.decoy === true || (it.kind && it.kind !== "short") || (typeof it.category === "number" && it.category > 0)) return false;
+  for (const k of ["term", "detail", "icon", "clue", "code", "prompt", "answers", "numAnswer", "unit", "explain", "text", "label", "left", "right", "source"]) {
     if (String(it[k] || "").trim()) return false;
   }
   if (Array.isArray(it.choices) && it.choices.some(c => String(c || "").trim())) return false;
+  if (Array.isArray(it.correctSet) && it.correctSet.length > 0) return false;
   return true;
 };
 
@@ -209,7 +210,7 @@ export function RoomSourceBar({ id, roomLabel, items, collapsible = false, onDon
 
 export function BlueprintBar({ id, type, list, onApply }){
   const shape = SHAPES[type];
-  if (!shape) return null;
+  if (!shape || !Array.isArray(list)) return null;
   if (list.length > 2 || !list.every(isItemBlank)) return null;
   const applyPreset = async (buildFn) => {
     if (list.some(it => !isItemBlank(it)) && !(await ask("Replace empty starter slots?", ["This replaces the current starter slots with blank slots."], { ok: "Replace slots" }))) return;
@@ -254,6 +255,14 @@ function roomItemSummary(room){
     const n = (room.messages || []).length;
     return `${n} ${n === 1 ? "message" : "messages"}`;
   }
+  if (room.type === "pairs") {
+    const n = (room.pairs || []).length;
+    return `${n} ${n === 1 ? "pair" : "pairs"}`;
+  }
+  if (room.type === "passage") {
+    const n = ER.parseCloze(room.passage).blanks.length;
+    return `${n} ${n === 1 ? "blank" : "blanks"}`;
+  }
   const n = (room.questions || []).length;
   return `${n} ${n === 1 ? "prompt" : "prompts"}`;
 }
@@ -261,7 +270,8 @@ function roomItemSummary(room){
 function cloneUncheckedRooms(rooms){
   return rooms.map(r => {
     const copy = JSON.parse(JSON.stringify(r));
-    for (const k of ["cards", "questions", "items", "messages", "profiles"]) {
+    if (copy.type === "passage") copy.verified = false;
+    for (const k of ["cards", "questions", "items", "messages", "pairs", "profiles"]) {
       if (!Array.isArray(copy[k])) continue;
       for (const it of copy[k]) {
         if (it && typeof it === "object") it.verified = false;

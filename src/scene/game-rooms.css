@@ -151,6 +151,14 @@
   background-blend-mode:normal,normal,normal,normal,normal,normal,normal,normal,multiply,normal}
 #order::before{width:4px;left:-1.3rem;background:repeating-linear-gradient(155deg,#b2302f 0 2px,#6d1517 2px 4px);box-shadow:0 0 0 1px var(--line),.08rem .1rem 0 rgba(0,0,0,.35)}
 #order li::before{background:radial-gradient(circle at 36% 32%,var(--mustard-hi) 0 .08rem,var(--mustard) .2rem,#8a6118 .44rem);box-shadow:inset 0 0 0 2px var(--line),.06rem .08rem 0 rgba(0,0,0,.4)}
+/* Ordering axis endpoint plates (.ord-ends, .ord-start, .ord-end, .ord-tag): brass-rimmed vellum plaques flanking the timeline string */
+.ord-ends{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem;margin:0;padding:0;min-width:0;max-width:100%;pointer-events:none}
+.ord-ends.ord-start{justify-content:flex-start;margin-bottom:.58rem}
+.ord-ends.ord-end{justify-content:flex-end;margin-top:.58rem}
+.ord-tag,.ord-end:not(.ord-ends){display:inline-flex;align-items:center;gap:.32rem;max-width:100%;margin:0;padding:.24rem .74rem;border-radius:.24rem;
+  font:700 .88rem/1.28 var(--f-d);letter-spacing:.02em;color:var(--ink);background:var(--cream);border:2px solid var(--line);
+  box-shadow:inset 0 0 0 .14rem var(--mustard),inset 0 0 0 calc(.14rem + 1px) rgba(22,27,38,.45),.08rem .1rem 0 rgba(8,8,22,.42);overflow-wrap:anywhere}
+.ord-tag:empty,.ord-end:not(.ord-ends):empty{display:none}
 .obj>.ledge{order:2;position:relative;z-index:1;display:block;height:1.1rem;margin:-1.1rem .6rem 0;border-radius:.1rem .1rem .25rem .25rem;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,235,200,.22) 0 .1rem,rgba(0,0,0,.5) .1rem .22rem,rgba(0,0,0,.3) .22rem calc(100% - .7rem),rgba(236,230,214,.3) calc(100% - .7rem) calc(100% - .62rem),transparent calc(100% - .62rem)),var(--tx-oak-h) 0 0/24rem 12rem,#6e4426;
   background-blend-mode:normal,multiply,normal;
@@ -254,13 +262,106 @@
 /* The wall clock stood behind the result card and the buttons in the side column: the end screen has no free wall. */
 [data-screen=end] .wclock{display:none}
 
+/* ---------- Room 7 (pairs): Collegiate Brass Switchboard architecture ---------- */
+[data-type=pairs]{--wa:#19283c;--wb:#111c2c;--wc:#263c59;--wbase:#121c2a;--wdoor:#742629;--ldrop:-1rem}
+.switchboard-crest,.sb-crest{display:block;width:min(100%,21rem);margin:0 auto -.05rem;pointer-events:none}
+.switchboard-crest svg,.sb-crest svg{display:block;width:100%;height:auto;filter:drop-shadow(.14rem .18rem 0 rgba(8,8,22,.48))}
+.switchboard,.pair-board{position:relative;display:flex;flex-direction:column;gap:.75rem;padding:.92rem 1rem 1.05rem;min-width:0;max-width:100%;border-radius:.45rem;
+  background:var(--key-sheen),var(--tx-oak-h) 0 0/24rem 12rem,#3b2318;background-blend-mode:normal,multiply,normal;
+  border:.5rem solid #6e4426;
+  box-shadow:0 0 0 2.5px var(--line),inset 0 0 0 2px var(--line),inset 0 .35rem .8rem rgba(0,0,0,.38),.3rem .35rem 0 rgba(8,8,22,.55)}
+[data-shape=tall] .switchboard,[data-shape=tall] .pair-board{padding:.7rem;border-width:.34rem}
+
+/* ---------- Room 8 (passage): Archival Scriptorium Manuscript architecture ---------- */
+[data-type=passage]{--wa:#2c1f30;--wb:#1e1422;--wc:#422e48;--wbase:#1a111d;--wdoor:#1c4a43;--ldrop:-1.1rem}
+.scriptorium{position:relative;display:flex;flex-direction:column;gap:.8rem;padding:.95rem 1rem 1.1rem;min-width:0;max-width:100%;border-radius:.45rem;
+  background:var(--key-sheen),var(--tx-baize) 0 0/7rem 7rem,#183a36;background-blend-mode:normal,multiply,normal;
+  border:.5rem solid #6e4426;
+  box-shadow:0 0 0 2.5px var(--line),inset 0 0 0 2px var(--line),inset 0 .35rem .8rem rgba(0,0,0,.35),.3rem .35rem 0 rgba(8,8,22,.55)}
+.scriptorium-head,.scr-top{display:flex;justify-content:center;align-items:flex-end;width:100%;margin:0 0 -.2rem;pointer-events:none}
+.scriptorium-head svg,.scr-props svg{display:block;width:min(100%,14.5rem);height:auto;filter:drop-shadow(.14rem .18rem 0 rgba(8,8,22,.48))}
+.scr-props{display:block;width:min(100%,14.5rem);margin:0 auto;pointer-events:none}
+.manuscript.paper{position:relative;padding:1.25rem 1.4rem 1.35rem;min-width:0;max-width:100%;border-radius:.3rem;
+  color:var(--ink);font:400 1.06rem/2.35 var(--f-r);overflow-wrap:anywhere;background:var(--pgrain),var(--cream);
+  box-shadow:inset 0 0 0 2.5px var(--line),inset 0 0 0 .42rem var(--cream),inset 0 0 0 calc(.42rem + 1.5px) rgba(184,136,41,.72),
+    inset 0 0 0 calc(.42rem + 3.5px) var(--cream),inset 0 0 0 calc(.42rem + 4.5px) rgba(22,27,38,.28),var(--pop)}
+.manuscript.paper p,.manuscript .cloze-p{margin:0 0 .62rem;font:400 1.06rem/2.35 var(--f-r);color:var(--ink);overflow-wrap:anywhere}
+.manuscript.paper p:last-of-type{margin-bottom:0}
+.manuscript .listen{margin:.55rem 0 0 auto}
+[data-shape=tall] .scriptorium{padding:.72rem;border-width:.34rem}
+[data-shape=tall] .manuscript.paper{padding:.92rem .96rem 1.02rem}
+[data-readable=on] .manuscript.paper,[data-readable=on] .manuscript.paper p,[data-readable=on] .manuscript .cloze-p{line-height:2.5}
+
+/* ---------- Matching Look #4 (specimens): Natural History Museum Specimen Cases ---------- */
+[data-type=matching][data-look=specimens]{--wa:#192f29;--wb:#11211d;--wc:#24443b;--wbase:#0f1d19;--wdoor:#742629;--ldrop:-1.2rem}
+.spec-case{position:relative;padding:.88rem .92rem 1rem;min-width:0;max-width:100%;border-radius:.42rem;
+  background:var(--key-sheen),var(--tx-oak-h) 0 0/24rem 12rem,#5c3a21;background-blend-mode:normal,multiply,normal;
+  border:.48rem solid #3e2514;
+  box-shadow:0 0 0 2.5px var(--line),inset 0 0 0 2px var(--line),inset 0 .4rem .8rem rgba(0,0,0,.45),.3rem .35rem 0 rgba(8,8,22,.55)}
+.specimens{list-style:none;margin:0;padding:0;display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(10.8rem,100%),1fr));gap:.85rem .8rem;align-items:stretch;min-width:0;max-width:100%}
+.specimens>li,.specimen{display:flex;min-width:0}
+.spec-card{position:relative;flex:1;min-width:0;min-height:7.2rem;display:flex;flex-direction:column;align-items:stretch;gap:.36rem;
+  padding:.5rem .56rem .58rem;border-radius:.3rem;text-align:left;color:#fff8e8;
+  background:linear-gradient(155deg,rgba(255,248,232,.11) 0 26%,transparent 26.5%),var(--sc,var(--c,#254b5c));
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .28rem rgba(0,0,0,.22),.16rem .2rem 0 rgba(8,8,22,.48);
+  overflow-wrap:anywhere;cursor:pointer;transition:transform .18s var(--ease-out),box-shadow .18s var(--ease-out)}
+.spec-card:active{transform:translate(.06rem,.08rem)}
+.spec-card:focus-visible{transform:translateY(-.22rem)}
+.spec-head,.specimen .sp-pins,.specimen .pins{display:block;width:min(100%,7.4rem);flex:none;margin:0 auto .06rem;pointer-events:none}
+.spec-head svg,.specimen .sp-pins svg,.specimen .pins svg{display:block;width:100%;height:auto;filter:drop-shadow(.06rem .08rem 0 rgba(8,8,22,.42))}
+.spec-body{flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-start;gap:.28rem;padding:.52rem .6rem;border-radius:.2rem;
+  background:var(--pgrain),var(--cream);color:var(--ink);
+  box-shadow:inset 0 0 0 1.5px var(--line),inset 0 1px 0 rgba(255,255,255,.78)}
+.spec-card .plate{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.2rem;margin:0 0 .12rem;
+  padding:.14rem .72rem .12rem;min-width:0;max-width:100%;align-self:flex-start;border-radius:.2rem;font:700 .88rem/1.2 var(--f-r);color:var(--ink);
+  background:var(--screw) .2rem 50%/.3rem .3rem no-repeat,var(--screw) calc(100% - .2rem) 50%/.3rem .3rem no-repeat,var(--plate);
+  border:1.5px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,244,205,.72),.05rem .07rem 0 rgba(8,8,22,.32)}
+.spec-card .plate b{font:700 1.1rem/1.1 var(--f-r);color:var(--ink);margin-left:.08em}
+.spec-card .sname{display:flex;align-items:center;gap:.34rem;max-width:100%;font:700 1.02rem/1.25 var(--f-d);color:var(--ink);overflow-wrap:anywhere}
+.spec-card .sname strong{color:var(--ink)}
+.spec-card .sname .ico{display:grid;place-items:center;flex:none;width:1.6rem;height:1.6rem;border-radius:50%;font-size:.9rem;line-height:1;
+  background:#f3e7ce;color:var(--ink);border:1.5px solid var(--line);box-shadow:0 1px 0 rgba(255,244,205,.65)}
+.spec-card .detail,.spec-card .small,.spec-card .yrs{display:block;font:400 .9rem/1.34 var(--f-r);color:var(--ink-soft);overflow-wrap:anywhere}
+.spec-card.decoy{opacity:.58}
+.spec-card.decoy .sname strong{text-decoration:line-through;text-decoration-thickness:2px}
+.spec-card.decoy .spec-body::after{content:"Decoy";display:inline-block;margin-top:.2rem;
+  padding:.08rem .32rem;border-radius:.24rem;font:700 .78rem/1.1 var(--f-r);background:var(--ink);color:var(--mustard-hi);letter-spacing:.04em}
+[data-shape=tall] .spec-case{padding:.64rem;border-width:.34rem}
+[data-shape=tall] .specimens{gap:.64rem;grid-template-columns:repeat(auto-fill,minmax(min(9rem,100%),1fr))}
+[data-readable=on] .spec-card{transform:none}
+[data-motion=off] .spec-card{transition:none!important}
+@media (prefers-reduced-motion:reduce){
+  .spec-card{transition:none!important}
+}
+@media (hover:hover) and (pointer:fine){
+  .spec-card:hover{transform:translateY(-.24rem);
+    box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .28rem rgba(0,0,0,.22),.26rem .36rem .18rem rgba(8,8,22,.56)}
+}
+
 /* ---------- High contrast: none of the furniture, and the plain looks back ---------- */
+html[data-contrast=more][data-type=pairs]{--wa:#081629;--wb:#050e1c;--wdoor:#581117}
+html[data-contrast=more][data-type=passage]{--wa:#170d1c;--wb:#0e0812;--wdoor:#0b3b33}
+html[data-contrast=more][data-type=matching][data-look=specimens]{--wa:#081c17;--wb:#04120e;--wdoor:#581117}
 [data-contrast=more] :is(.rules .wax,.case > .case-side,.shelf>li>.board,.obj>.ledge,.obj>.obs-win,.desk>.blotter,.mech>.tins,.cert>.guilloche){display:none!important}
+html[data-contrast=more] :is(.switchboard-crest,.sb-crest,.scriptorium-head,.scr-top,.scr-props,.spec-head,.specimen .sp-pins,.specimen .pins){display:none!important}
+html[data-contrast=more] .switchboard,html[data-contrast=more] .pair-board{background:#121728;border:3px solid var(--mustard);box-shadow:var(--pop)}
+html[data-contrast=more] .scriptorium{background:#09211d;border:3px solid var(--mustard);box-shadow:var(--pop)}
+html[data-contrast=more] .manuscript.paper{background:#fffdf6;color:#000;border:2.5px solid #000;border-top:5px solid #093c35;box-shadow:var(--pop-s)}
+html[data-contrast=more] .manuscript.paper p,html[data-contrast=more] .manuscript .cloze-p{color:#000}
+html[data-contrast=more] .spec-case{background:#0b1a18;border:3px solid var(--mustard);box-shadow:var(--pop)}
+html[data-contrast=more] .spec-card{background:#0e211e;border:2.5px solid #fffdf6;box-shadow:none;transform:none}
+html[data-contrast=more] .spec-body{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:none}
+html[data-contrast=more] .spec-card .sname,html[data-contrast=more] .spec-card .sname strong,html[data-contrast=more] .spec-card .detail{color:#000}
+html[data-contrast=more] .spec-card .plate{background:var(--mustard);color:#000;border:2px solid #000;box-shadow:none}
+html[data-contrast=more] .spec-card .plate b{color:#000}
+html[data-contrast=more] .spec-card.decoy{opacity:.75;border-style:dashed}
 /* (:is() takes no pseudo-elements, so these are listed one by one) */
 [data-contrast=more] .portrait .pname::before,[data-contrast=more] .portrait::before,[data-contrast=more] .desk::after,[data-contrast=more] .cheval .post::after,[data-contrast=more] .cheval .foot::after{display:none!important}
 [data-contrast=more] .leaf:first-child{box-shadow:inset 0 0 0 2px #000}
 [data-contrast=more] .glass{box-shadow:inset 0 0 0 2.5px #000}
 [data-contrast=more] #order::before{background:#d9382e;box-shadow:0 0 0 1.5px #000}
+html[data-contrast=more] .ord-tag,html[data-contrast=more] .ord-end:not(.ord-ends){background:#ffd966;color:#000;border:2.5px solid #000;box-shadow:none}
 [data-contrast=more] #mf .qcard legend{background:#0a1226;border:2px solid #ffd966;border-radius:.35rem;padding:.55rem .9rem;box-shadow:none}
 [data-contrast=more] .dawn .sky{border-color:#fffdf6}
 
@@ -268,4 +369,13 @@
 @media (forced-colors:active){
   .rules .wax,.case > .case-side,.shelf>li>.board,.rail,.portrait::before,.portrait .pname::before,.obj>.ledge,.obj>.obs-win,.desk>.blotter,.desk::after,.mech>.tins,.mirror>.crest,.cert>.guilloche,.cheval .foot::after{display:none}
   #mf .qcard legend{padding:0}
+  html .ord-tag,html .ord-end:not(.ord-ends){background:Canvas;color:CanvasText;border:2px solid CanvasText;box-shadow:none}
+  html .switchboard-crest,html .sb-crest,html .scriptorium-head,html .scr-top,html .scr-props,html .spec-head,html .specimen .sp-pins,html .specimen .pins{display:none}
+  html .switchboard,html .pair-board,html .scriptorium,html .manuscript.paper,html .spec-case,html .spec-body{background:Canvas;color:CanvasText;border:2px solid CanvasText;box-shadow:none}
+  html .manuscript.paper p,html .manuscript .cloze-p{color:CanvasText}
+  html .spec-card{background:ButtonFace;color:ButtonText;border:2px solid ButtonText;box-shadow:none;transform:none}
+  html .spec-card .sname,html .spec-card .sname strong,html .spec-card .detail{color:CanvasText}
+  html .spec-card .plate,html .spec-card .plate b{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+  html .spec-card .plate{border:1.5px solid CanvasText}
+  html .spec-card.decoy{border-style:dashed;opacity:1}
 }

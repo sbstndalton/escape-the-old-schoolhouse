@@ -625,6 +625,145 @@ async function startWith(page, how) {
     await page.context().close();
   });
 
+  await test("wizard quiz authoring supports True / False, Select all, Number, and Fill in blank with inline validation and Check your facts", async () => {
+    const page = await fresh();
+    await startWith(page, "empty");
+    await heading(page, "What is this escape room called?");
+    await page.fill("#wiz-title", "Six Kinds Wizard");
+    await go(page, "Your rooms");
+    await go(page, "Room 1: Write your questions");
+
+    // All 6 question-kind radio IDs exist
+    for (const k of ["short", "choice", "truefalse", "multi", "number", "blank"]) {
+      assert.equal(await page.locator(`#q1-kind-${k}`).count(), 1, `missing #q1-kind-${k}`);
+    }
+
+    // Q1: True / False
+    await page.click("label[for=q1-kind-truefalse]");
+    await page.fill("#q1-prompt", "Dewey argued that schools should reflect democratic life.");
+    await page.click("label[for=q1-tf-false]");
+    assert.equal(await page.evaluate(() => cfg.rooms[0].questions[0].tfCorrect), false);
+    await page.click("label[for=q1-tf-true]");
+    assert.equal(await page.evaluate(() => cfg.rooms[0].questions[0].tfCorrect), true);
+
+    // Q2: Fill in blank with inline validation + Insert [[blank]]
+    await page.click("#wiz-add-q");
+    await page.click("label[for=q2-kind-blank]");
+    await page.fill("#q2-prompt", "Dewey published Democracy and Education.");
+    await page.click("#wiz-continue");
+    await page.locator("#wiz-errors").waitFor();
+    assert.match(await page.textContent("#wiz-errors"), /Question 2 needs at least one \[\[blank\]\]/);
+    await page.click("#q2-insert-blank");
+    assert.match(await page.inputValue("#q2-prompt"), /\[\[answer\]\]/);
+    await page.fill("#q2-prompt", "Dewey published [[Democracy and Education]] in [[1916]].");
+    assert.match(await page.textContent("#q2-blanks"), /2 blanks ready: Democracy and Education, 1916/);
+
+    // Q3: Select all (multi)
+    await page.click("#wiz-add-q");
+    await page.click("label[for=q3-kind-multi]");
+    await page.fill("#q3-prompt", "Which thinkers championed child-centered learning?");
+    await page.fill("#q3-c0", "Dewey");
+    await page.fill("#q3-c1", "Montessori");
+    await page.check("#q3-ok1");
+    assert.deepEqual(await page.evaluate(() => cfg.rooms[0].questions[2].correctSet), [0, 1]);
+
+    // Q4: Number
+    await page.click("#wiz-add-q");
+    await page.click("label[for=q4-kind-number]");
+    await page.fill("#q4-prompt", "In what year was Democracy and Education published?");
+    await page.fill("#q4-num", "1916");
+    await page.fill("#q4-tol", "1");
+    await page.fill("#q4-unit", "CE");
+
+    await go(page, "Room 1: What do students read when they walk in?");
+    await page.fill("#room-title", "Dynamic Strongbox");
+    await page.fill("#room-story", "Answer all four questions to unlock the door.");
+    await go(page, "Check your facts");
+    const factsText = squash(await page.textContent(".wfacts"));
+    assert.match(factsText, /Answer: True/);
+    assert.match(factsText, /Blanks: \(1\) Democracy and Education; \(2\) 1916/);
+    assert.match(factsText, /Answers \(select all\): Dewey, Montessori/);
+    assert.match(factsText, /Answer: 1916 ± 1 CE/);
+    assert.equal(await page.evaluate(() => cfg.rooms[0].questions.every(q => q.verified === false)), true, "every authored question starts unchecked");
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
+  await test("wizard adds Match the pairs and Fill-in-the-blanks manuscript rooms with inline validation and Check your facts", async () => {
+    const page = await fresh();
+    await startWith(page, "empty");
+    await heading(page, "What is this escape room called?");
+    await page.fill("#wiz-title", "Guided Cycle 2");
+    await go(page, "Your rooms");
+
+    // Add a pairs room
+    await page.click("#wiz-add-room");
+    await heading(page, "What kind of puzzle");
+    assert.equal(await page.locator("#kind-pairs").count(), 1);
+    assert.equal(await page.locator("#kind-passage").count(), 1);
+    await page.click("label[for=kind-pairs]");
+    await go(page, "Room 2: Write the pairs to match");
+    await page.click("#wiz-continue");
+    await page.locator("#wiz-errors").waitFor();
+    assert.match(await page.textContent("#wiz-errors"), /Pair 1 needs a left item/);
+    await page.fill("#p1-left", "Dewey"); await page.fill("#p1-right", "Learning by doing");
+    await page.fill("#p2-left", "Montessori"); await page.fill("#p2-right", "Prepared environment");
+    await page.fill("#p3-left", "Freire"); await page.fill("#p3-right", "Problem-posing");
+    await go(page, "Room 2: What do students read when they walk in?");
+    await page.fill("#room-title", "The Switchboard");
+    await page.fill("#room-story", "Connect each thinker to their idea.");
+
+    // Add a passage room
+    await page.goto(base + "/editor.html#step=add");
+    await heading(page, "What kind of puzzle");
+    await page.click("label[for=kind-passage]");
+    await go(page, "Room 3: Write the manuscript with blanks");
+    await page.fill("#wiz-passage", "No brackets here yet.");
+    await page.click("#wiz-continue");
+    await page.locator("#wiz-errors").waitFor();
+    assert.match(await page.textContent("#wiz-errors"), /Wrap at least one missing word in \[\[double brackets\]\]/);
+    await page.click("#wiz-passage-insert");
+    assert.match(await page.inputValue("#wiz-passage"), /\[\[answer\]\]/);
+    await page.fill("#wiz-passage", "Dewey published [[Democracy and Education]] in [[1916]].");
+    assert.match(await page.textContent("#wiz-passage-blanks"), /2 blanks ready: Democracy and Education, 1916/);
+    await page.fill("#wiz-passage-decoys", "Behaviorism");
+    await go(page, "Room 3: What do students read when they walk in?");
+    await page.fill("#room-title", "The Scriptorium");
+    await page.fill("#room-story", "Restore the missing words in the manuscript.");
+    await go(page, "Check your facts");
+    const facts = squash(await page.textContent("#wiz-sheet"));
+    assert.match(facts, /Dewey.*Learning by doing/);
+    assert.match(facts, /Blanks: \(1\) Democracy and Education; \(2\) 1916.*Extra distractors: Behaviorism/);
+    assert.equal(await page.evaluate(() => cfg.rooms[1].pairs.every(p => p.verified === false)), true);
+    assert.equal(await page.evaluate(() => cfg.rooms[2].verified), false);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
+  await test("wizard Starter room template gallery (#wiz-tpl-fold) filters by subject and adds a blank unchecked room", async () => {
+    const page = await fresh();
+    await startWith(page, "empty");
+    await heading(page, "What is this escape room called?");
+    await page.fill("#wiz-title", "Template Wizard");
+    await go(page, "Your rooms");
+    const before = await page.evaluate(() => cfg.rooms.length);
+
+    await page.click("#wiz-tpl-fold > summary");
+    await page.locator("#wiz-tpl-fold button.tpl-tag", { hasText: "Science Lab" }).click();
+    assert.equal(await page.locator("#wiz-tpl-fold button.tpl-tag", { hasText: "Science Lab" }).getAttribute("aria-pressed"), "true");
+    await page.click("#wiz-tpl-fold button[data-template='specimen-cases']");
+
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before + 1);
+    assert.equal(await page.evaluate(b => cfg.rooms[b].type, before), "matching");
+    assert.equal(await page.evaluate(b => cfg.rooms[b].look, before), "specimens");
+    assert.equal(await page.evaluate(b => cfg.rooms[b].cards.length, before), 6);
+    assert.equal(await page.evaluate(b => cfg.rooms[b].cards.every(c => c.verified === false), before), true, "every starter card starts unchecked");
+    assert.equal(await page.evaluate(() => document.getElementById("wiz-tpl-fold").open), false, "template disclosure closes after adding");
+    assert.match(await page.textContent("#wiz-room-list"), /Natural history specimen cases/);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   await test("the guided steps ask for nothing from the internet", async () => {
     const page = await fresh();
     const outside = [];

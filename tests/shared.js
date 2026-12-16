@@ -99,7 +99,295 @@ t("a11yCheck gives teachers advisory notes about content that is hard to use", (
   assert.doesNotMatch(text, /Question 2/);
   assert.deepEqual(ER.a11yCheck({ intro: { story: "x" }, rooms: [{ type: "quiz", story: "s", questions: [{ kind: "choice", prompt: "p", choices: ["a", "b"], correct: 0 }] }] }), []);
 });
+t("dynamic question kinds: Q_KINDS, parseCloze, clozePlain, parseNum, checkNumber, checkQuestion", () => {
+  assert.deepEqual(ER.Q_KINDS, ["short", "choice", "truefalse", "multi", "number", "blank"]);
+
+  // parseCloze & clozePlain
+  const cloze = ER.parseCloze("[[John Dewey | Dewey]] published [[Democracy and Education]] in [[1916]].");
+  assert.equal(cloze.blanks.length, 3);
+  assert.deepEqual(cloze.blanks[0], { index: 0, answers: "John Dewey | Dewey", raw: "[[John Dewey | Dewey]]" });
+  assert.deepEqual(cloze.blanks[2], { index: 2, answers: "1916", raw: "[[1916]]" });
+  assert.equal(cloze.parts.length, 6);
+  assert.equal(ER.clozePlain("[[John Dewey | Dewey]] published [[Democracy and Education]] in [[1916]].", "answer"), "John Dewey published Democracy and Education in 1916.");
+  assert.equal(ER.clozePlain("[[John Dewey | Dewey]] published [[Democracy and Education]] in [[1916]].", "blank"), "________ published ________ in ________.");
+  assert.equal(ER.clozePlain("[[John Dewey | Dewey]] published [[Democracy and Education]] in [[1916]].", "spoken"), "blank 1 published blank 2 in blank 3.");
+  // Empty / whitespace-only [[ ]] treated as plain text
+  const emptyCloze = ER.parseCloze("Keep [[ ]] and [[ | ]] plain, fill [[ok]].");
+  assert.equal(emptyCloze.blanks.length, 1);
+  assert.equal(emptyCloze.parts[0].type, "text");
+  assert.equal(emptyCloze.parts[0].text, "Keep [[ ]] and [[ | ]] plain, fill ");
+  assert.equal(ER.clozePlain("Keep [[ ]] plain.", "blank"), "Keep [[ ]] plain.");
+
+  // parseNum & checkNumber
+  assert.equal(ER.parseNum("1,916"), 1916);
+  assert.equal(ER.parseNum(" +3.14 "), 3.14);
+  assert.equal(ER.parseNum("-0.5"), -0.5);
+  assert.equal(ER.parseNum("-.25"), -0.25);
+  assert.equal(ER.parseNum("42."), 42);
+  assert.equal(ER.parseNum("−7"), -7);
+  assert.equal(ER.parseNum(0), 0);
+  assert.equal(ER.parseNum("-0"), 0);
+  for (const bad of ["", "   ", "abc", "+-5", "1e5", "Infinity", null, undefined, true, false, {}, NaN, Infinity]) {
+    assert.equal(ER.parseNum(bad), null, "reject " + String(bad));
+  }
+  assert.equal(ER.checkNumber("42", 42), true);
+  assert.equal(ER.checkNumber("1,916", "1916"), true);
+  assert.equal(ER.checkNumber("3.19", "3.14", 0.05), true);
+  assert.equal(ER.checkNumber("3.09", "3.14", "0.05"), true);
+  assert.equal(ER.checkNumber("3.20", "3.14", 0.05), false);
+  assert.equal(ER.checkNumber("40", "42", -5), false, "negative tolerance clamped to 0");
+  assert.equal(ER.checkNumber("nope", "42", 5), false);
+
+  // checkQuestion across all 6 kinds
+  assert.equal(ER.checkQuestion({ kind: "short", answers: "Dewey | John Dewey" }, "  JOHN DEWEY! "), true);
+  assert.equal(ER.checkQuestion({ prompt: "Fallback", answers: "Plato" }, "plato"), true);
+  assert.equal(ER.checkQuestion({ kind: "choice", choices: ["A", "B"], correct: 1 }, 1), true);
+  assert.equal(ER.checkQuestion({ kind: "choice", choices: ["A", "B"], correct: 1 }, "1"), true);
+  assert.equal(ER.checkQuestion({ kind: "choice", choices: ["A", "B"], correct: 1 }, ""), false);
+  assert.equal(ER.checkQuestion({ kind: "choice", choices: ["A", "B"], correct: 1 }, true), false);
+  assert.equal(ER.checkQuestion({ kind: "truefalse", tfCorrect: true }, true), true);
+  assert.equal(ER.checkQuestion({ kind: "truefalse", tfCorrect: true }, "true"), true);
+  assert.equal(ER.checkQuestion({ kind: "truefalse", tfCorrect: false }, "false"), true);
+  assert.equal(ER.checkQuestion({ kind: "truefalse", tfCorrect: false }, ""), false);
+  assert.equal(ER.checkQuestion({ kind: "truefalse", tfCorrect: false }, null), false);
+  assert.equal(ER.checkQuestion({ kind: "truefalse", tfCorrect: false }, "nonsense"), false);
+  assert.equal(ER.checkQuestion({ kind: "multi", choices: ["A", "B", "C", "D"], correctSet: [0, 2] }, [2, 0]), true);
+  assert.equal(ER.checkQuestion({ kind: "multi", choices: ["A", "B", "C", "D"], correctSet: [0, 2] }, ["0", "2", "0"]), true);
+  assert.equal(ER.checkQuestion({ kind: "multi", choices: ["A", "B", "C", "D"], correctSet: [0, 2] }, [0]), false);
+  assert.equal(ER.checkQuestion({ kind: "multi", choices: ["A", "B", "C", "D"], correctSet: [0, 2] }, [0, 1, 2]), false);
+  assert.equal(ER.checkQuestion({ kind: "multi", choices: ["A", "", "C"], correctSet: [1] }, [1]), false, "blank choice index ignored");
+  assert.equal(ER.checkQuestion({ kind: "number", numAnswer: "42", tolerance: 2, unit: "cm" }, "43.5"), true);
+  assert.equal(ER.checkQuestion({ kind: "number", numAnswer: "42", tolerance: 2, unit: "cm" }, "45"), false);
+  assert.equal(ER.checkQuestion({ kind: "blank", prompt: "[[Dewey|John Dewey]] wrote in [[1916]]." }, ["john dewey", "1916"]), true);
+  assert.equal(ER.checkQuestion({ kind: "blank", prompt: "[[Dewey|John Dewey]] wrote in [[1916]]." }, ["dewey"]), false);
+  assert.equal(ER.checkQuestion({ kind: "blank", prompt: "No blanks here." }, []), false);
+});
+t("validate, answerKey, recap, hintWarnings, a11y, and estimateTime support all 6 quiz kinds and custom ordering labels", () => {
+  const mixedRoom = {
+    type: "quiz",
+    title: "Cross-Discipline Check",
+    story: "Solve every question in the strongbox.",
+    shuffleChoices: true,
+    questions: [
+      { kind: "short", prompt: "Who wrote Emile?", answers: "Rousseau | Jean-Jacques Rousseau", explain: "Published 1762" },
+      { kind: "choice", prompt: "Capital of France?", choices: ["Lyon", "Paris"], correct: 1 },
+      { kind: "truefalse", prompt: "Water boils at 100 °C at sea level.", tfCorrect: true, explain: "Standard atmospheric pressure" },
+      { kind: "multi", prompt: "Select all prime numbers.", choices: ["2", "4", "7", "9"], correctSet: [0, 2] },
+      { kind: "number", prompt: "Approximate value of pi?", numAnswer: "3.14", tolerance: 0.05, unit: "rad" },
+      { kind: "blank", prompt: "[[John Dewey|Dewey]] published [[Democracy and Education]] in [[1916]].", explain: "Landmark text" }
+    ]
+  };
+  const customOrder = {
+    type: "ordering",
+    title: "Scale",
+    story: "Arrange the planets.",
+    startLabel: "Smallest",
+    endLabel: "Largest",
+    items: [{ text: "Mercury", label: "2,440 km" }, { text: "Earth", label: "6,371 km" }]
+  };
+  assert.deepEqual(ER.validate({ meta: { title: "Multi" }, rooms: [mixedRoom, customOrder] }), []);
+
+  // Validation catches invalid states for each new kind
+  const badQuiz = {
+    meta: { title: "Bad" },
+    rooms: [{
+      type: "quiz",
+      title: "Broken",
+      questions: [
+        { kind: "truefalse", prompt: "Missing bool" },
+        { kind: "multi", prompt: "Too few", choices: ["Only one"], correctSet: [0] },
+        { kind: "multi", prompt: "None marked", choices: ["A", "B"], correctSet: [] },
+        { kind: "number", prompt: "Bad num", numAnswer: "not-a-num", tolerance: -1 },
+        { kind: "blank", prompt: "No blanks [[ ]] here" }
+      ]
+    }]
+  };
+  const errs = ER.validate(badQuiz).join("\n");
+  assert.match(errs, /True or False/);
+  assert.match(errs, /at least 2 choices/);
+  assert.match(errs, /at least one correct choice/);
+  assert.match(errs, /valid numeric answer/);
+  assert.match(errs, /tolerance must be 0 or a positive number/);
+  assert.match(errs, /\[\[blank\]\]/);
+
+  // answerKey
+  const key = ER.answerKey(mixedRoom);
+  assert.match(key[2], /\*\*True\*\*/);
+  assert.match(key[3], /\*\*2, 7\*\*/);
+  assert.match(key[4], /\*\*3\.14 ± 0\.05 rad\*\*/);
+  assert.match(key[5], /________ published ________ in ________\.  →  \*\*1\. John Dewey \/ Dewey; 2\. Democracy and Education; 3\. 1916\*\*/);
+  assert.equal(ER.answerKey({ type: "quiz", questions: [{ kind: "number", prompt: "Count?", numAnswer: 42, tolerance: 0 }] })[0], "1. Count?  →  **42**");
+
+  // recap
+  const rec = ER.recap(mixedRoom);
+  assert.equal(rec[2].text, "True. Standard atmospheric pressure");
+  assert.equal(rec[3].text, "2, 7");
+  assert.equal(rec[4].text, "3.14 ± 0.05 rad");
+  assert.deepEqual(rec[5], { term: "John Dewey published Democracy and Education in 1916.", text: "Landmark text" });
+
+  // hintWarnings: catches spoilers, avoids false positives
+  assert.equal(ER.hintWarnings({ type: "quiz", questions: [{ kind: "truefalse", prompt: "Sky is blue.", tfCorrect: true }], hints: ["The statement is true."] }).length, 1);
+  assert.equal(ER.hintWarnings({ type: "quiz", questions: [{ kind: "truefalse", prompt: "Sky is blue.", tfCorrect: true }], hints: ["Check whether this is true or false in your notes."] }).length, 0);
+  assert.equal(ER.hintWarnings({ type: "quiz", questions: [{ kind: "multi", prompt: "Pick", choices: ["Mitosis", "Meiosis", "Osmosis"], correctSet: [0, 1] }], hints: ["Look closely at Mitosis."] }).length, 1);
+  assert.equal(ER.hintWarnings({ type: "quiz", questions: [{ kind: "number", prompt: "Pi?", numAnswer: "3.14", tolerance: 0.05 }], hints: ["Try 3.14 here."] }).length, 1);
+  assert.equal(ER.hintWarnings({ type: "quiz", questions: [{ kind: "number", prompt: "Two plus two?", numAnswer: "4" }], hints: ["Check Chapter 4 of the book."] }).length, 0);
+  assert.equal(ER.hintWarnings({ type: "quiz", questions: [{ kind: "number", prompt: "Two plus two?", numAnswer: "4" }], hints: ["The answer is 4."] }).length, 1);
+  assert.equal(ER.hintWarnings({ type: "quiz", questions: [{ kind: "blank", prompt: "[[Dewey]] wrote in [[1916]]." }], hints: ["Published in 1916."] }).length, 1);
+  assert.equal(ER.hintWarnings({ type: "quiz", questions: [{ kind: "blank", prompt: "[[Dewey]] wrote in [[1916]]." }], hints: ["Think back to our early twentieth-century reading."] }).length, 0);
+
+  // a11yDescribe & a11yHow & a11yCheck
+  const desc = ER.a11yDescribe(mixedRoom);
+  assert.match(desc[1].list[2], /True or False\./);
+  assert.match(desc[1].list[3], /Select all that apply\. Choices: 2; 4; 7; 9\./);
+  assert.match(desc[1].list[4], /Enter a number \(rad\)\./);
+  assert.match(desc[1].list[5], /blank 1 published blank 2 in blank 3\. Fill in all 3 blanks\./);
+  assert.ok(!JSON.stringify(desc).includes("3.14") && !JSON.stringify(desc).includes("1916"), "a11yDescribe never leaks numeric or cloze answers");
+  assert.match(ER.a11yHow(mixedRoom), /select all that apply.*fill in every blank/i);
+
+  const ordDesc = ER.a11yDescribe(customOrder, { order: [1, 0] });
+  assert.match(ordDesc[1].text[0], /Smallest.*Largest/);
+  assert.match(ER.a11yHow(customOrder), /from Smallest to Largest/);
+
+  // a11yCheck should NOT falsely flag single-answer warning on truefalse/multi/number/blank
+  assert.deepEqual(ER.a11yCheck({ intro: { story: "Intro." }, rooms: [mixedRoom] }), []);
+
+  // estimateTime: 20s truefalse, 45s multi, 40s number, 25s/blank blank, 35s short/choice
+  const tTf = ER.estimateTime({ rooms: [{ type: "quiz", questions: Array.from({ length: 12 }, () => ({ kind: "truefalse", prompt: "S", tfCorrect: true })) }] });
+  const tMulti = ER.estimateTime({ rooms: [{ type: "quiz", questions: Array.from({ length: 12 }, () => ({ kind: "multi", prompt: "S", choices: ["A", "B"], correctSet: [0] })) }] });
+  const tBlank = ER.estimateTime({ rooms: [{ type: "quiz", questions: Array.from({ length: 6 }, () => ({ kind: "blank", prompt: "[[a]] [[b]] [[c]]" })) }] });
+  assert.ok(tMulti.minMinutes > tTf.minMinutes, `multi (${tMulti.minMinutes}m) should take longer than truefalse (${tTf.minMinutes}m)`);
+  assert.ok(tBlank.minMinutes >= 6, `6x3 blanks should scale by blank count: ${tBlank.minMinutes}`);
+});
+t("Macro-Cycle 2: specimens look, pairs room, passage room, and ER.passageBank work across all shared helpers", () => {
+  // 4th matching look: specimens
+  assert.deepEqual(ER.LOOKS, ["cards", "books", "portraits", "specimens"]);
+  assert.equal(ER.look({ look: "specimens", cards: [{ term: "x".repeat(60) }] }), "specimens");
+  const specRoom = { type: "matching", title: "Cabinet", look: "specimens", story: "Examine the specimens.", cards: [{ term: "Quartz", clue: "Hard mineral." }, { term: "Calcite", clue: "Fizzes in acid." }] };
+  assert.match(ER.a11yHow(specRoom), /specimens/);
+  assert.match(ER.a11yDescribe(specRoom)[1].h, /specimens in the case/);
+
+  // HINT_ROOMS includes pairs & passage
+  assert.ok(ER.HINT_ROOMS.includes("pairs"));
+  assert.ok(ER.HINT_ROOMS.includes("passage"));
+
+  // Room Type #7: pairs
+  const pairsRoom = {
+    type: "pairs",
+    title: "Element Symbols",
+    story: "Connect each element to its symbol.",
+    leftHeading: "Element",
+    rightHeading: "Symbol",
+    pairs: [
+      { left: "Sodium", right: "Na", source: "Periodic Table", verified: false },
+      { left: "Potassium", right: "K", source: "Periodic Table", verified: false },
+      { left: "Oxygen", right: "O2", source: "Periodic Table", verified: false }
+    ]
+  };
+  assert.deepEqual(ER.validate({ meta: { title: "Chem" }, rooms: [pairsRoom] }), []);
+  const badPairs = ER.validate({ meta: { title: "Chem" }, rooms: [{ type: "pairs", title: "Bad", pairs: [{ left: "", right: "" }] }] }).join("\n");
+  assert.match(badPairs, /at least 2 pairs/);
+  assert.match(badPairs, /left item is empty/);
+  assert.match(badPairs, /right partner is empty/);
+  assert.deepEqual(ER.reviewItems({ rooms: [pairsRoom] }).map(x => [x.room, x.list, x.i]), [[0, "pairs", 0], [0, "pairs", 1], [0, "pairs", 2]]);
+  assert.deepEqual(ER.answerKey(pairsRoom), ["1. Sodium → Na", "2. Potassium → K", "3. Oxygen → O2"]);
+  assert.deepEqual(ER.recap(pairsRoom), [{ term: "Sodium", text: "Na" }, { term: "Potassium", text: "K" }, { term: "Oxygen", text: "O2" }]);
+  assert.equal(ER.hintWarnings({ ...pairsRoom, hints: ["Match Sodium with Na."] }).length, 1);
+  assert.equal(ER.hintWarnings({ ...pairsRoom, hints: ["Remember the Latin name for Sodium."] }).length, 0);
+  assert.equal(ER.a11yHow(pairsRoom), "Match each item on the left to its partner on the right, then press the button on the lock.");
+  const pDesc = ER.a11yDescribe(pairsRoom, { chosen: [1, null, null] });
+  assert.equal(pDesc[1].h, "3 items in Element");
+  assert.match(pDesc[1].list[0], /Sodium \(matched with \*\*K\*\*\)/);
+  assert.match(pDesc[1].list[1], /Potassium \(not matched yet\)/);
+  assert.equal(pDesc[2].h, "3 available matches in Symbol");
+  assert.equal(pDesc[2].list.length, 3);
+  const pEst = ER.estimateTime({ rooms: [pairsRoom] });
+  assert.equal(pEst.tasks, 3);
+
+  // Room Type #8: passage & ER.passageBank
+  const passageRoom = {
+    type: "passage",
+    title: "Dewey's Thesis",
+    story: "Restore the missing words.",
+    passage: "[[John Dewey | Dewey]] published [[Democracy and Education]] in [[1916]] during his years at [[Columbia]].",
+    wordBank: true,
+    decoys: ["Plato", "columbia", "  ", "1896"],
+    source: "Ch. 2",
+    verified: false
+  };
+  const bank = ER.passageBank(passageRoom);
+  assert.equal(bank.length, 6, "4 unique blanks + 2 unique non-empty decoys (case-insensitive dedupe dropped 'columbia')");
+  assert.deepEqual([...bank].sort(), ["1896", "1916", "Columbia", "Democracy and Education", "John Dewey", "Plato"]);
+  assert.deepEqual(ER.passageBank(passageRoom), bank, "passageBank is deterministic");
+  assert.deepEqual(ER.validate({ meta: { title: "Lit" }, rooms: [passageRoom] }), []);
+  assert.match(ER.validate({ meta: { title: "Lit" }, rooms: [{ type: "passage", title: "Empty", passage: "No blanks [[ ]] here." }] }).join("\n"), /at least one \[\[blank\]\]/);
+  const pRev = ER.reviewItems({ rooms: [passageRoom] });
+  assert.equal(pRev.length, 1);
+  assert.equal(pRev[0].room, 0);
+  assert.equal(pRev[0].list, "passage");
+  assert.equal(pRev[0].i, 0);
+  assert.equal(pRev[0].item, passageRoom);
+  assert.deepEqual(ER.answerKey(passageRoom), ["Blank 1: John Dewey", "Blank 2: Democracy and Education", "Blank 3: 1916", "Blank 4: Columbia"]);
+  assert.deepEqual(ER.recap(passageRoom), [{ term: "Dewey's Thesis", text: "John Dewey published Democracy and Education in 1916 during his years at Columbia." }]);
+  assert.equal(ER.hintWarnings({ ...passageRoom, hints: ["It was published in 1916."] }).length, 1);
+  assert.equal(ER.hintWarnings({ ...passageRoom, hints: ["Check the chronology from our first week of readings."] }).length, 0);
+  assert.equal(ER.a11yHow(passageRoom), "Fill each blank in the manuscript by typing or choosing a word from the word bank, then press the button on the lock.");
+  assert.equal(ER.a11yHow({ ...passageRoom, wordBank: false }), "Fill each blank in the manuscript, then press the button on the lock.");
+  const mDesc = ER.a11yDescribe(passageRoom);
+  assert.match(mDesc[1].text[0], /blank 1 published blank 2 in blank 3 during his years at blank 4\./);
+  assert.deepEqual(mDesc[2].list, bank);
+  const mDescNoBank = ER.a11yDescribe({ ...passageRoom, wordBank: false });
+  assert.ok(!JSON.stringify(mDescNoBank).includes("1916"), "no word bank -> zero answers in a11yDescribe");
+  const mEst = ER.estimateTime({ rooms: [passageRoom] });
+  assert.equal(mEst.tasks, 4);
+});
 const SAMPLE = require("../content/foundations-of-education.json");
+t("Macro-Cycle 3: ER.roomMix reports deterministic room types, question formats, and teacher summary label", () => {
+  assert.deepEqual(ER.roomMix(null), { rooms: 0, roomTypes: [], questionKinds: [], label: "0 rooms" });
+  const sampleMix = ER.roomMix(SAMPLE);
+  assert.deepEqual(sampleMix, {
+    rooms: 5,
+    roomTypes: ["matching", "ordering", "sorting", "reflection"],
+    questionKinds: [],
+    label: "5 rooms (4 puzzle types)"
+  });
+
+  const mixed = ER.roomMix({
+    rooms: [
+      { type: "matching", title: "Specimens", look: "specimens" },
+      { type: "pairs", title: "Pairs" },
+      { type: "passage", title: "Manuscript" },
+      {
+        type: "quiz",
+        title: "Strongbox 1",
+        questions: [
+          { kind: "short", prompt: "a" },
+          { kind: "choice", prompt: "b" },
+          { kind: "truefalse", prompt: "c" },
+          { kind: "unknown-kind", prompt: "fallback-to-short" }
+        ]
+      },
+      {
+        type: "quiz",
+        title: "Strongbox 2",
+        questions: [
+          { kind: "multi", prompt: "d" },
+          { kind: "number", prompt: "e" },
+          { kind: "blank", prompt: "[[f]]" }
+        ]
+      }
+    ]
+  });
+  assert.deepEqual(mixed, {
+    rooms: 5,
+    roomTypes: ["matching", "pairs", "passage", "quiz"],
+    questionKinds: ["short", "choice", "truefalse", "multi", "number", "blank"],
+    label: "5 rooms (4 puzzle types · 6 question formats)"
+  });
+
+  const single = ER.roomMix({ rooms: [{ type: "quiz", questions: [{ kind: "number" }] }] });
+  assert.equal(single.label, "1 room (1 puzzle type · 1 question format)");
+  assert.deepEqual(ER.roomMix(SAMPLE), sampleMix, "deterministic");
+});
 t("estimateTime gives realistic deterministic classroom ranges, word/task counts, and pacing labels", () => {
   const sampleEst = ER.estimateTime(SAMPLE);
   assert.equal(sampleEst.rooms, 5);
@@ -215,6 +503,77 @@ const linkOf = async obj => "#play=1." + Buffer.from(require("zlib").deflateRawS
     assert.equal({}.pollutedPreset, undefined);
     assert.equal(ER.cleanConfig({ classroomPreset: "review", defaults: ["bad"], rooms: [] }).defaults, undefined, "array defaults dropped");
     assert.equal(ER.cleanConfig({ classroomPreset: "standard", defaults: "bad", rooms: [] }).defaults, undefined, "string defaults dropped");
+
+    // Dynamic question fields & ordering labels round-trip cleanly and drop arbitrary/hostile keys
+    const dynCfg = {
+      meta: { title: "Dynamic STEM" },
+      rooms: [
+        {
+          type: "quiz", title: "Lab", shuffleChoices: true,
+          questions: [
+            { kind: "truefalse", prompt: "Water is H2O.", tfCorrect: true, verified: false },
+            { kind: "multi", prompt: "Primes", choices: ["2", "3", "4"], correctSet: [0, 1], verified: false },
+            { kind: "number", prompt: "Boiling point", numAnswer: "100", tolerance: 0.5, unit: "°C", verified: false },
+            { kind: "blank", prompt: "[[Dewey]] in [[1916]].", verified: false }
+          ]
+        },
+        { type: "ordering", title: "Steps", startLabel: "First", endLabel: "Last", items: [{ text: "A" }, { text: "B" }] }
+      ]
+    };
+    const dynBack = await ER.fromLink(await ER.toLink(dynCfg, SITE));
+    assert.deepEqual(dynBack, dynCfg, "all 6 question kinds, shuffleChoices, and ordering labels round-trip identically");
+
+    const dirtyDyn = ER.cleanConfig({
+      arbitraryRoot: "drop me",
+      rooms: [{
+        type: "quiz", title: "Dirty", shuffleChoices: "<script>", arbitraryRoom: 123, startLabel: 999, endLabel: "Valid End",
+        questions: [
+          { kind: "<script>", prompt: "p", answers: "a", arbitraryQ: true, tfCorrect: "true", correctSet: ["<x>", -1, 1.5, 2, "0", 2], numAnswer: "<script>", tolerance: -5, unit: { bad: 1 } },
+          { kind: "number", prompt: "ok", numAnswer: "3.14", tolerance: "0.05", unit: "m" }
+        ]
+      }]
+    });
+    assert.equal(dirtyDyn.arbitraryRoot, undefined);
+    assert.equal(dirtyDyn.rooms[0].arbitraryRoom, undefined);
+    assert.equal(dirtyDyn.rooms[0].shuffleChoices, undefined);
+    assert.equal(dirtyDyn.rooms[0].startLabel, undefined);
+    assert.equal(dirtyDyn.rooms[0].endLabel, "Valid End");
+    const dq0 = dirtyDyn.rooms[0].questions[0];
+    assert.equal(dq0.kind, "short", "unknown kind falls back to short");
+    assert.equal(dq0.arbitraryQ, undefined);
+    assert.equal(dq0.tfCorrect, undefined);
+    assert.deepEqual(dq0.correctSet, [2, 0]);
+    assert.equal(dq0.numAnswer, undefined);
+    assert.equal(dq0.tolerance, undefined);
+    assert.equal(dq0.unit, undefined);
+    assert.equal(dirtyDyn.rooms[0].questions[1].numAnswer, "3.14");
+    assert.equal(dirtyDyn.rooms[0].questions[1].tolerance, 0.05);
+    assert.equal(dirtyDyn.rooms[0].questions[1].unit, "m");
+
+    // Macro-Cycle 2: pairs, passage, and specimens round-trip cleanly through class links & cleanConfig
+    const c2Cfg = {
+      meta: { title: "Macro-Cycle 2" },
+      rooms: [
+        { type: "matching", title: "Display", look: "specimens", cards: [{ term: "Quartz", clue: "Mineral", verified: false }] },
+        { type: "pairs", title: "Elements", leftHeading: "Name", rightHeading: "Symbol", pairs: [{ left: "Gold", right: "Au", source: "Table", verified: false }, { left: "Silver", right: "Ag", source: "Table", verified: false }] },
+        { type: "passage", title: "Manuscript", passage: "[[Dewey]] wrote in [[1916]].", wordBank: true, decoys: ["Plato"], source: "Ch. 1", verified: false }
+      ]
+    };
+    const c2Back = await ER.fromLink(await ER.toLink(c2Cfg, SITE));
+    assert.deepEqual(c2Back, c2Cfg, "specimens, pairs, and passage round-trip identically");
+    const dirtyC2 = ER.cleanConfig({
+      rooms: [
+        { type: "pairs", leftHeading: 123, rightHeading: "OK", evil: 1, pairs: [{ left: "A", right: "B", evilPair: 1 }] },
+        { type: "passage", passage: "[[A]]", wordBank: "yes", verified: "yes", decoys: ["x", 9, { bad: 1 }] }
+      ]
+    });
+    assert.equal(dirtyC2.rooms[0].leftHeading, undefined);
+    assert.equal(dirtyC2.rooms[0].rightHeading, "OK");
+    assert.equal(dirtyC2.rooms[0].evil, undefined);
+    assert.deepEqual(dirtyC2.rooms[0].pairs, [{ left: "A", right: "B" }]);
+    assert.equal(dirtyC2.rooms[1].wordBank, undefined, "non-boolean wordBank dropped");
+    assert.equal(dirtyC2.rooms[1].verified, undefined, "non-boolean verified dropped");
+    assert.deepEqual(dirtyC2.rooms[1].decoys, ["x", "9", ""]);
   });
   await at("a link that unpacks to something huge is refused (a 'zip bomb')", async () => {
     const big = await linkOf({ meta: { title: "x" }, rooms: [{ type: "quiz", title: "q", questions: [{ kind: "short", prompt: "p", answers: "a" }] }], pad: " ".repeat(30 * 1024 * 1024) });

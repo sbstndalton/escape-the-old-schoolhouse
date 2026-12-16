@@ -96,7 +96,7 @@ async function eachState(page, visit, only) {
   await drawer(page, "6."); await page.click("#tab-items");
   await go("room 6 / questions as text", () => page.click("text=Edit all questions as text"), () => page.click("text=Back to form view"));
   await go("room 6 / typed answer turned into choices", async () => { await page.locator(".entry").first().locator("text=Multiple choice").click(); },
-    async () => { await page.locator(".entry").first().locator("text=Typed answer").click(); });
+    async () => { await page.locator(".entry").first().locator("text=Short answer").click(); });
   await drawer(page, "1."); await page.click("#tab-items");
   await go("room 1 / envelope open, note unfolded", async () => { await page.click("#answer-key summary"); await page.click("#draft-note"); },
     async () => { await page.click("#answer-key summary"); await page.click("#draft-note"); });
@@ -830,7 +830,7 @@ const SPACING = "*{line-height:1.5!important;letter-spacing:.12em!important;word
     // radio group
     const group = page.getByRole("radiogroup", { name: "Look of the cards" });
     assert.equal(await group.count(), 1);
-    assert.deepEqual(await group.getByRole("radio").evaluateAll(els => els.map(e => e.closest("label").textContent.trim() + (e.getAttribute("aria-checked") === "true" ? " ✓" : ""))), ["Plain cards", "Books on a shelf ✓", "Framed portraits"]);
+    assert.deepEqual(await group.getByRole("radio").evaluateAll(els => els.map(e => e.closest("label").textContent.trim() + (e.getAttribute("aria-checked") === "true" ? " ✓" : ""))), ["Plain cards", "Books on a shelf ✓", "Framed portraits", "Museum specimens"]);
     await group.getByRole("radio", { checked: true }).focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.evaluate(() => cfg.rooms[0].look), "portraits");

@@ -621,6 +621,311 @@ async function playThrough(page, shotPrefix) {
     await hiddenClock.close();
   });
 
+  await test("quiz: all 6 question kinds, shuffleChoices, tolerance numbers, inline blanks, and ordering custom axis labels", async () => {
+    const page = await newPage(browser, base);
+    await page.evaluate(() => {
+      S.player = "Quiz Explorer";
+      startTimer();
+      ROOMS[0] = {
+        type: "quiz",
+        title: "The Six-Fold Strongbox",
+        story: "Six distinct archival slips guard this strongbox.",
+        lockLabel: "Six-Fold Lock",
+        shuffleChoices: true,
+        debrief: "Every classroom question format locks together cleanly.",
+        questions: [
+          { kind: "short", prompt: "Who wrote *Democracy and Education*?", answers: "Dewey|John Dewey" },
+          { kind: "choice", prompt: "Which philosophy emphasizes a common core?", choices: ["Essentialism", "Existentialism", "Progressivism", "Reconstructionism"], correct: 0 },
+          { kind: "truefalse", prompt: "John Dewey promoted learning by doing.", tfCorrect: true },
+          { kind: "multi", prompt: "Select the progressive classroom practices.", choices: ["Project-based learning", "Silent rote drills", "Student-led inquiry", "Punitive copying"], correctSet: [0, 2] },
+          { kind: "number", prompt: "What is the target measurement?", numAnswer: 42, tolerance: 1, unit: "cm <safe>" },
+          { kind: "blank", prompt: "John [[Dewey|J. Dewey]] published *Democracy and Education* in [[1916]]." }
+        ]
+      };
+      ROOMS[1] = {
+        type: "ordering",
+        title: "Lesson Sequence",
+        story: "Arrange the teaching steps from start to finish.",
+        startLabel: "First step",
+        endLabel: "Last step",
+        items: [
+          { text: "Plan the lesson", label: "Step 1" },
+          { text: "Teach the class", label: "Step 2" },
+          { text: "Reflect on learning", label: "Step 3" }
+        ]
+      };
+      go(1);
+    });
+    await page.locator("#qf").waitFor();
+
+    // All 6 question kinds rendered with proper semantics & escaping
+    assert.equal(await page.locator("#qf .slip").count(), 6);
+    assert.equal(await page.locator(".tf-group[role=radiogroup]").count(), 1);
+    assert.equal(await page.locator(".tf-group input[type=radio][name=q2]").count(), 2);
+    assert.equal(await page.locator("input[type=checkbox][name=q3]").count(), 4);
+    assert.match(await page.textContent(".slip[data-kind=multi] .multi-note"), /Select all that apply\./);
+    assert.equal(await page.textContent(".num-unit"), "cm <safe>", "unit text is rendered safely as text");
+    assert.equal(await page.locator(".num-unit safe").count(), 0, "unit HTML is escaped");
+    assert.equal(await page.locator(".cloze-in[name=q5_b0]").count(), 1);
+    assert.equal(await page.locator(".cloze-in[name=q5_b1]").count(), 1);
+
+    // shuffleChoices deterministically reorders DOM presentation while preserving true original value indices
+    const q1DomVals = await page.$$eval("input[name=q1]", els => els.map(e => +e.value));
+    assert.deepEqual([...q1DomVals].sort((a, b) => a - b), [0, 1, 2, 3]);
+    assert.notDeepEqual(q1DomVals, [0, 1, 2, 3], "shuffleChoices reorders presentation order");
+    assert.equal(await page.locator("label:has(input[name=q1][value='0']) .lt").textContent(), "Essentialism");
+    assert.equal(await page.locator("label:has(input[name=q3][value='0']) .lt").textContent(), "Project-based learning");
+    assert.equal(await page.locator("label:has(input[name=q3][value='2']) .lt").textContent(), "Student-led inquiry");
+
+    // Incomplete submission is blocked without counting wrong tries
+    await page.fill("input[name=q0]", "Dewey");
+    await page.check("input[name=q1][value='1']");
+    await page.check("input[name=q2][value='true']");
+    await page.check("input[name=q3][value='0']");
+    await page.fill("input[name=q4]", "forty-two");
+    await page.fill("input[name=q5_b0]", "J. Dewey");
+    // Leave q5_b1 blank
+    await page.click("#try");
+    assert.match(await page.textContent("#msg"), /Answer every question first/);
+    assert.equal(await page.evaluate(() => S.wrong), 0, "incomplete try does not count as wrong");
+
+    // Non-numeric input in number question gives helpful message without counting wrong tries
+    await page.fill("input[name=q5_b1]", "1900");
+    await page.click("#try");
+    assert.match(await page.textContent("#msg"), /Enter a number for Question 5/);
+    assert.equal(await page.evaluate(() => S.wrong), 0, "non-numeric nudge does not count as wrong");
+
+    // Wrong attempt shows accurate partial count & .chk-tag badges, and editing clears stale tags
+    await page.fill("input[name=q4]", "50");
+    await page.click("#try");
+    assert.equal(await page.evaluate(() => S.wrong), 1);
+    assert.match(await page.textContent("#msg"), /2 of 6 answers are correct/);
+    assert.equal(await page.locator(".slip[data-check='ok'] .chk-tag[data-state='ok']").count(), 2);
+    assert.equal(await page.locator(".slip[data-check='no'] .chk-tag[data-state='no']").count(), 4);
+    await page.check("input[name=q3][value='2']");
+    assert.equal(await page.locator(".slip[data-kind=multi] .chk-tag").count(), 0, "toggling a checkbox clears its stale check tag");
+    await page.fill("input[name=q5_b1]", "1916");
+    assert.equal(await page.locator(".slip[data-kind=blank] .chk-tag").count(), 0, "editing a blank clears its stale check tag");
+
+    // Correct answers across all 6 kinds (including tolerance 41.5 and alternate cloze "J. Dewey"); Enter inside .num-in submits cleanly
+    await page.check("input[name=q1][value='0']");
+    await page.fill("input[name=q4]", "41.5");
+    await page.focus("input[name=q4]");
+    await page.keyboard.press("Enter");
+    await page.locator("#onward").waitFor();
+    assert.equal(await page.locator(".lock.unlocked").count(), 1);
+    assert.equal(await page.textContent("#counter span"), "6");
+    const debrief = await page.textContent("#debrief");
+    assert.match(debrief, /What you just unlocked/);
+    assert.match(debrief, /Why it matters\./);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "onward");
+
+    // Ordering custom axis labels shown when set, omitted when unset
+    await door(page, "Room 2");
+    assert.equal(await page.textContent(".ord-top .ord-end"), "First step");
+    assert.equal(await page.textContent(".ord-bot .ord-end"), "Last step");
+    await page.evaluate(() => go(3));
+    await page.locator("#stage h2:has-text('Room 3')").waitFor();
+    assert.equal(await page.locator(".ord-ends").count(), 0, "default ordering room has no extra endpoint headers");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("Cycle 2 rooms: pairs switchboard, passage manuscript with word bank, specimens look, and 5-category sorting", async () => {
+    const page = await newPage(browser, base);
+    await page.evaluate(() => {
+      S.player = "Archive Explorer";
+      startTimer();
+      ROOMS = [
+        {
+          type: "pairs",
+          title: "The Switchboard",
+          story: "Connect each educational thinker with their signature work.",
+          leftHeading: "Thinkers",
+          rightHeading: "Key works",
+          lockLabel: "Switchboard lock",
+          debrief: "Connecting thinkers to their foundational texts anchors course ideas.",
+          pairs: [
+            { left: "John Dewey", right: "Democracy and Education" },
+            { left: "Maria Montessori", right: "Casa dei Bambini" },
+            { left: "Paulo Freire", right: "Pedagogy of the Oppressed" }
+          ]
+        },
+        {
+          type: "passage",
+          title: "The Scriptorium",
+          story: "Restore the missing terms in this archival manuscript.",
+          lockLabel: "Scriptorium lock",
+          wordBank: true,
+          decoys: ["Behaviorism", "Scholasticism"],
+          debrief: "Active reconstruction of key passages deepens recall.",
+          passage: "John [[Dewey]] argued that schools are miniature [[democracies|communities]].\n\nMeanwhile, [[Montessori]] designed prepared environments for young learners."
+        },
+        {
+          type: "matching",
+          title: "The Specimen Hall",
+          look: "specimens",
+          story: "Inspect each museum specimen case and match the clues in order.",
+          lockLabel: "Specimen lock",
+          codeWord: "CAT",
+          cards: [
+            { term: "Essentialism", detail: "Core knowledge", icon: "🏛️", clue: "Emphasizes a common core of essential skills." },
+            { term: "Progressivism", detail: "Learning by doing", icon: "🧭", clue: "Centers on inquiry and active experience." },
+            { term: "Perennialism", detail: "Enduring ideas", icon: "📜", clue: "Focuses on timeless Great Books." },
+            { term: "Decoy Specimen", detail: "Unrelated exhibit", icon: "🪨", clue: "", decoy: true }
+          ]
+        },
+        {
+          type: "sorting",
+          title: "Five-Drawer Archive",
+          story: "Stamp each classroom note into one of the five philosophies.",
+          lockLabel: "Archive lock",
+          categories: ["Essentialism", "Progressivism", "Perennialism", "Existentialism", "Reconstructionism"],
+          items: [
+            { text: "Master foundational reading and arithmetic.", category: 0 },
+            { text: "Run a student-led community garden project.", category: 1 },
+            { text: "Lead a Socratic seminar on Plato's Republic.", category: 2 },
+            { text: "Invite learners to choose their own artistic inquiry.", category: 3 },
+            { text: "Examine local civic policy and propose reforms.", category: 4 }
+          ]
+        }
+      ];
+      go(1);
+    });
+
+    // --- 1) Pairs room ---
+    await page.locator(".switchboard").waitFor();
+    assert.equal(await page.getAttribute("html", "data-type"), "pairs");
+    assert.equal(await page.locator(".pair-chip").count(), 3);
+    assert.equal(await page.locator(".pair-row").count(), 3);
+    // Incomplete submission blocked without counting a wrong try
+    await page.click("#try");
+    assert.match(await page.textContent("#msg"), /Match every item before trying the lock/);
+    assert.equal(await page.evaluate(() => S.wrong), 0);
+    // Pair row 0 correctly via direct .pair-opt; test Escape disarming an armed .pair-chip without opening #pause
+    await page.click(".pair-opt[data-i='0'][data-v='0']");
+    await page.click(".pair-chip[data-p='2']");
+    assert.equal(await page.getAttribute(".pair-chip[data-p='2']", "aria-pressed"), "true");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.getAttribute(".pair-chip[data-p='2']", "aria-pressed"), "false", "Escape disarms armed partner chip");
+    assert.equal(await page.isHidden("#pause"), true, "Escape while disarming does not open the notebook");
+    await page.waitForFunction(() => /Cleared selected partner\./.test(document.querySelector("#live").textContent));
+    // Re-arm partner chip and pair row 1 & 2 swapped (testing both .pair-opt AND .pair-chip + row click)
+    await page.click(".pair-chip[data-p='2']");
+    assert.equal(await page.getAttribute(".pair-chip[data-p='2']", "aria-pressed"), "true");
+    await page.locator(".pair-row[data-i='1'] .pair-left").click();
+    await page.click(".pair-opt[data-i='2'][data-v='1']");
+    // Describe this room reflects current pairings
+    await page.click("#describe");
+    const pairDesc = (await page.textContent("#examine")).replace(/\s+/g, " ");
+    assert.match(pairDesc, /John Dewey \(matched with Democracy and Education\)/);
+    assert.match(pairDesc, /Maria Montessori \(matched with Pedagogy of the Oppressed\)/);
+    await page.keyboard.press("Escape");
+    // Wrong attempt shows partial count + .chk-tag badges
+    await page.click("#try");
+    assert.equal(await page.evaluate(() => S.wrong), 1);
+    assert.match(await page.textContent("#msg"), /1 of 3 pairs right/);
+    assert.equal(await page.locator(".pair-row[data-check='ok'] .chk-tag[data-state='ok']").count(), 1);
+    assert.equal(await page.locator(".pair-row[data-check='no'] .chk-tag[data-state='no']").count(), 2);
+    // Clear removes match and clears stale .chk-tag
+    await page.click(".pair-clear[data-i='1']");
+    assert.equal(await page.locator(".pair-row[data-i='1'] .chk-tag").count(), 0);
+    assert.match(await page.textContent(".pair-row[data-i='1'] .pair-picked"), /Not matched yet/);
+    // Fix pairs and unlock
+    await page.click(".pair-opt[data-i='1'][data-v='1']");
+    await page.click(".pair-opt[data-i='2'][data-v='2']");
+    await page.click("#try");
+    await page.locator("#onward").waitFor();
+    assert.equal(await page.locator(".lock.unlocked").count(), 1);
+    assert.equal(await page.textContent("#counter span"), "3");
+    assert.match(await page.textContent("#debrief"), /Democracy and Education/);
+    assert.match(await page.textContent("#debrief"), /Why it matters\./);
+
+    // --- 2) Passage room with word bank + decoys ---
+    await door(page, "Room 2");
+    await page.locator(".manuscript").waitFor();
+    assert.equal(await page.getAttribute("html", "data-type"), "passage");
+    assert.equal(await page.locator(".word-bank .wb-chip").count(), 5, "3 answers + 2 decoys in word bank");
+    assert.equal(await page.locator(".manuscript .cloze-in").count(), 3);
+    // Incomplete submission blocked without counting wrong try
+    const wrongBeforePassage = await page.evaluate(() => S.wrong);
+    await page.click("#try");
+    assert.match(await page.textContent("#msg"), /Fill every blank before trying the lock/);
+    assert.equal(await page.evaluate(() => S.wrong), wrongBeforePassage);
+    // Click word-bank chips to fill blanks (1 right, 2 wrong/decoy)
+    await page.click('.wb-chip[data-word="Dewey"]');
+    assert.equal(await page.inputValue("#p0"), "Dewey");
+    assert.equal(await page.getAttribute('.wb-chip[data-word="Dewey"]', "data-used"), "true");
+    await page.click('.wb-chip[data-word="Behaviorism"]');
+    await page.click('.wb-chip[data-word="Scholasticism"]');
+    await page.click("#try");
+    assert.equal(await page.evaluate(() => S.wrong), wrongBeforePassage + 1);
+    assert.match(await page.textContent("#msg"), /1 of 3 blanks right/);
+    assert.equal(await page.locator(".cloze-in[data-check='ok']").count(), 1);
+    assert.equal(await page.locator(".cloze-in[data-check='no']").count(), 2);
+    assert.equal(await page.locator(".pb-tag[data-state='ok']").count(), 1);
+    assert.equal(await page.locator(".pb-tag[data-state='no']").count(), 2);
+    // Editing blank 2 clears its stale check state; focusing blank 3 and clicking chip fills blank 3; Enter submits cleanly
+    await page.fill("#p1", "communities");
+    assert.equal(await page.getAttribute("#p1", "data-check"), null);
+    await page.focus("#p2");
+    await page.click('.wb-chip[data-word="Montessori"]');
+    assert.equal(await page.inputValue("#p2"), "Montessori");
+    await page.focus("#p2");
+    await page.keyboard.press("Enter");
+    await page.locator("#onward").waitFor();
+    assert.equal(await page.locator(".lock.unlocked").count(), 1);
+    assert.equal(await page.textContent("#counter span"), "3");
+    assert.match(await page.textContent("#debrief"), /What you just unlocked/);
+    assert.match(await page.textContent("#debrief"), /Why it matters\./);
+
+    // --- 3) Matching room with specimens look ---
+    await door(page, "Room 3");
+    await page.locator(".specimens").waitFor();
+    assert.equal(await page.getAttribute("html", "data-look"), "specimens");
+    assert.equal(await page.locator(".specimens .specimen > button").count(), 4);
+    const specText = (await page.locator(".specimens .specimen > button").allTextContents()).join(" ");
+    assert.match(specText, /Essentialism/);
+    assert.match(specText, /Code\s+C/);
+    // Examine specimen & mark decoy, plus right-click decoy toggle on another specimen
+    await page.locator(".specimens .specimen > button").first().click();
+    await page.locator("#examine .sheet").waitFor();
+    await page.click("#ex-decoy");
+    assert.equal(await page.getAttribute("#ex-decoy", "aria-pressed"), "true");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".specimen > button.decoy").count(), 1);
+    await page.locator(".specimens .specimen > button").nth(3).click({ button: "right" });
+    assert.equal(await page.locator(".specimen > button.decoy").count(), 2, "right-click toggles decoy on specimen");
+    await page.fill("#answer", "CAT");
+    await page.click("#try");
+    await page.locator("#onward").waitFor();
+    assert.equal(await page.locator(".lock.unlocked").count(), 1);
+
+    // --- 4) 5-category sorting room ---
+    await door(page, "Room 4");
+    await page.locator(".stamps").waitFor();
+    assert.equal(await page.locator(".stamp").count(), 5, "all 5 category rubber stamps render");
+    assert.equal(await page.locator(".ev").first().locator(".seg button").count(), 5, "each slip has 5 category boxes");
+    const stampInks = await page.$$eval(".stamp", els => els.map(e => e.style.getPropertyValue("--sc")));
+    assert.equal(new Set(stampInks).size, 5, "all 5 stamps get distinct archival inks");
+    for (let i = 0; i < 5; i++) await page.click(`.seg button[data-i="${i}"][data-v="${i}"]`);
+    await page.click("#try");
+    await page.locator("#onward").waitFor();
+    assert.equal(await page.locator(".lock.unlocked").count(), 1);
+    assert.equal(await page.textContent("#counter span"), "5");
+
+    // --- 5) Victory certificate study sheet renders pairs & passage recaps cleanly ---
+    await door(page, "You Escaped");
+    await page.click("#study-review summary");
+    const studySheet = await page.textContent("#study-review");
+    for (const kw of ["Room 1: The Switchboard", "John Dewey — Democracy and Education", "Room 2: The Scriptorium", "miniature democracies", "Room 3: The Specimen Hall", "Room 4: Five-Drawer Archive"]) {
+      assert.ok(studySheet.includes(kw), `study sheet should include "${kw}"`);
+    }
+
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   console.log(`\n${passed} passed, ${failed} failed. Screenshots: tests/screenshots/`);

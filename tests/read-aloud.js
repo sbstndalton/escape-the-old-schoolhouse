@@ -101,11 +101,22 @@ const visibleListens = page => page.locator(".listen:visible").count();
     await page.locator("#stage h2:has-text('Room 1')").waitFor();
     await page.fill("#answer", "xx"); await page.click("#try"); await page.click("#hint-btn");
     await say(".hint .listen", /^Hint 1 \| Start with the clue you are surest about\.$/, "Listen to Hint 1");
-    // a quiz question with its choices
-    await page.evaluate(() => { ROOMS[2] = { type: "quiz", title: "Q", questions: [{ kind: "short", prompt: "Who wrote *Emile*?", answers: "Rousseau" }, { kind: "choice", prompt: "Which one?", choices: ["Essentialism", "Progressivism"], correct: 0 }] }; go(3); });
+    // a quiz room with all 6 question kinds (short, choice, truefalse, multi, number, blank)
+    await page.evaluate(() => { ROOMS[2] = { type: "quiz", title: "Q", questions: [
+      { kind: "short", prompt: "Who wrote *Emile*?", answers: "Rousseau" },
+      { kind: "choice", prompt: "Which one?", choices: ["Essentialism", "Progressivism"], correct: 0 },
+      { kind: "truefalse", prompt: "Dewey championed learning by doing.", tfCorrect: true },
+      { kind: "multi", prompt: "Pick two practices.", choices: ["Projects", "Rote drills", "Inquiry"], correctSet: [0, 2] },
+      { kind: "number", prompt: "How many rooms?", numAnswer: 5, tolerance: 0, unit: "rooms" },
+      { kind: "blank", prompt: "John Dewey published [[Democracy and Education]] in [[1916]]." }
+    ] }; go(3); });
     await page.locator(".slip .listen").first().waitFor();
     await say(".slip >> nth=0 >> .listen", /^Question 1\. \| Who wrote Emile\? \| Type your answer\.$/, "Listen to question 1");
     await say(".slip >> nth=1 >> .listen", /^Question 2\. \| Which one\? \| Choices: \| Essentialism \| Progressivism$/);
+    await say(".slip >> nth=2 >> .listen", /^Question 3\. \| Dewey championed learning by doing\. \| Choices: \| True \| False$/);
+    await say(".slip >> nth=3 >> .listen", /^Question 4\. \| Pick two practices\. \| Select all that apply\. \| Choices: \| Projects \| Rote drills \| Inquiry$/);
+    await say(".slip >> nth=4 >> .listen", /^Question 5\. \| How many rooms\? \| Type a number in rooms\.$/);
+    await say(".slip >> nth=5 >> .listen", /^Question 6\. \| John Dewey published blank 1 in blank 2\.$/);
     // a cipher room's message reads what it says at the wheel's setting, not the code
     await page.evaluate(() => { ROOMS[2] = { type: "cipher", title: "C", shift: 2, messages: [{ text: "Children learn by doing.", answers: "Dewey" }] }; go(3); });
     await page.locator(".cmsg .listen").waitFor();
@@ -217,6 +228,43 @@ const visibleListens = page => page.locator(".listen:visible").count();
     assert.match(await page.textContent("#examine .listen"), /^Listen to Plato<img src=x/, "the name is text");
     const bad = await page.evaluate(() => [window.__pwned, document.querySelectorAll("#stage img, #examine img, #stage script, #examine script").length]);
     assert.deepEqual(bad, [undefined, 0]);
+    await close(page);
+  });
+
+  await test("read aloud works on blank quiz questions, pairs rows, and passage manuscripts", async () => {
+    const page = await open();
+    await page.evaluate(() => {
+      S.player = "Listener";
+      ROOMS[0] = {
+        type: "quiz", title: "Cloze Quiz", story: "Read the blanks.",
+        questions: [{ kind: "blank", prompt: "John [[Dewey]] wrote his book in [[1916]]." }]
+      };
+      ROOMS[1] = {
+        type: "pairs", title: "Switchboard", story: "Match thinkers.",
+        pairs: [{ left: "John Dewey", right: "Democracy and Education" }, { left: "Maria Montessori", right: "Casa dei Bambini" }]
+      };
+      ROOMS[2] = {
+        type: "passage", title: "Scriptorium", story: "Restore the text.", wordBank: true,
+        passage: "John [[Dewey]] championed [[experiential]] learning."
+      };
+      go(1);
+    });
+    await page.locator(".slip .listen").first().waitFor();
+    await page.click(".slip .listen"); await waitQuiet(page);
+    assert.match(await spoken(page), /Question 1\..*John blank 1 wrote his book in blank 2\./);
+
+    await page.evaluate(() => go(2));
+    await page.locator(".pair-row .listen").first().waitFor();
+    await page.click(".pair-row .listen >> nth=0"); await waitQuiet(page);
+    assert.match(await spoken(page), /Item 1\..*John Dewey.*Not matched yet/);
+    await page.click(".pair-opt[data-i='0'][data-v='0']");
+    await page.click(".pair-row .listen >> nth=0"); await waitQuiet(page);
+    assert.match(await spoken(page), /John Dewey.*Democracy and Education/);
+
+    await page.evaluate(() => go(3));
+    await page.locator(".manuscript .listen").waitFor();
+    await page.click(".manuscript .listen"); await waitQuiet(page);
+    assert.match(await spoken(page), /John blank 1 championed blank 2 learning\./);
     await close(page);
   });
 

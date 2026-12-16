@@ -9,7 +9,7 @@ export const stripBom = s => String(s ?? "").replace(/^\uFEFF/, "").replace(/\r\
 const isVerifiedCell = l => /^\s*verified\s*:/i.test(String(l || "").trim());
 const isExtraMark = s => /^[\[(]?\s*(extra|decoy)\s*[\])]?$/i.test(String(s || "").trim());
 
-const HEADER_CELL_RE = /^(?:terms?|names?|cards?|words?|concepts?|persons?|thinkers?|details?|dates?|subtitles?|clues?|definitions?|descriptions?|questions?|prompts?|answers?|correct|explain|explanations?|feedback|messages?|secret message|items?|events?|steps?|statements?|slips?|labels?|years?|eras?|categor(?:y|ies)|groups?|stamps?|sources?|notes?)$/i;
+const HEADER_CELL_RE = /^(?:terms?|names?|cards?|words?|concepts?|persons?|thinkers?|details?|dates?|subtitles?|clues?|definitions?|descriptions?|questions?|prompts?|answers?|correct|explain|explanations?|feedback|messages?|secret message|items?|events?|steps?|statements?|slips?|labels?|years?|eras?|categor(?:y|ies)|groups?|stamps?|sources?|notes?|left|right|partners?|match(?:es)?|pairs?)$/i;
 function isHeaderRow(cols){
   const filled = (cols || []).map(c => String(c || "").trim()).filter(Boolean);
   return filled.length >= 2 && filled.every(c => HEADER_CELL_RE.test(c));
@@ -59,7 +59,7 @@ export function parseCsv(raw){
 }
 
 /* ---------- Format detectors ---------- */
-const CHOICE_RE = /^(\*?)\s*(?:([*-])\s+|([A-Ha-h])[.)]\s+)(.*)$/;
+const CHOICE_RE = /^(\*?)\s*(?:([*-])\s+(?:[A-Ha-h][.)]\s+)?|([A-Ha-h])[.)]\s+)(.*)$/;
 
 function hasQuizBlocks(text){
   if (!text || text.includes("\t")) return false;
@@ -74,16 +74,46 @@ export function isGift(raw){
   const text = stripBom(raw).trim();
   if (!text || text.includes("\t")) return false;
   const body = text.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
-  // Match an unescaped { ... } answer block containing = / ~ or True/False marker.
-  const re = /(?:^|[^\\])\{([\s\S]*?)(?:^|[^\\])\}/g;
+  // Match an unescaped { ... } answer block containing = / ~, True/False, or numeric # answer.
+  const re = /(?<!\\)\{([\s\S]*?)(?<!\\)\}/g;
   let m;
   while ((m = re.exec(body))) {
     const inner = m[1].trim();
     if (!inner) continue;
     if (/^(?:T|TRUE|F|FALSE)(?:\s*#[\s\S]*)?$/i.test(inner)) return true;
-    if (/(?:^|[^\\])[=~]/.test(inner)) return true;
+    if (/^#\s*(?:=\s*)?(?:%[^%]+%\s*)?[+-]?(?:\d+\.?\d*|\.\d+)(?:\s*(?::\s*\d*\.?\d+|\.\.\s*[+-]?(?:\d+\.?\d*|\.\d+)))?(?:\s*#[\s\S]*)?$/.test(inner)) return true;
+    if (/(?<!\\)[=~]/.test(inner)) return true;
   }
   return false;
+}
+
+function hasClozeBlank(s){
+  const str = String(s || "");
+  const re = /\[\[([^\[\]]+)\]\]/g;
+  let m;
+  while ((m = re.exec(str))) {
+    if (m[1].split("|").some(x => x.trim())) return true;
+  }
+  return false;
+}
+
+function findPipeOutsideCloze(line){
+  let inCloze = false;
+  for (let i = 0; i < line.length; i++) {
+    if (!inCloze && line[i] === "[" && line[i + 1] === "[") { inCloze = true; i++; continue; }
+    if (inCloze && line[i] === "]" && line[i + 1] === "]") { inCloze = false; i++; continue; }
+    if (!inCloze && line[i] === "|") return i;
+  }
+  return -1;
+}
+
+const NUM_TOL_RE = /^\s*([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|[+-]?\.\d+)\s*(?:±|\+\/-|\+-)\s*(\d*\.?\d+)(?:\s+(.+?))?\s*$/;
+function parseNumericAnswerLine(rawAns){
+  const m = String(rawAns || "").match(NUM_TOL_RE);
+  if (!m) return null;
+  const tol = Number(m[2]);
+  if (!Number.isFinite(tol) || tol < 0) return null;
+  return { numAnswer: m[1].trim(), tolerance: tol, unit: (m[3] || "").trim() };
 }
 
 /* Detect RFC-4180 CSV without mangling prose sentences that happen to contain commas. */
@@ -153,6 +183,7 @@ export function detectPasteFormat(raw){
   if (looksLikeCsv(text)) return { id: "csv", label: "Detected: CSV file" };
   if (hasQuizBlocks(text)) return { id: "qa", label: "Detected: Word / Q&A list" };
   const lines = text.split("\n").map(l => l.trim()).filter(l => l && !isVerifiedCell(l));
+  if (lines.some(hasClozeBlank)) return { id: "cloze", label: "Detected: Fill-in-the-blank list" };
   if (lines.some(l => l.includes("|"))) return { id: "pipe", label: "Detected: Pipe-separated list" };
   if (lines.some(l => /^[^:]{1,90}:\s+/.test(l))) return { id: "colon", label: "Detected: Colon-separated list" };
   return { id: "lines", label: "Detected: Plain line list" };
@@ -334,7 +365,7 @@ function parseGift(text){
       body = body.slice(0, genMatch.index + (genMatch[0].startsWith("#") ? 0 : 1)).trim();
     }
 
-    // True / False: {T}, {TRUE}, {F}, {FALSE} with optional #feedback
+    // True / False: {T}, {TRUE}, {F}, {FALSE} with optional #feedback -> native truefalse
     const tfMatch = body.match(/^(T|TRUE|F|FALSE)(?:\s*#([\s\S]*))?$/i);
     if (tfMatch) {
       const isTrue = /^t/i.test(tfMatch[1]);
@@ -342,14 +373,53 @@ function parseGift(text){
       const explain = generalExplain || fbParts[fbParts.length - 1] || "";
       items.push({
         prompt,
-        kind: "choice",
+        kind: "truefalse",
+        tfCorrect: isTrue,
         answers: "",
-        choices: ["True", "False"],
-        correct: isTrue ? 0 : 1,
+        choices: ["", "", "", ""],
+        correct: 0,
         explain,
         source: "",
         verified: false
       });
+      return;
+    }
+
+    // Numeric: {#42:2}, {#3.14:0.05}, {#42}, {#10..20} -> native number
+    if (body.startsWith("#")) {
+      const fbParts = splitUnescaped(body.slice(1).trim(), "#");
+      let expr = (fbParts[0] || "").trim();
+      const numFb = fbParts.length > 1 ? unescapeGift(fbParts.slice(1).join("#")) : "";
+      expr = expr.replace(/^=\s*/, "").replace(/^%(-?\d+(?:\.\d+)?)%\s*/, "").trim();
+      let numAnswer = "", tolerance = 0;
+      const rangeM = expr.match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*\.\.\s*([+-]?(?:\d+\.?\d*|\.\d+))$/);
+      const tolM = expr.match(/^([+-]?(?:\d+\.?\d*|\.\d+))(?:\s*:\s*(\d*\.?\d+))?$/);
+      if (rangeM) {
+        const lo = Number(rangeM[1]), hi = Number(rangeM[2]);
+        if (Number.isFinite(lo) && Number.isFinite(hi)) {
+          numAnswer = String(Number(((lo + hi) / 2).toFixed(10)));
+          tolerance = Number((Math.abs(hi - lo) / 2).toFixed(10));
+        }
+      } else if (tolM) {
+        numAnswer = tolM[1];
+        tolerance = tolM[2] !== undefined ? Number(tolM[2]) : 0;
+      }
+      if (numAnswer !== "") {
+        const explain = generalExplain || numFb || "";
+        items.push({
+          prompt,
+          kind: "number",
+          numAnswer,
+          tolerance: Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 0,
+          unit: "",
+          answers: "",
+          choices: ["", "", "", ""],
+          correct: 0,
+          explain,
+          source: "",
+          verified: false
+        });
+      }
       return;
     }
 
@@ -378,7 +448,7 @@ function parseGift(text){
       let isCorrect = tok.marker === "=";
       const pct = val.match(/^\s*%(-?\d+(?:\.\d+)?)%\s*/);
       if (pct) {
-        if (Number(pct[1]) >= 100) isCorrect = true;
+        if (Number(pct[1]) > 0) isCorrect = true;
         val = val.slice(pct[0].length);
       }
       return { marker: tok.marker, isCorrect, text: unescapeGift(val), feedback };
@@ -390,11 +460,15 @@ function parseGift(text){
     if (hasDistractor) {
       const choices = parsedOpts.map(o => o.text);
       const correctIdxs = parsedOpts.map((o, i) => o.isCorrect ? i : -1).filter(i => i >= 0);
-      let correct = correctIdxs.length ? correctIdxs[0] : 0;
-      if (correctIdxs.length > 1) warnings.push(`GIFT item ${idx + 1} marked ${correctIdxs.length} correct choices — kept the first one; please check.`);
-      if (!correctIdxs.length) warnings.push(`GIFT item ${idx + 1} had no = correct choice marked (defaulted to choice 1 — please check).`);
-      const explain = generalExplain || parsedOpts[correct]?.feedback || parsedOpts.find(o => o.feedback)?.feedback || "";
-      items.push({ prompt, kind: "choice", answers: "", choices, correct, explain, source: "", verified: false });
+      if (correctIdxs.length >= 2) {
+        const explain = generalExplain || parsedOpts[correctIdxs[0]]?.feedback || parsedOpts.find(o => o.feedback)?.feedback || "";
+        items.push({ prompt, kind: "multi", answers: "", choices, correct: correctIdxs[0], correctSet: correctIdxs, explain, source: "", verified: false });
+      } else {
+        const correct = correctIdxs.length ? correctIdxs[0] : 0;
+        if (!correctIdxs.length) warnings.push(`GIFT item ${idx + 1} had no = correct choice marked (defaulted to choice 1 — please check).`);
+        const explain = generalExplain || parsedOpts[correct]?.feedback || parsedOpts.find(o => o.feedback)?.feedback || "";
+        items.push({ prompt, kind: "choice", answers: "", choices, correct, explain, source: "", verified: false });
+      }
     } else {
       const answers = parsedOpts.map(o => o.text).join(" | ");
       const explain = generalExplain || parsedOpts.find(o => o.feedback)?.feedback || "";
@@ -438,7 +512,8 @@ export function parseQuiz(raw){
     if (cur.length) blocks.push(cur.join("\n"));
     blocks.forEach((block, idx) => {
       const q = { prompt: "", kind: "short", answers: "", choices: [], correct: -1, explain: "", source: "", verified: false };
-      let hasA = false, starCount = 0;
+      let hasA = false, unitLine = "", tolLine = "";
+      const starIdxs = [];
       block.split("\n").forEach(line => {
         const l = line.trim();
         if (!l) return;
@@ -449,11 +524,13 @@ export function parseQuiz(raw){
         else if ((m = l.match(CHOICE_RE))) {
           const isStar = m[1] === "*" || m[2] === "*";
           if (isStar) {
-            starCount++;
+            starIdxs.push(q.choices.length);
             if (q.correct < 0) q.correct = q.choices.length;
           }
           q.choices.push(m[4].trim());
         }
+        else if ((m = l.match(/^unit\s*:\s*(.*)$/i))) unitLine = m[1].trim();
+        else if ((m = l.match(/^tolerance\s*:\s*(.*)$/i))) tolLine = m[1].trim();
         else if ((m = l.match(/^explain\s*:\s*(.*)$/i))) q.explain = m[1].trim();
         else if ((m = l.match(/^source\s*:\s*(.*)$/i))) q.source = m[1].trim();
         else {
@@ -462,12 +539,60 @@ export function parseQuiz(raw){
         }
       });
       if (!q.prompt && !q.choices.length && !hasA) return;
-      q.kind = q.choices.length ? "choice" : "short";
-      if (q.kind === "short") { q.choices = ["", "", "", ""]; q.correct = 0; }
+      const explicitMulti = /\[multi\]|\(select all(?:\s+that\s+apply)?\)/i.test(q.prompt);
+      if (/\[multi\]/i.test(q.prompt)) q.prompt = q.prompt.replace(/\s*\[multi\]\s*/gi, " ").trim();
+
+      if (q.choices.length) {
+        if (starIdxs.length >= 2 || (explicitMulti && starIdxs.length >= 1)) {
+          q.kind = "multi";
+          q.correctSet = [...starIdxs];
+          q.correct = starIdxs[0];
+        } else {
+          q.kind = "choice";
+          if (q.correct < 0) { q.correct = 0; warnings.push(`Item ${idx + 1} had no * correct choice marked (defaulted to choice 1 — please check).`); }
+        }
+      } else if (hasClozeBlank(q.prompt)) {
+        q.kind = "blank";
+        q.choices = ["", "", "", ""];
+        q.correct = 0;
+        q.answers = "";
+      } else if (hasA) {
+        const numTol = parseNumericAnswerLine(q.answers);
+        if (numTol) {
+          q.kind = "number";
+          q.numAnswer = numTol.numAnswer;
+          q.tolerance = tolLine && Number.isFinite(Number(tolLine)) && Number(tolLine) >= 0 ? Number(tolLine) : numTol.tolerance;
+          q.unit = unitLine || numTol.unit;
+          q.answers = "";
+          q.choices = ["", "", "", ""];
+          q.correct = 0;
+        } else if ((unitLine || tolLine) && /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$|^[+-]?\.\d+$/.test(q.answers.trim())) {
+          q.kind = "number";
+          q.numAnswer = q.answers.trim();
+          q.tolerance = tolLine && Number.isFinite(Number(tolLine)) && Number(tolLine) >= 0 ? Number(tolLine) : 0;
+          q.unit = unitLine;
+          q.answers = "";
+          q.choices = ["", "", "", ""];
+          q.correct = 0;
+        } else if (/^(?:true|false)$/i.test(q.answers.trim())) {
+          q.kind = "truefalse";
+          q.tfCorrect = /^true$/i.test(q.answers.trim());
+          q.answers = "";
+          q.choices = ["", "", "", ""];
+          q.correct = 0;
+        } else {
+          q.kind = "short";
+          q.choices = ["", "", "", ""];
+          q.correct = 0;
+        }
+      } else {
+        q.kind = "short";
+        q.choices = ["", "", "", ""];
+        q.correct = 0;
+      }
+
       if (!q.prompt) warnings.push(`Item ${idx + 1} is missing a question line.`);
       if (q.kind === "short" && !q.answers) warnings.push(`Item ${idx + 1} has no answer yet — you can fill it in after adding.`);
-      if (q.kind === "choice" && starCount > 1) warnings.push(`Item ${idx + 1} marked ${starCount} choices with * — kept the first one; please check.`);
-      if (q.kind === "choice" && q.correct < 0) { q.correct = 0; warnings.push(`Item ${idx + 1} had no * correct choice marked (defaulted to choice 1 — please check).`); }
       items.push(q);
     });
     return { items, warnings };
@@ -487,6 +612,10 @@ export function parseQuiz(raw){
     format = "csv";
   } else {
     rows = text.split("\n").map(l => l.trim()).filter(l => l && !isVerifiedCell(l)).map(l => {
+      if (hasClozeBlank(l)) {
+        const outPipe = findPipeOutsideCloze(l);
+        return outPipe >= 0 ? [l.slice(0, outPipe).trim(), "", l.slice(outPipe + 1).trim()] : [l];
+      }
       if (l.includes("|")) {
         const i = l.indexOf("|");
         return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
@@ -501,6 +630,19 @@ export function parseQuiz(raw){
     const cols = stripVerifiedCols(rawCols, warnings, idx + 1);
     const prompt = (cols[0] || "").replace(/^\d+[.)]\s+/, "").trim(), answers = cols[1] || "", explain = cols[2] || "";
     if (!prompt) return;
+    if (hasClozeBlank(prompt)) {
+      items.push({ prompt, kind: "blank", answers: "", choices: ["", "", "", ""], correct: 0, explain: explain || "", source: "", verified: false });
+      return;
+    }
+    const numTol = parseNumericAnswerLine(answers);
+    if (numTol) {
+      items.push({ prompt, kind: "number", numAnswer: numTol.numAnswer, tolerance: numTol.tolerance, unit: numTol.unit, answers: "", choices: ["", "", "", ""], correct: 0, explain, source: "", verified: false });
+      return;
+    }
+    if (/^(?:true|false)$/i.test(answers.trim())) {
+      items.push({ prompt, kind: "truefalse", tfCorrect: /^true$/i.test(answers.trim()), answers: "", choices: ["", "", "", ""], correct: 0, explain, source: "", verified: false });
+      return;
+    }
     if (!answers) warnings.push(`Question ${idx + 1} has no answer yet — you can add one after pasting.`);
     items.push({ prompt, kind: "short", answers, choices: ["", "", "", ""], correct: 0, explain, source: "", verified: false });
   });
@@ -594,12 +736,77 @@ export function parseSorting(raw, categories = []){
   return { items, warnings };
 }
 
+/* ---------- 5b. Match-the-pairs items ---------- */
+function splitPairLine(line){
+  const l = line.trim();
+  if (!l || isVerifiedCell(l)) return null;
+  if (l.includes("|")) return l.split("|").map(x => x.trim());
+  const arrow = l.match(/^(.+?)\s*(?:->|=>|→)\s*(.+)$/);
+  if (arrow) return [arrow[1].trim(), arrow[2].trim()];
+  const colon = l.match(/^([^:]{1,90}):\s+(.*)$/);
+  if (colon) return [colon[1].trim(), colon[2].trim()];
+  return [l];
+}
+
+export function parsePairs(raw, opts = {}){
+  const text = stripBom(raw).trim();
+  if (!text) return { items: [], warnings: [] };
+  const warnings = [];
+  let rows, format = "lines";
+  if (text.includes("\t")) {
+    const t = parseTsv(text);
+    if (t.unclosedQuote) warnings.push("Found an unclosed quote mark — treated quotes literally.");
+    rows = t.rows;
+    format = "tsv";
+  } else if (looksLikeCsv(text)) {
+    const c = parseCsv(text);
+    if (c.unclosedQuote) warnings.push("Found an unclosed quote mark — treated quotes literally.");
+    rows = c.rows;
+    format = "csv";
+  } else {
+    rows = text.split("\n").map(splitPairLine).filter(Boolean);
+  }
+  rows = dropSpreadsheetHeader(rows, format);
+  const seen = new Set((opts.existingLefts || []).map(x => String(x || "").trim().toLowerCase()).filter(Boolean));
+  const items = [];
+  rows.forEach((rawCols, idx) => {
+    const cols = stripVerifiedCols(rawCols, warnings, idx + 1);
+    if (!cols.length) return;
+    if (cols.length > 2 && cols.slice(2).some(Boolean)) {
+      warnings.push(`Line ${idx + 1}: had ${cols.length} columns — used the first 2 (Left, Right).`);
+    }
+    const left = (cols[0] || "").replace(/^\d+[.)]\s+/, "").trim();
+    const right = (cols[1] || "").trim();
+    if (!left) return;
+    const norm = left.toLowerCase();
+    if (seen.has(norm)) warnings.push(`Duplicate left item “${left}” — review or merge after adding.`);
+    seen.add(norm);
+    if (!right) warnings.push(`Pair ${idx + 1} (“${left}”) is missing a right partner — you can fill it in after adding.`);
+    items.push({ left, right, source: "", verified: false });
+  });
+  return { items, warnings };
+}
+
 /* ---------- 6. Starter blank room blueprints (structure only, zero fabricated facts) ---------- */
 const blankCardSlot = (decoy = false) => ({ term: "", detail: "", icon: "", clue: "", code: "", decoy, source: "", verified: false });
-const blankQuestionSlot = (kind = "short") => ({ prompt: "", kind, answers: "", choices: ["", "", "", ""], correct: 0, explain: "", source: "", verified: false });
+const blankQuestionSlot = (kind = "short") => ({
+  prompt: "",
+  kind,
+  answers: "",
+  choices: ["", "", "", ""],
+  correct: 0,
+  ...(kind === "truefalse" ? { tfCorrect: true } : {}),
+  ...(kind === "multi" ? { correctSet: [] } : {}),
+  ...(kind === "number" ? { numAnswer: "", tolerance: 0, unit: "" } : {}),
+  explain: "",
+  source: "",
+  verified: false
+});
 const blankOrderSlot = () => ({ text: "", label: "", source: "", verified: false });
 const blankSortSlot = (category = 0) => ({ text: "", category, source: "", verified: false });
 const blankCipherSlot = () => ({ text: "", answers: "", source: "", verified: false });
+const blankPairSlot = () => ({ left: "", right: "", source: "", verified: false });
+const blankPassageStarter = () => ({ passage: "", wordBank: true, decoys: ["", ""], source: "", verified: false });
 
 export const SHAPES = {
   matching: {
@@ -628,6 +835,11 @@ export const SHAPES = {
           blankQuestionSlot("short"), blankQuestionSlot("short"), blankQuestionSlot("short"),
           blankQuestionSlot("choice"), blankQuestionSlot("choice")
         ]
+      },
+      {
+        id: "mixed-6",
+        label: "Mixed question strongbox (6 kinds)",
+        build: () => ["short", "choice", "truefalse", "multi", "number", "blank"].map(k => blankQuestionSlot(k))
       }
     ]
   },
@@ -657,6 +869,22 @@ export const SHAPES = {
     label: "3-clue cipher dispatch (blank slots)",
     build: () => [0, 1, 2].map(() => blankCipherSlot()),
     more: []
+  },
+  pairs: {
+    label: "5-pair match set (blank slots)",
+    build: () => [0, 1, 2, 3, 4].map(() => blankPairSlot()),
+    more: [
+      {
+        id: "pairs-8",
+        label: "8-pair match set (blank slots)",
+        build: () => Array.from({ length: 8 }, () => blankPairSlot())
+      }
+    ]
+  },
+  passage: {
+    label: "Blank manuscript with word bank",
+    build: () => blankPassageStarter(),
+    more: []
   }
 };
 
@@ -680,12 +908,19 @@ export function suggestFriendlyPassword(avoid = []){
 export function draftRoomStory(room){
   const t = room?.type || "quiz";
   if (t === "matching") {
-    const noun = room.look === "books" ? "books on the shelf" : room.look === "portraits" ? "framed portraits on the wall" : "cards in the drawer";
+    const noun = room.look === "books" ? "books on the shelf"
+      : room.look === "portraits" ? "framed portraits on the wall"
+      : room.look === "specimens" ? "specimens in the display case"
+      : "cards in the drawer";
     return `Review the ${noun}, then match each clue to the right one. Enter the matched codes in clue order on the padlock to move on.`;
   }
   if (t === "quiz") return "Answer every question in the strongbox to unlock the next door. You can check your answers as many times as you need.";
   if (t === "cipher") return "The messages on the desk are in code. Turn the cipher wheel until they read clearly, then enter the answer each message points to.";
   if (t === "ordering") return "Arrange the cards along the timeline in the right order, starting with the earliest at the top, then check the lock.";
   if (t === "sorting") return "Read each observation slip and stamp it with the category it belongs to. Once every slip is sorted, check the lock.";
+  if (t === "pairs") return "Match each item on the left to its partner on the right, then check the lock to move on.";
+  if (t === "passage") return room.wordBank
+    ? "Read the manuscript carefully and fill in each blank using the word bank, then check the lock."
+    : "Read the manuscript carefully and fill in every blank, then check the lock.";
   return "Read each prompt and choose the response that fits your own perspective best. There are no wrong answers in this room.";
 }

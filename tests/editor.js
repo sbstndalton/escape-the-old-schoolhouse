@@ -568,7 +568,7 @@ async function makeQuizRoom(page) {
     assert.match(await page.textContent("#answer-key .keycard"), /Lock combination: 9154/);
     await page.screenshot({ path: path.join(SHOTS, "editor-answer-key.png") });
     await page.click("#add-room");
-    assert.equal(await page.locator("#add-menu button[data-type]").count(), 6);
+    assert.equal(await page.locator("#add-menu button[data-type]").count(), 8);
     await page.click("#add-menu button[data-type=ordering]");
     assert.equal(await page.locator("#nav .item:has-text('6.')").count(), 1);
     assert.match(await page.textContent("main h2"), /New timeline room/);
@@ -1086,6 +1086,352 @@ async function makeQuizRoom(page) {
     assert.ok(await page.locator(".find-results button").count() >= 1);
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".overlay").count(), 0);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  await test("authoring all 6 quiz question kinds (truefalse, multi, number, blank) + ordering axis labels: answer key, answer sheet, student-safe paper packet, and playable export", async () => {
+    const page = await openEditor(browser, base);
+    await page.click("#btn-new"); await page.click("#new-blank");
+    await page.fill("text=Escape room title >> xpath=.. >> input", "Dynamic Quiz Test");
+    await page.click("#nav .item:has-text('Finish & grading')");
+    await page.fill("text=Exit password >> xpath=.. >> input", "DYNAMIC6");
+    await page.click("#nav .item:has-text('1.')");
+
+    // Shuffle choices toggle
+    assert.equal(await page.isChecked("#quiz-shuffle-choices"), false);
+    await page.click("label.switch:has(#quiz-shuffle-choices)");
+    assert.equal(await page.evaluate(() => cfg.rooms[0].shuffleChoices), true);
+
+    // Q1: Short answer
+    const q1 = page.locator("#panel .entry").nth(0);
+    await q1.locator("[data-key=prompt] textarea").fill("Who wrote Emile?");
+    await q1.locator("[data-key=answers] input").fill("Rousseau");
+
+    // Q2: Multiple choice
+    await page.click("[data-add=question]");
+    const q2 = page.locator("#panel .entry").nth(1);
+    await q2.locator("[data-key=kind] label", { hasText: "Multiple choice" }).click();
+    await q2.locator("[data-key=prompt] textarea").fill("Great Books philosophy?");
+    await q2.locator(".choice input[type=text]").nth(0).fill("Essentialism");
+    await q2.locator(".choice input[type=text]").nth(1).fill("Perennialism");
+    await q2.locator(".choice").nth(1).locator("label.ring").click();
+
+    // Q3: True / False
+    await page.click("[data-add=question]");
+    const q3 = page.locator("#panel .entry").nth(2);
+    await q3.locator("[data-key=kind] label", { hasText: "True / False" }).click();
+    await q3.locator("[data-key=prompt] textarea").fill("John Dewey championed learning by doing.");
+    await q3.locator("[data-key=tfCorrect] label", { hasText: "False" }).click();
+    assert.equal(await page.evaluate(() => cfg.rooms[0].questions[2].tfCorrect), false);
+    await q3.locator("[data-key=tfCorrect] label", { hasText: "True" }).click();
+    assert.equal(await page.evaluate(() => cfg.rooms[0].questions[2].tfCorrect), true);
+
+    // Q4: Select all (multi)
+    await page.click("[data-add=question]");
+    const q4 = page.locator("#panel .entry").nth(3);
+    await q4.locator("[data-key=kind] label", { hasText: "Select all" }).click();
+    await q4.locator("[data-key=prompt] textarea").fill("Which thinkers favored child-centered learning?");
+    await q4.locator(".choice input[type=text]").nth(0).fill("Dewey");
+    await q4.locator(".choice input[type=text]").nth(1).fill("Montessori");
+    await q4.locator(".choice input[type=text]").nth(2).fill("Strict Drill");
+    await q4.locator("button[aria-label='Delete choice 4']").click();
+    await q4.locator(".choice").nth(1).locator("label.wchk").click();
+    assert.deepEqual(await page.evaluate(() => cfg.rooms[0].questions[3].correctSet), [0, 1]);
+
+    // Q5: Number with tolerance and unit
+    await page.click("[data-add=question]");
+    const q5 = page.locator("#panel .entry").nth(4);
+    await q5.locator("[data-key=kind] label", { hasText: "Number" }).click();
+    await q5.locator("[data-key=prompt] textarea").fill("How many minutes are in one hour?");
+    await q5.locator("[data-key=numAnswer] input").fill("60");
+    await q5.locator("[data-key=tolerance] input").fill("2");
+    await q5.locator("[data-key=unit] input").fill("min");
+
+    // Q6: Fill in blank (cloze)
+    await page.click("[data-add=question]");
+    const q6 = page.locator("#panel .entry").nth(5);
+    await q6.locator("[data-key=kind] label", { hasText: "Fill in blank" }).click();
+    assert.match(await q6.locator(".blank-preview").textContent(), /No \[\[blanks\]\] yet/);
+    await q6.locator(".insert-blank").click();
+    assert.match(await q6.locator("[data-key=prompt] textarea").inputValue(), /\[\[answer\]\]/);
+    await q6.locator("[data-key=prompt] textarea").fill("John Dewey wrote [[UNIQUECLOZE1|UC1]] about [[UNIQUECLOZE2]].");
+    assert.match(await q6.locator(".blank-preview").textContent(), /2 blanks ready: UNIQUECLOZE1, UNIQUECLOZE2/);
+
+    // Plain-text quiz round-trip preserves all 6 kinds
+    await page.click("text=Edit all questions as text");
+    const quizTxt = await page.inputValue("#quiz-text");
+    assert.match(quizTxt, /TF: True/);
+    assert.match(quizTxt, /\* Dewey[\s\S]*\* Montessori/);
+    assert.match(quizTxt, /A: 60 ± 2 min/);
+    assert.match(quizTxt, /\[\[UNIQUECLOZE1\|UC1\]\]/);
+    await page.click("text=Use this text");
+    assert.deepEqual(await page.evaluate(() => cfg.rooms[0].questions.map(q => q.kind)), ["short", "choice", "truefalse", "multi", "number", "blank"]);
+
+    // Room 2: Ordering with dynamic axis labels
+    await page.click("#add-room");
+    await page.click("#add-menu button[data-type=ordering]");
+    await page.click("button:has-text('Cause → Effect')");
+    assert.equal(await page.evaluate(() => cfg.rooms[1].startLabel), "Cause");
+    assert.equal(await page.evaluate(() => cfg.rooms[1].endLabel), "Effect");
+    await page.locator("#panel .entry").nth(0).locator("[data-key=text] textarea").fill("Common school advocacy");
+    await page.locator("#panel .entry").nth(0).locator("[data-key=label] input").fill("1837");
+    await page.locator("#panel .entry").nth(1).locator("[data-key=text] textarea").fill("Public schools expand");
+    await page.locator("#panel .entry").nth(1).locator("[data-key=label] input").fill("1852");
+
+    // Accessibility check rules on new kinds
+    const blankMany = await page.evaluate(() => a11yCheck({
+      meta: { title: "T" }, intro: { story: "S" }, finish: { exitPassword: "PASS2" },
+      rooms: [{ type: "quiz", title: "Q", story: "Answer all.", hintsEnabled: true, hints: ["Think carefully."],
+        questions: [{ kind: "blank", prompt: "[[a]] [[b]] [[c]] [[d]] [[e]]" }] }]
+    }).map(n => n.rule));
+    assert.ok(blankMany.includes("many-items"), "more than 4 blanks flagged as many-items");
+
+    // Suggest gentle hints works on mixed 6-kind quiz & custom-label ordering with 0 hintWarnings
+    await page.click("#tab-hints");
+    await page.click("#suggest-hints");
+    assert.deepEqual(await page.evaluate(() => ER.hintWarnings(cfg.rooms[1])), []);
+    await page.click("#nav .item:has-text('1.')");
+    await page.click("#tab-hints");
+    await page.click("#suggest-hints");
+    assert.deepEqual(await page.evaluate(() => ER.hintWarnings(cfg.rooms[0])), []);
+
+    // Answer key envelope lists answers for all 6 kinds
+    await page.click("#tab-items");
+    await page.focus("#answer-key summary"); await page.keyboard.press("Enter");
+    const keyText = await page.textContent("#answer-key .keycard");
+    for (const expected of ["Rousseau", "Perennialism", "True", "Dewey", "Montessori", "60", "UNIQUECLOZE1", "UNIQUECLOZE2"]) {
+      assert.ok(keyText.includes(expected), `answer key missing ${expected}`);
+    }
+
+    // Answer sheet prints all new kinds accurately
+    await page.click("#btn-review");
+    const sheetText = (await page.frameLocator(".overlay iframe").locator("body").textContent()).replace(/\s+/g, " ");
+    for (const expected of ["True", "Dewey (correct)", "Montessori (correct)", "60 ± 2 min", "UNIQUECLOZE1", "UNIQUECLOZE2", "Cause → Effect"]) {
+      assert.ok(sheetText.includes(expected), `answer sheet missing ${expected}`);
+    }
+    await page.keyboard.press("Escape");
+
+    // Paper packet is 100% student-safe (ZERO answers leaked!)
+    await page.click("#btn-export");
+    await page.click("#btn-paper-packet");
+    const pktFrame = page.frameLocator(".overlay iframe");
+    await pktFrame.locator("h1").waitFor();
+    const pktHtml = await page.locator(".overlay iframe").evaluate(f => f.srcdoc);
+    const pktText = await pktFrame.locator("body").textContent();
+    assert.match(pktText, /True/);
+    assert.match(pktText, /False/);
+    assert.match(pktText, /Select all that apply/);
+    assert.match(pktText, /min/);
+    assert.match(pktText, /________/);
+    assert.match(pktText, /Cause → Effect/);
+    for (const secret of ["UNIQUECLOZE1", "UNIQUECLOZE2", "UC1", "[[", "DYNAMIC6", "60 ± 2", "(correct)", "Rousseau"]) {
+      assert.equal(pktHtml.includes(secret), false, `paper packet leaked: ${secret}`);
+    }
+    await page.keyboard.press("Escape");
+
+    // Exported game plays and unlocks with all 6 question kinds + ordering room
+    await page.click("#btn-export");
+    const file = await download(page, "#export-html");
+    const game = await browser.newPage();
+    const gErrors = []; game.on("pageerror", e => gErrors.push(e.message));
+    await game.goto("file://" + file);
+    await game.click("#begin");
+    const slips = game.locator("#qf .slip");
+    await slips.nth(0).locator("input").fill("Rousseau");
+    await slips.nth(1).locator("label", { hasText: "Perennialism" }).click();
+    await slips.nth(2).locator("label", { hasText: "True" }).click();
+    await slips.nth(3).locator("label", { hasText: "Dewey" }).click();
+    await slips.nth(3).locator("label", { hasText: "Montessori" }).click();
+    await slips.nth(4).locator("input").fill("61");
+    await slips.nth(5).locator("input").nth(0).fill("UNIQUECLOZE1");
+    await slips.nth(5).locator("input").nth(1).fill("UNIQUECLOZE2");
+    await game.click("#try");
+    await door(game, "Room 2");
+    const firstOrder = await game.locator("#order li .t").first().textContent();
+    if (!firstOrder.includes("Common school advocacy")) {
+      await game.locator("#order li").first().getByRole("button", { name: "Move down" }).click();
+    }
+    await game.click("#try");
+    await door(game, "You Escaped");
+    assert.equal(await game.textContent("#exit-password"), "DYNAMIC6");
+    assert.deepEqual(gErrors, []);
+    assert.deepEqual(page.errors, []);
+    await game.close(); await page.close();
+  });
+
+  await test("Room types #7 (pairs) & #8 (passage) + 4th look (specimens): authoring, answer key, answer sheet, student-safe paper packet, and playable export", async () => {
+    const page = await openEditor(browser, base);
+    await page.click("#btn-new"); await page.click("#new-blank");
+    await page.fill("text=Escape room title >> xpath=.. >> input", "Museum Archive");
+    await page.click("#nav .item:has-text('Finish & grading')");
+    await page.fill("text=Exit password >> xpath=.. >> input", "SPECIMEN8");
+
+    // Delete initial blank quiz room so Rooms 1..3 are specimens, pairs, passage
+    await page.click("button[aria-label^='Delete room 1']");
+    await page.click("#ask-ok");
+
+    // Room 1: Matching room with 4th look (Museum specimens)
+    await page.click("#add-room");
+    await page.click("#add-menu button[data-type=matching]");
+    await page.locator("#panel .entry").nth(0).locator("[data-key=term] input").fill("Trilobite");
+    await page.locator("#panel .entry").nth(0).locator("[data-key=clue] textarea").fill("Ancient fossil arthropod");
+    await page.locator("#panel .entry").nth(1).locator("[data-key=term] input").fill("Ammonite");
+    await page.locator("#panel .entry").nth(1).locator("[data-key=clue] textarea").fill("Coiled marine shell");
+    await page.click("#tab-lock");
+    await page.locator("#look-row label", { hasText: "Museum specimens" }).click();
+    assert.equal(await page.evaluate(() => cfg.rooms[0].look), "specimens");
+    assert.match(await page.textContent("#look-help"), /specimen plaque/);
+    const specCode = await page.evaluate(() => ER.matching(cfg.rooms[0]).answer);
+
+    // Room 2: Match the pairs
+    await page.click("#add-room");
+    await page.click("#add-menu button[data-type=pairs]");
+    assert.match(await page.textContent("main h2"), /New pairs room/);
+    await page.locator("[data-key=leftHeading] input").fill("Thinker");
+    await page.locator("[data-key=rightHeading] input").fill("Core idea");
+    const pairData = [["Dewey", "Learning by doing"], ["Montessori", "Prepared environment"], ["Freire", "Problem-posing"]];
+    for (let i = 0; i < pairData.length; i++) {
+      await page.locator("#panel .entry").nth(i).locator("[data-key=left] input").fill(pairData[i][0]);
+      await page.locator("#panel .entry").nth(i).locator("[data-key=right] input").fill(pairData[i][1]);
+    }
+    await page.focus("#answer-key summary"); await page.keyboard.press("Enter");
+    const pairsKey = await page.textContent("#answer-key .keycard");
+    assert.match(pairsKey, /Dewey → Learning by doing/);
+    assert.match(pairsKey, /Freire → Problem-posing/);
+    await page.click("#tab-hints");
+    await page.click("#suggest-hints");
+    assert.deepEqual(await page.evaluate(() => ER.hintWarnings(cfg.rooms[1])), []);
+
+    // Room 3: Fill-in-the-blanks manuscript (passage) with Word Bank + decoys
+    await page.click("#add-room");
+    await page.click("#add-menu button[data-type=passage]");
+    assert.match(await page.textContent("main h2"), /New manuscript room/);
+    assert.match(await page.textContent(".blank-preview"), /No \[\[blanks\]\] yet/);
+    await page.click(".insert-blank");
+    assert.match(await page.inputValue("[data-key=passage] textarea"), /\[\[answer\]\]/);
+    await page.fill("[data-key=passage] textarea", "In [[1916]], John Dewey argued that schools should nurture [[democracy]].");
+    assert.match(await page.textContent(".blank-preview"), /2 blanks ready: 1916, democracy/);
+    assert.equal(await page.isChecked("#passage-wordbank"), true);
+    await page.fill("[data-key=decoys] textarea", "Behaviorism, Scholasticism");
+    assert.deepEqual(await page.evaluate(() => cfg.rooms[2].decoys), ["Behaviorism", "Scholasticism"]);
+    const passageKey = await page.textContent("#answer-key .keycard");
+    assert.match(passageKey, /Blank 1: 1916/);
+    assert.match(passageKey, /Blank 2: democracy/);
+    await page.click("#tab-hints");
+    await page.click("#suggest-hints");
+    assert.deepEqual(await page.evaluate(() => ER.hintWarnings(cfg.rooms[2])), []);
+
+    // Accessibility check rules for pairs (>8) & passage (>10 blanks, 0 blanks)
+    const a11yRules = await page.evaluate(() => a11yCheck({
+      meta: { title: "T" }, intro: { story: "S" }, finish: { exitPassword: "PASS2" },
+      rooms: [
+        { type: "pairs", title: "P", story: "Match.", hintsEnabled: true, hints: ["Start sure."],
+          pairs: Array.from({ length: 9 }, (_, i) => ({ left: `L${i}`, right: `R${i}` })) },
+        { type: "passage", title: "M", story: "Fill.", hintsEnabled: true, hints: ["Read first."],
+          passage: Array.from({ length: 11 }, (_, i) => `[[w${i}]]`).join(" "), wordBank: true, decoys: [] }
+      ]
+    }).map(n => n.rule));
+    assert.equal(a11yRules.filter(r => r === "many-items").length, 2, "flags >8 pairs and >10 passage blanks");
+
+    // Answer sheet shows specimens, pairs, and completed manuscript + decoys
+    await page.click("#btn-review");
+    const sheetText = (await page.frameLocator(".overlay iframe").locator("body").textContent()).replace(/\s+/g, " ");
+    for (const s of ["museum specimen plaques", "Dewey → Learning by doing", "Montessori → Prepared environment", "1916", "democracy", "Behaviorism, Scholasticism"]) {
+      assert.ok(sheetText.includes(s), `answer sheet missing ${s}`);
+    }
+    await page.keyboard.press("Escape");
+
+    // Paper packet is 100% student-safe (no [[brackets]], no exit password, shuffled right column & Word Bank)
+    await page.click("#btn-export");
+    await page.click("#btn-paper-packet");
+    const pktFrame = page.frameLocator(".overlay iframe");
+    await pktFrame.locator("h1").waitFor();
+    const pktHtml = await page.locator(".overlay iframe").evaluate(f => f.srcdoc);
+    const pktText = await pktFrame.locator("body").textContent();
+    assert.match(pktText, /Thinker/);
+    assert.match(pktText, /Core idea/);
+    assert.match(pktText, /Word Bank/);
+    assert.match(pktText, /Behaviorism/);
+    assert.match(pktText, /________/);
+    for (const secret of ["[[", "SPECIMEN8", "Lock combination: " + specCode]) {
+      assert.equal(pktHtml.includes(secret), false, `paper packet leaked: ${secret}`);
+    }
+    await page.keyboard.press("Escape");
+
+    // Exported game plays cleanly through Specimens → Pairs → Passage (Word Bank) to certificate
+    await page.click("#btn-export");
+    const file = await download(page, "#export-html");
+    const game = await browser.newPage();
+    const gErrors = []; game.on("pageerror", e => gErrors.push(e.message));
+    await game.goto("file://" + file);
+    await game.click("#begin");
+    await game.locator(".specimens .specimen").first().waitFor();
+    assert.equal(await game.locator(".specimens .specimen").count(), 2, "specimen cards rendered");
+    await game.fill("#answer", specCode);
+    await game.click("#try");
+    await door(game, "Room 2");
+    for (let i = 0; i < 3; i++) await game.click(`.pair-opt[data-i="${i}"][data-v="${i}"]`);
+    await game.click("#try");
+    await door(game, "Room 3");
+    assert.equal(await game.locator(".wb-chip").count(), 4, "2 blank answers + 2 decoys in Word Bank");
+    await game.click('.wb-chip[data-word="1916"]');
+    await game.click('.wb-chip[data-word="democracy"]');
+    await game.click("#try");
+    await door(game, "You Escaped");
+    assert.equal(await game.textContent("#exit-password"), "SPECIMEN8");
+    assert.deepEqual(gErrors, []);
+    assert.deepEqual(page.errors, []);
+    await game.close(); await page.close();
+  });
+
+  await test("Starter room template gallery (#btn-templates): discipline filters, STEM & Mixed 6-kind rooms start unchecked, Undo removes cleanly, and mix summary updates", async () => {
+    const page = await openEditor(browser, base);
+    assert.match(await page.textContent("#settings-mix-summary"), /5 rooms/);
+
+    const before = await page.evaluate(() => cfg.rooms.length);
+    await page.click("#add-room");
+    assert.equal(await page.locator("#add-menu button[data-type]").count(), 8, "still 8 room types in add menu");
+    await page.click("#btn-templates");
+    await page.locator(".overlay h2:has-text('Starter room templates')").waitFor();
+    assert.match(await page.textContent(".overlay"), /zero pre-filled facts\. All items start unchecked/);
+    assert.equal(await page.locator(".overlay button.tpl-tag").count(), 7, "All + 6 discipline filter buttons");
+
+    // Filter by STEM/Math
+    await page.locator(".overlay button.tpl-tag", { hasText: "STEM/Math" }).click();
+    assert.equal(await page.locator(".overlay button.tpl-tag", { hasText: "STEM/Math" }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator(".overlay button[data-template='stem-check']").count(), 1);
+    assert.equal(await page.locator(".overlay button[data-template='mixed-review']").count(), 1);
+    assert.equal(await page.locator(".overlay button[data-template='reading-check']").count(), 0, "non-STEM template hidden");
+
+    // Add STEM & Math problem check
+    await page.click(".overlay button[data-template='stem-check']");
+    assert.equal(await page.locator(".overlay").count(), 0, "overlay closes after adding");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before + 1);
+    assert.equal(await page.textContent("#page-title"), "STEM & Math problem check");
+    assert.deepEqual(await page.evaluate(() => cfg.rooms[cfg.rooms.length - 1].questions.map(q => q.kind)), ["number", "number", "multi", "blank"]);
+    assert.equal(await page.evaluate(() => cfg.rooms[cfg.rooms.length - 1].questions.every(q => q.verified === false)), true, "every STEM slot starts unchecked");
+
+    // Add Mixed-format strongbox (all 6 question kinds)
+    await page.click("#add-room");
+    await page.click("#btn-templates");
+    await page.locator(".overlay button[data-template='mixed-review']").waitFor();
+    await page.click(".overlay button[data-template='mixed-review']");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before + 2);
+    assert.equal(await page.textContent("#page-title"), "Mixed-format strongbox");
+    assert.deepEqual(await page.evaluate(() => cfg.rooms[cfg.rooms.length - 1].questions.map(q => q.kind)), ["short", "choice", "truefalse", "multi", "number", "blank"]);
+    assert.equal(await page.evaluate(() => cfg.rooms[cfg.rooms.length - 1].questions.every(q => q.verified === false)), true, "every mixed-format slot starts unchecked");
+
+    // Export folder displays dynamic room & question variety mix summary
+    await page.click("#btn-export");
+    assert.match(await page.textContent("#export-mix-summary"), /7 rooms/);
+    await page.keyboard.press("Escape");
+
+    // Undo cleanly removes each added template room
+    await page.click("#btn-undo");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before + 1);
+    await page.click("#btn-undo");
+    assert.equal(await page.evaluate(() => cfg.rooms.length), before);
     assert.deepEqual(page.errors, []);
     await page.close();
   });

@@ -15,6 +15,120 @@ const ER = (() => {
     .replace(/[^a-z0-9]+/g, " ").trim();
   const accepted = a => String(a ?? "").split("|").map(norm).filter(Boolean);
 
+  // ---------- dynamic question kinds (short, choice, truefalse, multi, number, blank) ----------
+  const Q_KINDS = ["short", "choice", "truefalse", "multi", "number", "blank"];
+  const qKindOf = q => (q && Q_KINDS.includes(q.kind) ? q.kind : "short");
+  const matchShort = (response, answers) => { const v = norm(response); return !!(v && accepted(answers).includes(v)); };
+
+  function parseCloze(text) {
+    const src = String(text ?? "");
+    const parts = [], blanks = [];
+    const re = /\[\[([^\[\]]*)\]\]/g;
+    let last = 0, textBuf = "", m;
+    const flushText = () => { if (textBuf) { parts.push({ type: "text", text: textBuf }); textBuf = ""; } };
+    while ((m = re.exec(src))) {
+      textBuf += src.slice(last, m.index);
+      last = m.index + m[0].length;
+      const ans = m[1].trim();
+      const opts = ans.split("|").map(x => x.trim()).filter(Boolean);
+      if (!opts.length) {
+        textBuf += m[0];
+      } else {
+        flushText();
+        const index = blanks.length;
+        blanks.push({ index, answers: ans, raw: m[0] });
+        parts.push({ type: "blank", index, answers: ans, raw: m[0] });
+      }
+    }
+    textBuf += src.slice(last);
+    flushText();
+    return { parts, blanks };
+  }
+
+  function clozePlain(text, mode = "answer") {
+    return parseCloze(text).parts.map(p => {
+      if (p.type === "text") return p.text;
+      if (mode === "blank") return "________";
+      if (mode === "spoken") return "blank " + (p.index + 1);
+      return p.answers.split("|").map(s => s.trim()).filter(Boolean)[0] || "";
+    }).join("");
+  }
+
+  function parseNum(raw) {
+    if (raw === null || raw === undefined || typeof raw === "boolean" || typeof raw === "object") return null;
+    if (typeof raw === "number") return Number.isFinite(raw) ? (raw === 0 ? 0 : raw) : null;
+    let s = String(raw).trim().replace(/\u2212/g, "-").replace(/,/g, "");
+    if (/^\+(?=\d|\.)/.test(s)) s = s.slice(1);
+    if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(s)) return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? (n === 0 ? 0 : n) : null;
+  }
+
+  function checkNumber(input, numAnswer, tolerance = 0) {
+    const v = parseNum(input), t = parseNum(numAnswer);
+    const rawTol = parseNum(tolerance);
+    const tol = Math.max(0, rawTol !== null ? rawTol : 0);
+    return v !== null && t !== null && Math.abs(v - t) <= tol + 1e-9;
+  }
+
+  function validMultiIndices(q) {
+    const hasChoices = Array.isArray(q && q.choices);
+    const choices = hasChoices ? q.choices : [];
+    const okIdx = i => Number.isInteger(i) && i >= 0 && (!hasChoices || (i < choices.length && String(choices[i] || "").trim() !== ""));
+    return [...new Set((Array.isArray(q && q.correctSet) ? q.correctSet : []).map(Number).filter(okIdx))].sort((a, b) => a - b);
+  }
+
+  function formatNumberAnswer(q) {
+    const t = parseNum(q && q.numAnswer);
+    if (t === null) return "?";
+    const base = typeof q.numAnswer === "string" ? q.numAnswer.trim() : String(t);
+    const tol = parseNum(q && q.tolerance);
+    const unit = String((q && q.unit) || "").trim();
+    return base + (tol !== null && tol > 0 ? ` ± ${tol}` : "") + (unit ? ` ${unit}` : "");
+  }
+
+  function checkQuestion(q, response) {
+    if (!q || typeof q !== "object") return false;
+    const kind = qKindOf(q);
+    if (kind === "choice") {
+      if (response === null || response === undefined || response === "" || typeof response === "boolean") return false;
+      const idx = Number(response), expected = Number(q.correct);
+      if (!Number.isInteger(idx) || idx < 0 || !Number.isInteger(expected)) return false;
+      if (Array.isArray(q.choices) && (idx >= q.choices.length || !String(q.choices[idx] || "").trim())) return false;
+      return idx === expected;
+    }
+    if (kind === "truefalse") {
+      if (response === null || response === undefined || response === "" || typeof q.tfCorrect !== "boolean") return false;
+      if (typeof response === "boolean") return response === q.tfCorrect;
+      if (typeof response === "string") {
+        const low = response.trim().toLowerCase();
+        if (low === "true") return q.tfCorrect === true;
+        if (low === "false") return q.tfCorrect === false;
+      }
+      return false;
+    }
+    if (kind === "multi") {
+      const expected = validMultiIndices(q);
+      if (!expected.length || !Array.isArray(response)) return false;
+      const pickedRaw = [];
+      for (const item of response) {
+        if (item === null || item === undefined || item === "" || typeof item === "boolean") return false;
+        const n = Number(item);
+        if (!Number.isInteger(n) || n < 0) return false;
+        pickedRaw.push(n);
+      }
+      const picked = [...new Set(pickedRaw)].sort((a, b) => a - b);
+      return picked.length === expected.length && picked.every((v, i) => v === expected[i]);
+    }
+    if (kind === "number") return checkNumber(response, q.numAnswer, q.tolerance);
+    if (kind === "blank") {
+      const { blanks } = parseCloze(q.prompt);
+      return blanks.length > 0 && Array.isArray(response) && response.length === blanks.length
+        && blanks.every((b, i) => matchShort(response[i], b.answers));
+    }
+    return matchShort(response, q.answers);
+  }
+
   // ---------- deterministic shuffle ----------
   const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const rng = seed => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -61,12 +175,31 @@ const ER = (() => {
   // ---------- matching rooms: how the cards are drawn (presentation only, never graded) ----------
   // "cards" is the default and the fallback for anything unknown. Books need short names to fit on a
   // spine, so a room with a very long name falls back to plain cards instead of clipping text.
-  const LOOKS = ["cards", "books", "portraits"];
+  const LOOKS = ["cards", "books", "portraits", "specimens"];
   const plain = s => String(s == null ? "" : s).replace(/\*+/g, "").trim();
   function look(room) {
     const v = LOOKS.includes(room && room.look) ? room.look : "cards";
     if (v === "books" && (room.cards || []).some(c => plain(c.term).length > 48)) return "cards";
     return v;
+  }
+
+  // ---------- passage rooms: deterministic scrambled word bank (blanks + decoys, case-insensitively deduplicated) ----------
+  function passageBank(room) {
+    if (!room || typeof room !== "object") return [];
+    const { blanks } = parseCloze(room.passage);
+    const raw = [
+      ...blanks.map(b => b.answers.split("|").map(x => x.trim()).filter(Boolean)[0] || ""),
+      ...(Array.isArray(room.decoys) ? room.decoys.map(d => String(d ?? "").trim()) : [])
+    ].filter(Boolean);
+    const seen = new Set();
+    const uniq = [];
+    for (const w of raw) {
+      const k = w.toLowerCase();
+      if (!seen.has(k)) { seen.add(k); uniq.push(w); }
+    }
+    if (uniq.length < 2) return uniq;
+    const seed = `${room.title || ""}|${room.passage || ""}|${uniq.join("|")}`;
+    return scramble(uniq.length, seed).map(i => uniq[i]);
   }
   // Initials for a portrait with no icon: "Jean-Jacques Rousseau" -> "JJR", "Maria de la Cruz" -> "MC".
   const PARTICLES = new Set(["de", "del", "della", "der", "di", "du", "la", "le", "of", "the", "van", "von", "and", "y"]);
@@ -85,13 +218,30 @@ const ER = (() => {
       const label = i => m.numbers ? String.fromCharCode(65 + i) : String(i + 1);
       return [`Lock combination: **${m.answer}**`, ...m.answerCards.map((c, i) => `Clue ${label(i)} → ${c.term} (code ${m.code[c.k]})`)];
     }
-    if (t === "quiz") return (room.questions || []).map((q, i) => `${i + 1}. ${q.prompt}  →  **${q.kind === "choice"
-      ? String((q.choices || [])[q.correct] ?? "?") : String(q.answers || "").split("|").map(a => a.trim()).filter(Boolean).join(" / ")}**`);
+    if (t === "quiz") return (room.questions || []).map((q, i) => {
+      const kind = qKindOf(q);
+      if (kind === "choice") return `${i + 1}. ${q.prompt}  →  **${String((q.choices || [])[q.correct] ?? "?")}**`;
+      if (kind === "truefalse") return `${i + 1}. ${q.prompt}  →  **${q.tfCorrect === true ? "True" : q.tfCorrect === false ? "False" : "?"}**`;
+      if (kind === "multi") {
+        const choices = Array.isArray(q.choices) ? q.choices : [];
+        const picked = validMultiIndices(q).map(idx => String(choices[idx] ?? "").trim()).filter(Boolean);
+        return `${i + 1}. ${q.prompt}  →  **${picked.length ? picked.join(", ") : "?"}**`;
+      }
+      if (kind === "number") return `${i + 1}. ${q.prompt}  →  **${formatNumberAnswer(q)}**`;
+      if (kind === "blank") {
+        const { blanks } = parseCloze(q.prompt);
+        const ans = blanks.length ? blanks.map((b, idx) => `${idx + 1}. ${b.answers.split("|").map(a => a.trim()).filter(Boolean).join(" / ")}`).join("; ") : "?";
+        return `${i + 1}. ${clozePlain(q.prompt, "blank")}  →  **${ans}**`;
+      }
+      return `${i + 1}. ${q.prompt}  →  **${String(q.answers || "").split("|").map(a => a.trim()).filter(Boolean).join(" / ")}**`;
+    });
     if (t === "ordering") return (room.items || []).map((it, i) => `${i + 1}. ${it.text}${it.label ? ` (**${it.label}**)` : ""}`);
     if (t === "sorting") return (room.items || []).map(it => `${it.text}  →  **${(room.categories || [])[it.category] ?? "?"}**`);
     if (t === "reflection") return ["No wrong answers: any choices open the door. The most-chosen result is shown on the certificate."];
     if (t === "cipher") return [`Cipher wheel: turn it **${cipherShift(room)}** places to read the messages.`,
       ...(room.messages || []).map((m, i) => `${i + 1}. ${m.text}  →  **${String(m.answers || "").split("|").map(a => a.trim()).filter(Boolean).join(" / ")}**`)];
+    if (t === "pairs") return (room.pairs || []).map((p, i) => `${i + 1}. ${String((p && p.left) || "").trim()} → ${String((p && p.right) || "").trim()}`);
+    if (t === "passage") return parseCloze(room.passage).blanks.map((b, i) => `Blank ${i + 1}: ${b.answers.split("|")[0].trim()}`);
     return [];
   }
 
@@ -102,18 +252,27 @@ const ER = (() => {
     const t = room.type, lst = a => (Array.isArray(a) ? a : []), say = x => String(x == null ? "" : x).trim();
     if (t === "matching") return matching(room).answerCards.map(c => ({ term: say(c.term), text: (say(c.clue).match(/^.*?[.!?](?=\s|$)/) || [say(c.clue)])[0] })).filter(x => x.term);
     if (t === "quiz") return lst(room.questions).map(q => {
-      const ans = q.kind === "choice" ? say(lst(q.choices)[q.correct]) : say(q.answers).split("|").map(a => a.trim()).filter(Boolean).join(" / ");
+      const kind = qKindOf(q);
+      if (kind === "blank") return { term: say(clozePlain(q.prompt, "answer")), text: say(q.explain) };
+      let ans = "";
+      if (kind === "choice") ans = say(lst(q.choices)[q.correct]);
+      else if (kind === "truefalse") ans = q.tfCorrect === true ? "True" : q.tfCorrect === false ? "False" : "";
+      else if (kind === "multi") ans = validMultiIndices(q).map(idx => say(lst(q.choices)[idx])).filter(Boolean).join(", ");
+      else if (kind === "number") { const f = formatNumberAnswer(q); ans = f === "?" ? "" : f; }
+      else ans = say(q.answers).split("|").map(a => a.trim()).filter(Boolean).join(" / ");
       return { term: say(q.prompt), text: [ans, say(q.explain)].filter(Boolean).join(". ") };
     }).filter(x => x.term);
     if (t === "ordering") return lst(room.items).map(it => ({ term: say(it.label), text: say(it.text) })).filter(x => x.text);
     if (t === "sorting") return lst(room.categories).map((c, i) => ({ term: say(c),
       text: lst(room.items).filter(it => +it.category === i).map(it => say(it.text)).filter(Boolean).join(" ") })).filter(x => x.term && x.text);
     if (t === "cipher") return lst(room.messages).map(m => ({ term: say(m.text), text: say(m.answers).split("|").map(a => a.trim()).filter(Boolean)[0] || "" })).filter(x => x.term);
+    if (t === "pairs") return lst(room.pairs).map(p => ({ term: say(p && p.left), text: say(p && p.right) })).filter(x => x.term);
+    if (t === "passage") return say(room.passage) ? [{ term: say(room.title) || "Completed manuscript", text: say(clozePlain(room.passage, "answer")) }] : [];
     return [];
   }
 
   // ---------- hints ----------
-  const HINT_ROOMS = ["matching", "quiz", "ordering", "sorting", "cipher"];        // rooms where a student can get it wrong
+  const HINT_ROOMS = ["matching", "quiz", "ordering", "sorting", "cipher", "pairs", "passage"];        // rooms where a student can get it wrong
   const hintRules = cfg => ({ first: Math.max(0, +(cfg.hintRules?.first ?? 1)), second: Math.max(0, +(cfg.hintRules?.second ?? 3)) });
   // Hints that would hand over the answer instead of leading toward it.
   function hintWarnings(room) {
@@ -130,7 +289,36 @@ const ER = (() => {
         if (named >= 2) why.push(`it names ${named} of the answer cards`);
       }
       if (room.type === "quiz") {
-        const given = (room.questions || []).filter(q => q.kind === "choice" ? has(h, (q.choices || [])[q.correct]) : accepted(q.answers).some(a => a.length >= 4 && has(h, a))).length;
+        const tfHit = (hText, expected) => {
+          const word = expected ? "true" : "false";
+          return new RegExp(`\\b(?:(?:the\\s+)?(?:answer|statement|claim|it|this)\\s+is\\s+${word}|(?:pick|choose|select|mark)\\s+${word})(?!\\s+or\\s+(?:true|false)\\b)\\b|^\\s*${word}[.!?]?\\s*$`, "i").test(String(hText || ""));
+        };
+        const numHit = (hText, numAnswer) => {
+          const target = parseNum(numAnswer);
+          if (target === null) return false;
+          const src = String(hText || "");
+          const isSmallPosInt = Number.isInteger(target) && target >= 0 && target <= 9;
+          const re = /(?<![A-Za-z0-9.])[-+\u2212]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![A-Za-z0-9]|\.\d)/g;
+          let m;
+          while ((m = re.exec(src))) {
+            const val = parseNum(m[0]);
+            if (val === null || Math.abs(val - target) > 1e-9) continue;
+            const before = src.slice(Math.max(0, m.index - 24), m.index);
+            if (/\b(?:question|q|hint|chapter|ch|page|pp?|room|step|part|section|fig|table|item)\.?\s*$/i.test(before)) continue;
+            if (!isSmallPosInt) return true;
+            if (/(?:\b(?:answer|result|value|total|solution)\s+is|\bequals?|=)\s*$/i.test(before)) return true;
+          }
+          return false;
+        };
+        const given = (room.questions || []).filter(q => {
+          const kind = qKindOf(q);
+          if (kind === "choice") return has(h, (q.choices || [])[q.correct]);
+          if (kind === "truefalse") return typeof q.tfCorrect === "boolean" && tfHit(h, q.tfCorrect);
+          if (kind === "multi") return validMultiIndices(q).some(idx => has(h, (q.choices || [])[idx]));
+          if (kind === "number") return numHit(h, q.numAnswer);
+          if (kind === "blank") return parseCloze(q.prompt).blanks.some(b => accepted(b.answers).some(a => a.length >= 4 && has(h, a)));
+          return accepted(q.answers).some(a => a.length >= 4 && has(h, a));
+        }).length;
         if (given) why.push(`it contains the answer to ${given} question${given > 1 ? "s" : ""}`);
       }
       if (room.type === "cipher") {
@@ -144,6 +332,15 @@ const ER = (() => {
       if (room.type === "ordering") {
         const labels = (room.items || []).map(it => norm(it.label)).filter(l => l.length >= 2);
         if (labels.length >= 3 && labels.filter(l => (" " + norm(h) + " ").includes(" " + l + " ")).length >= 3) why.push("it lists most of the dates or labels");
+      }
+      if (room.type === "pairs") {
+        const pairHit = (hText, s) => { const a = norm(s); return a.length >= 2 && (" " + norm(hText) + " ").includes(" " + a + " "); };
+        const given = (room.pairs || []).filter(p => p && pairHit(h, p.left) && pairHit(h, p.right)).length;
+        if (given) why.push(`it gives away ${given === 1 ? "a pair match" : `${given} pair matches`}`);
+      }
+      if (room.type === "passage") {
+        const given = parseCloze(room.passage).blanks.filter(b => accepted(b.answers).some(a => a.length >= 3 && has(h, a))).length;
+        if (given) why.push(`it contains the answer to ${given} blank${given > 1 ? "s" : ""}`);
       }
       if (why.length) out.push({ hint: i, message: `Hint ${i + 1} may give away the answer: ${why.join(" and ")}.` });
     });
@@ -162,6 +359,8 @@ const ER = (() => {
       if (room.type === "sorting") add(room.items, "items");
       if (room.type === "reflection") { add(room.profiles, "profiles"); add(room.questions, "questions"); }
       if (room.type === "cipher") add(room.messages, "messages");
+      if (room.type === "pairs") add(room.pairs, "pairs");
+      if (room.type === "passage") out.push({ room: r, list: "passage", i: 0, item: room });
     });
     return out;
   }
@@ -185,11 +384,27 @@ const ER = (() => {
       if (room.type === "quiz") {
         if (!(room.questions || []).length) errs.push(`${where}: add at least one question.`);
         (room.questions || []).forEach((q, i) => {
+          const kind = qKindOf(q);
           if (!String(q.prompt || "").trim()) errs.push(`${where}, question ${i + 1}: the question is empty.`);
-          if (q.kind === "choice") {
+          if (kind === "choice") {
             const ch = (q.choices || []).filter(c => String(c).trim());
             if (ch.length < 2) errs.push(`${where}, question ${i + 1}: needs at least 2 choices.`);
             if (!(q.correct >= 0 && q.correct < (q.choices || []).length && String(q.choices[q.correct]).trim())) errs.push(`${where}, question ${i + 1}: mark which choice is correct.`);
+          } else if (kind === "truefalse") {
+            if (typeof q.tfCorrect !== "boolean") errs.push(`${where}, question ${i + 1}: pick whether the statement is True or False.`);
+          } else if (kind === "multi") {
+            const ch = (q.choices || []).filter(c => String(c).trim());
+            if (ch.length < 2) errs.push(`${where}, question ${i + 1}: needs at least 2 choices.`);
+            if (!validMultiIndices(q).length) errs.push(`${where}, question ${i + 1}: mark at least one correct choice.`);
+          } else if (kind === "number") {
+            if (parseNum(q.numAnswer) === null) errs.push(`${where}, question ${i + 1}: enter a valid numeric answer.`);
+            const hasTol = q.tolerance !== undefined && q.tolerance !== null && String(q.tolerance).trim() !== "";
+            if (hasTol) {
+              const tol = parseNum(q.tolerance);
+              if (tol === null || tol < 0) errs.push(`${where}, question ${i + 1}: tolerance must be 0 or a positive number.`);
+            }
+          } else if (kind === "blank") {
+            if (!parseCloze(q.prompt).blanks.length) errs.push(`${where}, question ${i + 1}: add at least one [[blank]] with an accepted answer in the prompt.`);
           } else if (!accepted(q.answers).length) errs.push(`${where}, question ${i + 1}: needs at least one accepted answer.`);
         });
       }
@@ -207,6 +422,17 @@ const ER = (() => {
       if (room.hintsEnabled && HINT_ROOMS.includes(room.type) && !(room.hints || []).slice(0, 2).some(x => String(x || "").trim()))
         errs.push(`${where}: hints are turned on, but no hint has been written.`);
       if (room.type === "ordering" && (room.items || []).length < 2) errs.push(`${where}: needs at least 2 items to put in order.`);
+      if (room.type === "pairs") {
+        const ps = Array.isArray(room.pairs) ? room.pairs : [];
+        if (ps.length < 2) errs.push(`${where}: add at least 2 pairs to match.`);
+        ps.forEach((p, i) => {
+          if (!String((p && p.left) || "").trim()) errs.push(`${where}, pair ${i + 1}: the left item is empty.`);
+          if (!String((p && p.right) || "").trim()) errs.push(`${where}, pair ${i + 1}: the right partner is empty.`);
+        });
+      }
+      if (room.type === "passage") {
+        if (!parseCloze(room.passage).blanks.length) errs.push(`${where}: add at least one [[blank]] with an accepted answer in the passage.`);
+      }
       if (room.type === "sorting") {
         const cats = (room.categories || []).filter(c => String(c).trim());
         if (cats.length < 2) errs.push(`${where}: needs at least 2 categories.`);
@@ -321,16 +547,34 @@ const ER = (() => {
       } else if (t === "quiz") {
         const qs = list(room.questions);
         tasks += qs.length;
-        solvingSec += qs.length * 35;
         for (const q of qs) {
           if (!q || typeof q !== "object") continue;
-          words += countWords(q.prompt) + countWords(q.explain);
-          if (q.kind === "choice") for (const ch of list(q.choices)) words += countWords(ch);
+          const kind = qKindOf(q);
+          if (kind === "truefalse") {
+            solvingSec += 20;
+            words += countWords(q.prompt) + countWords(q.explain);
+          } else if (kind === "multi") {
+            solvingSec += 45;
+            words += countWords(q.prompt) + countWords(q.explain);
+            for (const ch of list(q.choices)) words += countWords(ch);
+          } else if (kind === "number") {
+            solvingSec += 40;
+            words += countWords(q.prompt) + countWords(q.explain) + countWords(q.unit);
+          } else if (kind === "blank") {
+            const { blanks } = parseCloze(q.prompt);
+            solvingSec += Math.max(1, blanks.length) * 25;
+            words += countWords(clozePlain(q.prompt, "blank")) + countWords(q.explain);
+          } else {
+            solvingSec += 35;
+            words += countWords(q.prompt) + countWords(q.explain);
+            if (kind === "choice") for (const ch of list(q.choices)) words += countWords(ch);
+          }
         }
       } else if (t === "ordering") {
         const items = list(room.items);
         tasks += items.length;
         solvingSec += items.length * 20;
+        words += countWords(room.startLabel) + countWords(room.endLabel);
         for (const it of items) {
           if (!it || typeof it !== "object") continue;
           words += countWords(it.text) + countWords(it.label);
@@ -352,6 +596,21 @@ const ER = (() => {
           if (!m || typeof m !== "object") continue;
           words += countWords(m.text);
         }
+      } else if (t === "pairs") {
+        const ps = list(room.pairs);
+        tasks += ps.length;
+        if (ps.length > 0) solvingSec += ps.length * 25 + 20;
+        words += countWords(room.leftHeading) + countWords(room.rightHeading);
+        for (const p of ps) {
+          if (!p || typeof p !== "object") continue;
+          words += countWords(p.left) + countWords(p.right);
+        }
+      } else if (t === "passage") {
+        const { blanks } = parseCloze(room.passage);
+        tasks += blanks.length;
+        if (blanks.length > 0) solvingSec += blanks.length * 30 + 20;
+        words += countWords(clozePlain(room.passage, "blank"));
+        if (room.wordBank) for (const d of list(room.decoys)) words += countWords(d);
       } else if (t === "reflection") {
         const qs = list(room.questions);
         tasks += qs.length;
@@ -378,7 +637,33 @@ const ER = (() => {
     return { minMinutes, maxMinutes, rooms, tasks, words, label, pacing };
   }
 
-  return { esc, fmt, paras, norm, accepted, hash, scramble, matching, cipherShift, caesar, LOOKS, look, initials, answerKey, recap, HINT_ROOMS, hintRules, hintWarnings, reviewItems, reviewStatus, validate, estimateTime,
+  // ---------- dynamic room & question mix summary ----------
+  function roomMix(cfg) {
+    const list = Array.isArray(cfg && cfg.rooms) ? cfg.rooms : [];
+    const roomTypes = [], seenTypes = new Set();
+    const questionKinds = [], seenKinds = new Set();
+    for (const room of list) {
+      if (!room || typeof room !== "object") continue;
+      const t = String(room.type || "").trim();
+      if (t && !seenTypes.has(t)) { seenTypes.add(t); roomTypes.push(t); }
+      if (t === "quiz" && Array.isArray(room.questions)) {
+        for (const q of room.questions) {
+          if (!q || typeof q !== "object") continue;
+          const k = qKindOf(q);
+          if (!seenKinds.has(k)) { seenKinds.add(k); questionKinds.push(k); }
+        }
+      }
+    }
+    const rooms = list.length;
+    const parts = [];
+    if (roomTypes.length) parts.push(`${roomTypes.length} puzzle ${roomTypes.length === 1 ? "type" : "types"}`);
+    if (questionKinds.length) parts.push(`${questionKinds.length} question ${questionKinds.length === 1 ? "format" : "formats"}`);
+    const label = `${rooms} ${rooms === 1 ? "room" : "rooms"}${parts.length ? ` (${parts.join(" · ")})` : ""}`;
+    return { rooms, roomTypes, questionKinds, label };
+  }
+
+  return { esc, fmt, paras, norm, accepted, Q_KINDS, parseCloze, clozePlain, parseNum, checkNumber, checkQuestion, passageBank,
+    hash, scramble, matching, cipherShift, caesar, LOOKS, look, initials, answerKey, recap, HINT_ROOMS, hintRules, hintWarnings, reviewItems, reviewStatus, validate, estimateTime, roomMix,
     encodeConfig, decodeConfig, buildGame, configFromHtml, zip, crc32, manifest, scorm, fileSlug };
 })();
 /* ---------- accessibility helpers (ER.a11y…) ----------
@@ -392,15 +677,31 @@ ER.a11yHow = room => {
   const t = room && room.type;
   // Each sentence names the real control (its button text) as well as the picture of it, and says what to do in order.
   if (t === "matching") {
-    const m = ER.matching(room), look = ER.look(room), things = look === "books" ? "books" : look === "portraits" ? "portraits" : "cards";
+    const m = ER.matching(room), look = ER.look(room), things = look === "books" ? "books" : look === "portraits" ? "portraits" : look === "specimens" ? "specimens" : "cards";
     const decoys = m.display.length > m.answerCards.length ? ` Some ${things} are decoys that no clue describes.` : "";
     return `Each clue describes one of the ${things}. Take the clues in order: the codes of the ${things} they describe, in that order, open the lock.${decoys}`
       + ` Set each dial with its up and down arrows or the arrow keys, or type the whole code in the box. Then press “Pull the shackle” to try it.`;
   }
-  if (t === "quiz") return "Answer every question, then press “Check answers” (the handle) to try the lock.";
-  if (t === "ordering") return "Put the cards in order with each card's Move up and Move down buttons, then press “Check order” (the handle) to try the lock.";
+  if (t === "quiz") {
+    const kinds = new Set((room.questions || []).map(q => ER.Q_KINDS.includes(q && q.kind) ? q.kind : "short"));
+    if (kinds.has("multi") && kinds.has("blank")) return "Answer every question (select all that apply on multi-select questions and fill in every blank), then press “Check answers” (the handle) to try the lock.";
+    if (kinds.has("multi")) return "Answer every question (select all choices that apply on multi-select questions), then press “Check answers” (the handle) to try the lock.";
+    if (kinds.has("blank")) return "Fill in every blank and answer each question, then press “Check answers” (the handle) to try the lock.";
+    if (kinds.size === 1 && kinds.has("truefalse")) return "Choose True or False for every statement, then press “Check answers” (the handle) to try the lock.";
+    if (kinds.size === 1 && kinds.has("number")) return "Enter a number for every question, then press “Check answers” (the handle) to try the lock.";
+    return "Answer every question, then press “Check answers” (the handle) to try the lock.";
+  }
+  if (t === "ordering") {
+    const start = String((room && room.startLabel) || "").trim(), end = String((room && room.endLabel) || "").trim();
+    const axis = start && end ? ` from ${start} to ${end}` : start ? ` starting with ${start}` : end ? ` ending with ${end}` : "";
+    return `Put the cards in order${axis} with each card's Move up and Move down buttons, then press “Check order” (the handle) to try the lock.`;
+  }
   if (t === "sorting") return "Stamp every slip: press one of the boxes on the slip, or pick the slip up and press a rubber stamp. Then press “Submit” (the handle) to try the lock.";
   if (t === "cipher") return "The messages are in code. Turn the cipher wheel with its “Turn back” and “Turn forward” buttons, or the arrow keys, until the messages read as plain words; the line under each message shows what it says now. Type the answer each message points to, then press “Check answers” (the handle) to try the lock.";
+  if (t === "pairs") return "Match each item on the left to its partner on the right, then press the button on the lock.";
+  if (t === "passage") return room.wordBank
+    ? "Fill each blank in the manuscript by typing or choosing a word from the word bank, then press the button on the lock."
+    : "Fill each blank in the manuscript, then press the button on the lock.";
   if (t === "reflection") {
     let last = String((room && room.buttonLabel) || "");
     try { last = last.replace(new RegExp("[\\p{Extended_Pictographic}\\uFE0F\\u200D]", "gu"), ""); } catch (e) {}
@@ -413,19 +714,36 @@ ER.a11yDescribe = (room, state = {}) => {
   if (s(room.story)) out.push({ h: "The note", text: s(room.story).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).concat(s(room.reference) ? [s(room.reference)] : []) });
   if (t === "matching") {
     const m = ER.matching(room), look = ER.look(room), label = i => m.numbers ? String.fromCharCode(65 + i) : String(i + 1);
-    const what = look === "books" ? "books on the shelf" : look === "portraits" ? "portraits on the wall" : "cards in the drawer";
+    const what = look === "books" ? "books on the shelf" : look === "portraits" ? "portraits on the wall" : look === "specimens" ? "specimens in the case" : "cards in the drawer";
     out.push({ h: `${m.display.length} ${what}`, text: [`Each one carries a code ${m.numbers ? "number" : "letter"}.`],
       list: m.display.map(c => `Code **${m.code[c.k]}**: ${s(c.term)}${s(c.detail) ? ` (${s(c.detail)})` : ""}`) });
     out.push({ h: s(room.cluesHeading) || "Clues", text: ["Each clue describes one of them. Take the clues in order: their codes, in that order, open the lock."],
       list: m.answerCards.map((c, i) => `Clue ${label(i)}: ${s(c.clue)}`) });
     out.push({ h: "The lock", text: [`A combination padlock with ${m.answer.length} dials, one for each ${m.numbers ? "number" : "letter"} of the code.`, ER.a11yHow(room)] });
   } else if (t === "quiz") {
-    out.push({ h: `${(room.questions || []).length} questions`, ordered: true, list: (room.questions || []).map(q => s(q.prompt) + (q.kind === "choice"
-      ? " Choices: " + (q.choices || []).filter(c => s(c)).map(s).join("; ") + "." : " Type a short answer.")) });
+    out.push({ h: `${(room.questions || []).length} questions`, ordered: true, list: (room.questions || []).map(q => {
+      const kind = ER.Q_KINDS.includes(q && q.kind) ? q.kind : "short";
+      if (kind === "choice") return s(q.prompt) + " Choices: " + (q.choices || []).filter(c => s(c)).map(s).join("; ") + ".";
+      if (kind === "truefalse") return s(q.prompt) + " True or False.";
+      if (kind === "multi") return s(q.prompt) + " Select all that apply. Choices: " + (q.choices || []).filter(c => s(c)).map(s).join("; ") + ".";
+      if (kind === "number") {
+        const unit = s(q.unit);
+        return s(q.prompt) + (unit ? ` Enter a number (${unit}).` : " Enter a number.");
+      }
+      if (kind === "blank") {
+        const count = ER.parseCloze(q.prompt).blanks.length;
+        return ER.clozePlain(s(q.prompt), "spoken") + ` Fill in ${count === 1 ? "the blank" : `all ${count} blanks`}.`;
+      }
+      return s(q.prompt) + " Type a short answer.";
+    }) });
     out.push({ h: "The lock", text: ["A strongbox with a handle. After each try, a counter shows how many answers were right.", ER.a11yHow(room)] });
   } else if (t === "ordering") {
     const items = room.items || [], order = state.order || ER.scramble(items.length, (room.title || "") + items.map(i => i.text).join("|"));
-    out.push({ h: `${items.length} cards on the timeline, as they are placed now`, ordered: true, list: order.map(i => s(items[i] && items[i].text)) });
+    const start = s(room.startLabel), end = s(room.endLabel);
+    const axisText = start && end ? [`Order from **${start}** (first) to **${end}** (last).`]
+      : start ? [`Start with **${start}** at the top.`]
+      : end ? [`End with **${end}** at the bottom.`] : null;
+    out.push({ h: `${items.length} cards on the timeline, as they are placed now`, ...(axisText ? { text: axisText } : {}), ordered: true, list: order.map(i => s(items[i] && items[i].text)) });
     out.push({ h: "The lock", text: ["A handle with a counter. After each try, it shows how many cards are in the right place.", ER.a11yHow(room)] });
   } else if (t === "sorting") {
     const cats = (room.categories || []).map(s), picks = state.picks || [];
@@ -439,6 +757,26 @@ ER.a11yDescribe = (room, state = {}) => {
       .concat(turn != null ? [`It is turned ${turn} place${turn === 1 ? "" : "s"} now, and the messages read:`] : []),
       list: turn != null ? msgs.map(m => ER.caesar(ER.caesar(s(m.text), shift), -turn)) : undefined, ordered: turn != null });
     out.push({ h: "The lock", text: [`A strongbox with a handle and ${msgs.length === 1 ? "an answer line" : "an answer line for each message"}. After each try, a counter shows how many answers were right.`, ER.a11yHow(room)] });
+  } else if (t === "pairs") {
+    const ps = Array.isArray(room.pairs) ? room.pairs : [];
+    const lh = s(room.leftHeading) || "Left column", rh = s(room.rightHeading) || "Right column";
+    const chosen = Array.isArray(state.chosen) ? state.chosen : [];
+    const rightOrder = ER.scramble(ps.length, (room.title || "") + ps.map(p => s(p && p.right)).join("|"));
+    out.push({ h: `${ps.length} items in ${lh}`, ordered: true, list: ps.map((p, i) => {
+      const picked = chosen[i];
+      const matched = typeof picked === "number" && ps[picked] ? s(ps[picked].right) : (typeof picked === "string" && s(picked) ? s(picked) : "");
+      return s(p && p.left) + (matched ? ` (matched with **${matched}**)` : " (not matched yet)");
+    }) });
+    out.push({ h: `${ps.length} available matches in ${rh}`, list: rightOrder.map(i => s(ps[i] && ps[i].right)) });
+    out.push({ h: "The lock", text: ["A handle with a counter. After each try, it shows how many pairs are matched correctly.", ER.a11yHow(room)] });
+  } else if (t === "passage") {
+    const blanks = ER.parseCloze(room.passage).blanks;
+    out.push({ h: `Manuscript with ${blanks.length} ${blanks.length === 1 ? "blank" : "blanks"}`, text: [ER.clozePlain(s(room.passage), "spoken")] });
+    if (room.wordBank) {
+      const bank = ER.passageBank(room);
+      if (bank.length) out.push({ h: `Word bank (${bank.length} ${bank.length === 1 ? "word" : "words"})`, list: bank });
+    }
+    out.push({ h: "The lock", text: ["A handle with a counter. After each try, it shows how many blanks are right.", ER.a11yHow(room)] });
   } else if (t === "reflection") {
     out.push({ h: `${(room.questions || []).length} questions, one at a time`, ordered: true, list: (room.questions || []).map(q => s(q.prompt) + " Options: " + (q.options || []).map(o => s(o.text)).join("; ") + ".") });
     out.push({ h: "How it works", text: [ER.a11yHow(room), "Your most-chosen view is shown on the certificate."] });
@@ -460,13 +798,21 @@ ER.a11yCheck = cfg => {
         if (s(c.clue).length > 300) add(r, `The clue for "${s(c.term)}" is long (${s(c.clue).length} characters). Shorter clues are easier to read and remember.`);
         if (PIC.test(s(c.term))) add(r, "A card is named with a picture only. A picture alone can't be read aloud; add a name in words."); });
     }
-    if (room.type === "quiz") (room.questions || []).forEach((q, i) => { texts.push(q.prompt);
-      if (q.kind !== "choice" && ER.accepted(q.answers).length < 2) add(r, `Question ${i + 1} accepts only one typed answer. Add other spellings or forms (separated by |) so a small typing difference isn't marked wrong.`); });
+    if (room.type === "quiz") (room.questions || []).forEach((q, i) => {
+      const kind = ER.Q_KINDS.includes(q && q.kind) ? q.kind : "short";
+      texts.push(kind === "blank" ? ER.clozePlain(q.prompt, "blank") : q.prompt);
+      if (kind === "short" && ER.accepted(q.answers).length < 2) add(r, `Question ${i + 1} accepts only one typed answer. Add other spellings or forms (separated by |) so a small typing difference isn't marked wrong.`);
+    });
     if (room.type === "ordering" || room.type === "sorting") (room.items || []).forEach(it => texts.push(it.text));
     if (room.type === "cipher") (room.messages || []).forEach((m, i) => { texts.push(m.text);
       if (ER.accepted(m.answers).length < 2) add(r, `Message ${i + 1} accepts only one typed answer. Add other spellings or forms (separated by |) so a small typing difference isn't marked wrong.`);
       if (s(m.text).length > 200) add(r, `Message ${i + 1} is long (${s(m.text).length} characters). Coded text is hard work to read; one short sentence is kinder.`); });
     if (room.type === "ordering" && (room.items || []).length > 9) add(r, `There are ${(room.items || []).length} cards to put in order. More than 9 takes many moves without a mouse.`);
+    if (room.type === "pairs") {
+      (room.pairs || []).forEach(p => { if (p) texts.push(p.left, p.right); });
+      if ((room.pairs || []).length > 9) add(r, `There are ${(room.pairs || []).length} pairs to match. More than 9 takes many moves without a mouse.`);
+    }
+    if (room.type === "passage") texts.push(ER.clozePlain(room.passage, "blank"));
     texts.push(room.story, ...(room.hints || []));
     const hit = texts.map(s).map(x => (x.match(SENSE) || [])[0]).filter(Boolean)[0];
     if (hit) add(r, `Some text uses the word "${hit}". Check that it doesn't point to something by its colour, shape or place alone.`);
@@ -581,37 +927,84 @@ ER.a11yCheck = cfg => {
      numbers; every other value must be plain text, a number, true/false or null (anything else is dropped). Keys
      that start with "__" (such as the editor's __preview), "constructor" and "prototype" are dropped. Sizes are
      capped, and nothing is nested deeper than the format goes. A valid escape room comes out unchanged. */
-  const LISTS = new Set(["rooms", "cards", "questions", "items", "profiles", "options", "messages"]);
-  const TEXTS = new Set(["hints", "categories", "choices"]);
+  const LISTS = new Set(["rooms", "cards", "questions", "items", "profiles", "options", "messages", "pairs"]);
+  const TEXTS = new Set(["hints", "categories", "choices", "decoys"]);
   const GROUPS = new Set(["meta", "intro", "scoring", "finish", "hintRules"]);
   const NUMBERS = new Set(["correct", "category", "hintPenalty", "wrongPenalty", "minScore", "first", "second", "schema", "shift"]);
   const PRESETS = new Set(["standard", "supportive", "review"]);
+  const ALLOW = {
+    root: new Set(["schema", "meta", "intro", "scoring", "finish", "hintRules", "rooms", "classroomPreset", "defaults"]),
+    meta: new Set(["title", "course", "codePrefix", "learningOutcome", "lang"]),
+    intro: new Set(["heading", "story"]),
+    scoring: new Set(["mode", "hintPenalty", "wrongPenalty", "minScore"]),
+    finish: new Set(["exitPassword", "certificateLine", "instructions"]),
+    hintRules: new Set(["first", "second"]),
+    rooms: new Set(["type", "title", "story", "debrief", "reference", "look", "codeStyle", "codeWord", "cardsHeading", "cluesHeading", "lockLabel", "successMessage", "failMessage", "hintsEnabled", "hints", "cards", "questions", "items", "categories", "shift", "messages", "profiles", "buttonLabel", "resultHeading", "resultNote", "shuffleChoices", "startLabel", "endLabel", "leftHeading", "rightHeading", "pairs", "passage", "wordBank", "decoys", "source", "verified"]),
+    cards: new Set(["term", "detail", "icon", "code", "clue", "decoy", "source", "verified"]),
+    questions: new Set(["prompt", "kind", "answers", "choices", "correct", "tfCorrect", "correctSet", "numAnswer", "tolerance", "unit", "explain", "options", "source", "verified"]),
+    options: new Set(["text", "profile"]),
+    items: new Set(["text", "label", "category", "source", "verified"]),
+    messages: new Set(["text", "answers", "source", "verified"]),
+    pairs: new Set(["left", "right", "source", "verified"]),
+    profiles: new Set(["key", "name", "who", "desc", "next", "source", "verified"])
+  };
   const MAX_TEXT = 50000, MAX_LIST = 500;
   function cleanConfig(input){
     if (!input || typeof input !== "object" || Array.isArray(input)) throw fail("invalid", ["This isn't an escape room."]);
     let budget = 100000;
     const text = v => typeof v === "string" ? v.slice(0, MAX_TEXT) : typeof v === "number" && isFinite(v) ? String(v) : "";
-    const obj = (o, depth) => {
+    const obj = (o, depth, ctx) => {
       const out = {};
       if (!o || typeof o !== "object" || Array.isArray(o) || depth > 6) return out;
       if (--budget < 0) throw fail("too-big");
+      const allowed = ALLOW[ctx];
+      if (!allowed) return out;
       for (const k of Object.keys(o).slice(0, 200)) {
-        if (/^__|^(constructor|prototype)$/.test(k)) continue;
+        if (/^__|^(constructor|prototype)$/.test(k) || !allowed.has(k)) continue;
         const v = o[k];
-        if (depth === 0 && k === "classroomPreset") {
+        if (ctx === "root" && k === "classroomPreset") {
           if (typeof v === "string" && PRESETS.has(v)) out.classroomPreset = v;
-        } else if (depth === 0 && k === "defaults") {
+        } else if (ctx === "root" && k === "defaults") {
           if (v && typeof v === "object" && !Array.isArray(v)) out.defaults = { clockHidden: Boolean(v.clockHidden) };
-        } else if (LISTS.has(k)) out[k] = Array.isArray(v) ? v.slice(0, MAX_LIST).filter(x => x && typeof x === "object" && !Array.isArray(x)).map(x => obj(x, depth + 1)) : [];
+        } else if (ctx === "rooms" && (k === "shuffleChoices" || k === "wordBank" || k === "verified")) {
+          if (typeof v === "boolean") out[k] = v;
+        } else if (ctx === "rooms" && (k === "startLabel" || k === "endLabel" || k === "leftHeading" || k === "rightHeading" || k === "passage" || k === "source")) {
+          if (typeof v === "string") out[k] = v.slice(0, MAX_TEXT);
+        } else if (ctx === "questions" && k === "kind") {
+          out.kind = typeof v === "string" && ER.Q_KINDS.includes(v) ? v : "short";
+        } else if (ctx === "questions" && k === "tfCorrect") {
+          if (typeof v === "boolean") out.tfCorrect = v;
+        } else if (ctx === "questions" && k === "correctSet") {
+          if (Array.isArray(v)) {
+            const seen = new Set();
+            out.correctSet = [];
+            for (const x of v.slice(0, MAX_LIST)) {
+              const n = typeof x === "number" ? x : (typeof x === "string" && x.trim() ? Number(x) : NaN);
+              if (Number.isInteger(n) && n >= 0 && !seen.has(n)) { seen.add(n); out.correctSet.push(n); }
+            }
+          }
+        } else if (ctx === "questions" && k === "numAnswer") {
+          if (typeof v === "number" && Number.isFinite(v)) out.numAnswer = v === 0 ? 0 : v;
+          else if (typeof v === "string") {
+            const tr = v.trim();
+            if (tr === "") out.numAnswer = "";
+            else if (ER.parseNum(tr) !== null) out.numAnswer = tr.slice(0, 64);
+          }
+        } else if (ctx === "questions" && k === "tolerance") {
+          const n = ER.parseNum(v);
+          if (n !== null && n >= 0) out.tolerance = n;
+        } else if (ctx === "questions" && k === "unit") {
+          if (typeof v === "string") out.unit = v.slice(0, MAX_TEXT);
+        } else if (LISTS.has(k)) out[k] = Array.isArray(v) ? v.slice(0, MAX_LIST).filter(x => x && typeof x === "object" && !Array.isArray(x)).map(x => obj(x, depth + 1, k)) : [];
         else if (TEXTS.has(k)) out[k] = Array.isArray(v) ? v.slice(0, MAX_LIST).map(text) : [];
-        else if (GROUPS.has(k)) out[k] = obj(v, depth + 1);
+        else if (GROUPS.has(k)) out[k] = obj(v, depth + 1, k);
         else if (NUMBERS.has(k)) { const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN; if (isFinite(n)) out[k] = n; }
         else if (typeof v === "string") out[k] = v.slice(0, MAX_TEXT);
         else if ((typeof v === "number" && isFinite(v)) || typeof v === "boolean" || v === null) out[k] = v;
       }
       return out;
     };
-    const cfg = obj(input, 0);
+    const cfg = obj(input, 0, "root");
     if (!Array.isArray(cfg.rooms)) cfg.rooms = [];
     return cfg;
   }

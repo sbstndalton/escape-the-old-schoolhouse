@@ -7,6 +7,7 @@ import { openPreview, needsPassword } from "./actions.jsx";
 import { wizGo, hashFor } from "./wizard.jsx";
 import { choose } from "./workshop.jsx";
 import { parseStudyGuideToRooms, CLASSROOM_PRESETS, applyClassroomPreset, searchEscapeRoom, nextUncheckedLocation } from "./classroom.js";
+import { listTemplates, buildTemplateRoom, DISCIPLINE_TAGS } from "./templates.js";
 
 const VERIFY_RE = /i checked (this is correct|these \d+ items)|mark \d+ checked/i;
 const CONFIRM_PRESS_RE = /\b(delete|remove|reset|start over|export|download|make (the |a )?class link)\b/i;
@@ -16,7 +17,8 @@ let agentEditCount = 0;
 
 function stripVerified(room){
   if (!room || typeof room !== "object") return room;
-  for (const list of ["cards", "questions", "items", "messages", "profiles"]) {
+  if (room.type === "passage") room.verified = false;
+  for (const list of ["cards", "questions", "items", "messages", "pairs", "profiles"]) {
     if (!Array.isArray(room[list])) continue;
     for (const item of room[list]) {
       if (item && typeof item === "object") item.verified = false;
@@ -40,12 +42,20 @@ function markAgentDraft(summary){
   say(summary + " All drafted items are unchecked for you to review.");
 }
 
+const FALLBACK_ROOM_BLANKS = {
+  pairs: () => ({ type: "pairs", title: "New pairs room", story: "", reference: "", leftHeading: "Items", rightHeading: "Matches", lockLabel: "Pairs lock", successMessage: "Every pair is matched. The lock opens!", failMessage: "Some pairs don't match yet.", hints: [], pairs: [] }),
+  passage: () => ({ type: "passage", title: "New manuscript room", story: "", reference: "", passage: "", wordBank: true, decoys: [], source: "", verified: false, lockLabel: "Manuscript lock", successMessage: "The manuscript is complete. The lock opens!", failMessage: "Some blanks aren't right yet.", hints: [] })
+};
+const SUPPORTED_TYPES = () => [...new Set([...Object.keys(TYPES), "pairs", "passage"])];
+
 function normalizeRoom(type, input, existing){
-  const kind = Object.prototype.hasOwnProperty.call(TYPES, type) ? type : existing?.type;
-  if (!kind || !Object.prototype.hasOwnProperty.call(TYPES, kind)) {
-    throw new Error(`Unsupported room type "${type}". Use one of: ${Object.keys(TYPES).join(", ")}.`);
+  const supported = SUPPORTED_TYPES();
+  const kind = supported.includes(type) ? type : existing?.type;
+  if (!kind || !supported.includes(kind)) {
+    throw new Error(`Unsupported room type "${type}". Use one of: ${supported.join(", ")}.`);
   }
-  const base = existing && existing.type === kind ? clone(existing) : TYPES[kind].blank();
+  const makeBlank = () => (Object.prototype.hasOwnProperty.call(TYPES, kind) ? TYPES[kind].blank() : FALLBACK_ROOM_BLANKS[kind]());
+  const base = existing && existing.type === kind ? clone(existing) : makeBlank();
   const str = (v, fb) => v === undefined ? fb : String(v ?? "");
   base.type = kind;
   base.title = str(input.title, base.title);
@@ -75,23 +85,39 @@ function normalizeRoom(type, input, existing){
       }));
     }
   } else if (kind === "quiz") {
+    if (input.shuffleChoices !== undefined) base.shuffleChoices = !!input.shuffleChoices;
     if (Array.isArray(input.questions)) {
       base.questions = input.questions.map(q => {
-        const qKind = q?.kind === "choice" ? "choice" : "short";
+        const qKind = ER.Q_KINDS.includes(q?.kind) ? q.kind : "short";
         const choices = Array.isArray(q?.choices) ? q.choices.map(c => String(c ?? "")) : ["", "", "", ""];
-        return {
+        const out = {
           ...blankQuestion(qKind),
           prompt: String(q?.prompt ?? ""),
           kind: qKind,
           answers: Array.isArray(q?.answers) ? q.answers.join(" | ") : String(q?.answers ?? ""),
           choices,
           correct: Number.isInteger(q?.correct) ? q.correct : 0,
+          explain: String(q?.explain ?? ""),
           source: String(q?.source ?? ""),
           verified: false
         };
+        if (qKind === "truefalse") {
+          out.tfCorrect = typeof q?.tfCorrect === "boolean" ? q.tfCorrect : true;
+        } else if (qKind === "multi") {
+          const rawSet = Array.isArray(q?.correctSet) ? q.correctSet : [];
+          out.correctSet = [...new Set(rawSet.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < choices.length))];
+        } else if (qKind === "number") {
+          out.numAnswer = q?.numAnswer !== undefined && q?.numAnswer !== null ? String(q.numAnswer).trim() : "";
+          const tol = ER.parseNum(q?.tolerance);
+          out.tolerance = tol !== null && tol >= 0 ? tol : 0;
+          out.unit = String(q?.unit ?? "");
+        }
+        return out;
       });
     }
   } else if (kind === "ordering") {
+    if (input.startLabel !== undefined) base.startLabel = String(input.startLabel ?? "");
+    if (input.endLabel !== undefined) base.endLabel = String(input.endLabel ?? "");
     if (Array.isArray(input.items)) {
       base.items = input.items.map(it => ({
         text: String(it?.text ?? ""),
@@ -121,6 +147,24 @@ function normalizeRoom(type, input, existing){
         verified: false
       }));
     }
+  } else if (kind === "pairs") {
+    if (input.leftHeading !== undefined) base.leftHeading = String(input.leftHeading ?? "");
+    if (input.rightHeading !== undefined) base.rightHeading = String(input.rightHeading ?? "");
+    if (Array.isArray(input.pairs)) {
+      base.pairs = input.pairs.map(p => ({
+        left: String(p?.left ?? ""),
+        right: String(p?.right ?? ""),
+        source: String(p?.source ?? ""),
+        verified: false
+      }));
+    }
+  } else if (kind === "passage") {
+    if (input.passage !== undefined) base.passage = String(input.passage ?? "");
+    if (input.wordBank !== undefined) base.wordBank = !!input.wordBank;
+    else if (typeof base.wordBank !== "boolean") base.wordBank = true;
+    if (Array.isArray(input.decoys)) base.decoys = input.decoys.map(d => String(d ?? "")).filter(s => s.trim());
+    if (input.source !== undefined) base.source = String(input.source ?? "");
+    base.verified = false;
   } else if (kind === "reflection") {
     if (input.buttonLabel !== undefined) base.buttonLabel = String(input.buttonLabel ?? "");
     if (input.resultHeading !== undefined) base.resultHeading = String(input.resultHeading ?? "");
@@ -167,6 +211,7 @@ function buildReport(){
     readyForStudents: validationErrors.length === 0 && review.unverified === 0 && !needsPassword(),
     needsExitPassword: needsPassword(),
     playtime: ER.estimateTime(cfg),
+    roomMix: ER.roomMix(cfg),
     reviewStatus: review,
     validationErrors,
     hintWarnings,
@@ -261,11 +306,11 @@ const DOMAIN_TOOLS = [
       required: ["type", "title"],
       properties: {
         roomNumber: { type: "integer", minimum: 1, description: "1-based room number to update. Omit to append a new room." },
-        type: { type: "string", enum: ["matching", "quiz", "ordering", "sorting", "cipher", "reflection"] },
+        type: { type: "string", enum: ["matching", "quiz", "ordering", "sorting", "cipher", "pairs", "passage", "reflection"] },
         title: { type: "string" },
         story: { type: "string", description: "Two or three plain sentences telling students the setting and what to do." },
         reference: { type: "string", description: "Optional textbook/chapter reading reference shown to students." },
-        look: { type: "string", enum: ["cards", "books", "portraits"], description: "For matching rooms only." },
+        look: { type: "string", enum: ["cards", "books", "portraits", "specimens"], description: "For matching rooms only." },
         codeStyle: { type: "string", enum: ["letters", "numbers"], description: "For matching rooms only." },
         codeWord: { type: "string", description: "Optional target code word (matching rooms with letters)." },
         cluesHeading: { type: "string" },
@@ -275,11 +320,21 @@ const DOMAIN_TOOLS = [
         hintsEnabled: { type: "boolean" },
         hints: { type: "array", items: { type: "string" }, maxItems: 2, description: "Up to 2 leading nudges (never give away the answer)." },
         cards: { type: "array", description: "For matching rooms: [{ term, detail?, clue?, code?, source? }]. Leave clue blank for decoy cards." },
-        questions: { type: "array", description: "For quiz or reflection rooms." },
+        shuffleChoices: { type: "boolean", description: "For quiz rooms: deterministically shuffle multiple-choice and multi-select options for students." },
+        questions: { type: "array", description: "For quiz rooms (kinds: short, choice, truefalse { tfCorrect }, multi { choices, correctSet }, number { numAnswer, tolerance?, unit? }, blank { prompt with [[answer|alt]] }) or reflection rooms." },
+        startLabel: { type: "string", description: "For ordering rooms: optional label for the start/top of the order (e.g. 'Smallest', 'First step')." },
+        endLabel: { type: "string", description: "For ordering rooms: optional label for the end/bottom of the order (e.g. 'Largest', 'Final step')." },
         items: { type: "array", description: "For ordering ([{ text, label?, source? }]) or sorting ([{ text, category, source? }]) rooms." },
         categories: { type: "array", items: { type: "string" }, description: "For sorting rooms (2 to 4 categories)." },
         shift: { type: "integer", minimum: 1, maximum: 25, description: "Caesar cipher shift for cipher rooms." },
         messages: { type: "array", description: "For cipher rooms: [{ text, answers, source? }]." },
+        leftHeading: { type: "string", description: "For pairs rooms: heading above the left column." },
+        rightHeading: { type: "string", description: "For pairs rooms: heading above the right column." },
+        pairs: { type: "array", description: "For pairs rooms: [{ left, right, source? }]." },
+        passage: { type: "string", description: "For passage rooms: manuscript text with [[answer|alt]] blanks." },
+        wordBank: { type: "boolean", description: "For passage rooms: show a scrambled word bank of blanks + decoys." },
+        decoys: { type: "array", items: { type: "string" }, description: "For passage rooms: optional extra decoy words added to the word bank." },
+        source: { type: "string", description: "For passage rooms: optional citation/source for the manuscript." },
         profiles: { type: "array", description: "For reflection rooms: [{ key, name, who?, desc, next?, source? }]." },
         buttonLabel: { type: "string" },
         resultHeading: { type: "string" },
@@ -497,6 +552,79 @@ const DOMAIN_TOOLS = [
         warnings: draft.warnings,
         report: buildReport(),
         nextStep: "Every imported item starts unchecked (verified: false). Review them in 'Check your facts' before sharing."
+      };
+    }
+  },
+  {
+    name: "list_room_templates",
+    description: "List the built-in cross-discipline blank room templates and discipline tags so you can choose a starter puzzle structure for any subject (zero fabricated course facts).",
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        discipline: { type: "string", description: "Optional discipline tag filter (e.g. 'Humanities', 'STEM/Math', 'Science Lab', 'Languages', 'History', 'Exit Tickets')." },
+        roomType: { type: "string", enum: ["matching", "quiz", "ordering", "sorting", "cipher", "pairs", "passage", "reflection"], description: "Optional room type filter." }
+      },
+      additionalProperties: false
+    },
+    execute: async (input = {}) => {
+      const templates = listTemplates({
+        includeNewRoomTypes: true,
+        discipline: input.discipline || null,
+        roomType: input.roomType || null
+      }).map(t => ({
+        id: t.id,
+        name: t.name,
+        desc: t.desc,
+        roomType: t.roomType,
+        disciplines: t.disciplines,
+        itemSummary: t.slotSummary
+      }));
+      return {
+        disciplines: [...DISCIPLINE_TAGS],
+        templates
+      };
+    }
+  },
+  {
+    name: "add_room_from_template",
+    description: "Append a blank structural room from the cross-discipline template gallery. Every item starts empty and unchecked (verified: false), and the edit is reversible via undo_assistant_draft.",
+    annotations: { consequentialHint: true },
+    inputSchema: {
+      type: "object",
+      required: ["templateId"],
+      properties: {
+        templateId: { type: "string", description: "Template ID from list_room_templates (e.g. 'mixed-review', 'stem-check', 'pairs-board', 'cloze-manuscript', 'specimen-cases')." },
+        title: { type: "string", description: "Optional custom title for the new room." }
+      },
+      additionalProperties: false
+    },
+    execute: async (input = {}) => {
+      const room = buildTemplateRoom(String(input.templateId || ""));
+      if (!room) {
+        return {
+          ok: false,
+          error: `Unknown templateId "${input.templateId}".`,
+          availableIds: listTemplates({ includeNewRoomTypes: true }).map(t => t.id)
+        };
+      }
+      if (input.title !== undefined && String(input.title).trim()) {
+        room.title = String(input.title).trim();
+      }
+      stripVerified(room);
+      captureBeforeFirstEdit();
+      S.cfg.rooms = Array.isArray(S.cfg.rooms) ? S.cfg.rooms : [];
+      S.cfg.rooms.push(room);
+      const roomNum = S.cfg.rooms.length;
+      markAgentDraft(`Assistant added Room ${roomNum}: ${room.title || "Untitled"} from template.`);
+      return {
+        ok: true,
+        templateId: input.templateId,
+        roomNumber: roomNum,
+        roomCount: S.cfg.rooms.length,
+        room: clone(room),
+        report: buildReport(),
+        nextStep: "This template room starts with blank, unchecked slots (verified: false). Fill in your course facts and verify every item before sharing."
       };
     }
   },

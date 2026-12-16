@@ -142,10 +142,13 @@ svg{display:block}
   --wsil:repeating-linear-gradient(180deg,transparent 0 6.9rem,var(--line) 6.9rem 7.05rem,#33261c 7.05rem 7.4rem,var(--line) 7.4rem 7.5rem),repeating-linear-gradient(90deg,#1a3633 0 1.15rem,#0f2321 1.15rem 1.25rem,#1b2f35 1.25rem 2.7rem,#0f2321 2.7rem 2.8rem,#27291f 2.8rem 3.6rem,#0f2321 3.6rem 3.7rem,#1a2c35 3.7rem 5.2rem,#0f2321 5.2rem 5.3rem,#2b2124 5.3rem 6.15rem,#0f2321 6.15rem 6.25rem,#193532 6.25rem 7.9rem,#0f2321 7.9rem 8rem) 0 0/100% 60% no-repeat}
 [data-type=matching][data-look=portraits]{--wa:#3d2038;--wb:#2b1527;--wc:#562f4f;--wbase:#261323;--wdoor:#1d4b44;--wsil:linear-gradient(180deg,transparent 0 5.2rem,var(--line) 5.2rem 5.35rem,#5e3656 5.35rem 5.7rem,var(--line) 5.7rem 5.85rem,transparent 5.85rem);--ldrop:-1.4rem}
 [data-type=matching][data-look=cards]{--wa:#1c284a;--wb:#131c36;--wc:#2a3a68;--wbase:#141b30;--wdoor:#742629}
+[data-type=matching][data-look=specimens]{--wa:#142c38;--wb:#0d1f28;--wc:#1f4454;--wbase:#0c1b24;--wdoor:#742629;--ldrop:-1rem}
 [data-type=quiz]{--wa:#3f2e16;--wb:#2d200e;--wc:#584020;--wbase:#271c0d;--wdoor:#742629;--ldrop:-.8rem}
 [data-type=ordering]{--wa:#4a2220;--wb:#351716;--wc:#65302d;--wbase:#2d1312;--wdoor:#1c4a43;--wsil:linear-gradient(180deg,#1f3f35,#1f3f35) 8% 30%/56% 42% no-repeat,linear-gradient(180deg,var(--line),var(--line)) 7.75% 29.55%/56.5% 42.9% no-repeat,linear-gradient(180deg,#6e4426,#6e4426) 7.25% 28.9%/57.5% 44.2% no-repeat,linear-gradient(180deg,var(--line),var(--line)) 7.05% 28.6%/57.9% 45.2% no-repeat;--ldrop:-.8rem}
 [data-type=sorting]{--wa:#153642;--wb:#0e2730;--wc:#1e4d5e;--wbase:#0e232b;--wdoor:#742629;--wsil:linear-gradient(90deg,transparent 49%,var(--line) 49% 51%,transparent 51%) 10% 30%/50% 40% no-repeat,linear-gradient(180deg,transparent 48%,var(--line) 48% 51%,transparent 51%) 10% 30%/50% 40% no-repeat,linear-gradient(180deg,#222f52,#35375e) 10% 30%/50% 40% no-repeat,linear-gradient(180deg,var(--line),var(--line)) 9.2% 29.2%/51.4% 42.2% no-repeat;--ldrop:-2rem}
 [data-type=cipher]{--wa:#243822;--wb:#192817;--wc:#334f2f;--wbase:#162314;--wdoor:#482742;--wsil:repeating-linear-gradient(0deg,transparent 0 1.1rem,rgba(0,0,0,.2) 1.1rem 1.18rem) 62% 18%/34% 34% no-repeat,repeating-linear-gradient(90deg,transparent 0 1.1rem,rgba(0,0,0,.2) 1.1rem 1.18rem) 62% 18%/34% 34% no-repeat,linear-gradient(180deg,#344527,#344527) 62% 18%/34% 34% no-repeat,linear-gradient(180deg,var(--line),var(--line)) 61.4% 17.2%/35.2% 35.8% no-repeat;--ldrop:-1.2rem}
+[data-type=pairs]{--wa:#3a1f16;--wb:#28140d;--wc:#552e20;--wbase:#22100a;--wdoor:#1c4a43;--ldrop:-1rem}
+[data-type=passage]{--wa:#122e2b;--wb:#0b1f1d;--wc:#1c4540;--wbase:#0c1d1b;--wdoor:#742629;--ldrop:-1rem}
 [data-type=reflection]{--wa:#232248;--wb:#181734;--wc:#34316a;--wbase:#15142e}
 
 /* ---------- Scrolling view & the HUD: key ring, sticky note, bell and pocket watch (wraps cleanly at 200% zoom) ---------- */
@@ -344,6 +347,34 @@ h2.bplate .rn{display:inline-block;margin-right:.32em;padding:0 .42em;border-rad
 .mcard strong{display:block;font:700 1.1rem/1.2 var(--f-d);letter-spacing:.005em;overflow-wrap:anywhere;color:var(--ink)}
 .mcard .small{font-size:.94rem;line-height:1.35;margin-top:.18rem;color:var(--ink-soft)}
 
+/* ---------- Matching: museum specimen display case (material craft in src/scene/game-rooms.css) ---------- */
+.specimens{list-style:none;margin:0;padding:.82rem .88rem .92rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(10.5rem,100%),1fr));gap:.85rem .8rem;align-items:stretch}
+.specimen{display:flex;min-width:0}
+
+/* ---------- Pairs: brass switchboard matching console (material craft in src/scene/game-controls.css & game-rooms.css) ---------- */
+.switchboard{display:flex;flex-direction:column;gap:.75rem}
+.switchboard-crest{display:block;width:min(100%,24rem);margin:0 auto .08rem;pointer-events:none}
+.switchboard-crest svg{width:100%;height:auto}
+.pair-head{margin:0 0 .35rem;font:700 1.02rem/1.25 var(--f-d);letter-spacing:.01em;color:var(--parch)}
+.pair-row.armed{box-shadow:inset 0 0 0 2px var(--line),0 0 0 3px var(--mustard-hi),var(--pop);cursor:pointer}
+.pair-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.45rem .6rem}
+.pair-num{flex:none;width:1.85rem;height:1.85rem;display:grid;place-items:center;border-radius:50%;color:var(--cream);background:var(--redink);box-shadow:0 0 0 2px var(--line);font:700 .95rem/1 var(--f-r)}
+.pair-left{flex:1 1 10rem;min-width:0;font:700 1.02rem/1.42 var(--f-r);color:var(--ink);overflow-wrap:anywhere;padding-top:.12rem}
+.pair-top .listen{margin:0 0 0 auto}
+.pair-match-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .6rem}
+.pair-picked{flex:1 1 10rem;min-width:0}
+.pair-picked[data-empty=true]{color:var(--ink-soft);font-style:italic}
+.pair-picked b{display:inline-block;margin-right:.32rem;padding:.04rem .36rem;border-radius:.2rem;background:var(--tealink);color:#fff;font:700 .88rem/1.25 var(--f-r)}
+.pair-opt.on::before{content:"\2713\00a0";content:"\2713\00a0" / ""}
+
+/* ---------- Passage: scriptorium manuscript with inline blanks & optional word bank ---------- */
+.scriptorium{display:flex;flex-direction:column;gap:.8rem;min-width:0;max-width:100%}
+.pblank{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.25rem;vertical-align:baseline;max-width:100%}
+.pb-tag{display:inline-flex;align-items:center;gap:.2rem;padding:.14rem .44rem;border-radius:.22rem;font:700 .84rem/1.2 var(--f-r)}
+.pb-tag svg{width:.85rem;height:.85rem;flex:none}
+.pb-tag[data-state=ok]{color:#0a4230;background:#e6f6ef;border:2px solid #0a4230}
+.pb-tag[data-state=no]{color:#73120b;background:#fdf0eb;border:2px dashed #73120b}
+
 /* ---------- Matching: clue cards pinned up with painted thumbtacks ---------- */
 .clues{list-style:none;margin:0;padding:.4rem .2rem .3rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13.2rem,100%),1fr));gap:1.05rem .88rem;flex:0 0 auto;align-content:start}
 .clues>li{min-width:0;max-width:none;display:flex}
@@ -479,6 +510,33 @@ fieldset{margin:0;border:0;min-width:0}
 .lever input:checked~.lt{font-weight:700}
 .lever:has(input:focus-visible),.lever:has(input.kf:focus){outline:3px solid var(--fo);outline-offset:3px;box-shadow:0 0 0 3px var(--fi)}
 .qcard .lever:has(input:focus-visible),.qcard .lever:has(input.kf:focus){outline-offset:1px;box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
+/* True/False tactile brass levers */
+.tf-group{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:0;margin:.34rem 0 0;border:0;min-width:0;max-width:100%}
+.slip .tf-group .lever{clear:none;margin-top:0;min-height:3.1rem;padding:.46rem .7rem;justify-content:center;gap:.55rem;border:2px solid var(--line);border-radius:.35rem;background:#faf5ea;color:var(--ink);font-weight:700}
+.slip .tf-group .lever:has(input:checked){border-color:var(--line);background:#e6f3ec;box-shadow:inset 0 0 0 2px var(--botanical),inset 0 -.24rem 0 var(--mustard)}
+.slip .tf-group .lev{flex:0 0 1.48rem;height:1.48rem;border-radius:50%;background:#fffaf0;box-shadow:inset 0 0 0 2px var(--line)}
+.slip .tf-group .lev::before{display:none}
+.slip .tf-group .lev::after{left:50%;top:46%;width:.6rem;height:.34rem;margin:-.19rem 0 0 -.3rem;border-radius:0;background:transparent;box-shadow:none;border-left:2.5px solid #fffaf0;border-bottom:2.5px solid #fffaf0;transform:rotate(-45deg) scale(0);opacity:0}
+.slip .tf-group .lever input:checked+.lev{background:var(--botanical)}
+.slip .tf-group .lever input:checked+.lev::after{transform:rotate(-45deg) scale(1);opacity:1}
+/* Multi-select ("Select all that apply") checkbox levers */
+.multi-note{clear:both;display:inline-flex;align-items:center;max-width:100%;margin:0 0 .45rem;padding:.24rem .64rem;border-radius:.22rem;font:700 .88rem/1.35 var(--f-r);color:var(--ink);background:#efe4c6;border:1.5px solid var(--line);border-left:.28rem solid var(--botanical);overflow-wrap:anywhere}
+.slip .multi-lev{border:1.5px solid rgba(22,27,38,.42);border-radius:.24rem;min-height:3.1rem;margin-top:.34rem;padding:.38rem .62rem;background:#fbf6ea}
+.slip .multi-lev:has(input:checked){border:2px solid var(--line);background:#e8f3ee;box-shadow:inset .34rem 0 0 var(--botanical)}
+.slip .multi-lev .lev{flex:0 0 1.62rem;height:1.62rem;border-radius:.22rem;background:#fffaf0;box-shadow:inset 0 0 0 2px var(--line)}
+.slip .multi-lev .lev::before{display:none}
+.slip .multi-lev .lev::after{left:50%;top:45%;width:.66rem;height:.38rem;margin:-.21rem 0 0 -.33rem;border-radius:0;background:transparent;box-shadow:none;border-left:2.6px solid #fffaf0;border-bottom:2.6px solid #fffaf0;transform:rotate(-45deg) scale(0);opacity:0}
+.slip .multi-lev input:checked+.lev{background:var(--botanical)}
+.slip .multi-lev input:checked+.lev::after{transform:rotate(-45deg) scale(1);opacity:1}
+/* Numeric input with optional unit */
+.num-wrap{clear:both;display:flex;flex-wrap:wrap;align-items:stretch;gap:.45rem .55rem;max-width:100%;min-width:0}
+.num-wrap .typer{flex:0 1 10.5rem;min-width:min(7.5rem,100%);max-width:100%}
+.num-in{font-variant-numeric:tabular-nums}
+.num-unit{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;max-width:100%;padding:.36rem .78rem;border-radius:.32rem;font:700 .96rem/1.3 var(--f-r);color:var(--ink);background:var(--plate);border:2px solid var(--line);overflow-wrap:anywhere}
+/* Inline Fill-in-the-Blanks (Cloze) */
+.cloze-p{clear:both;margin:.15rem 0 .25rem;font:400 1.04rem/2.15 var(--f-r);color:var(--ink);overflow-wrap:anywhere}
+.cloze-in{display:inline-block;vertical-align:baseline;width:min(10.5rem,calc(100% - .44rem));min-width:min(6rem,calc(100% - .44rem));max-width:calc(100% - .44rem);min-height:2.75rem;margin:.18rem .22rem;padding:.34rem .58rem .26rem;font:700 1.02rem/1.3 var(--f-r);color:var(--blueink);background:#fffdf6;border:1.5px solid rgba(22,27,38,.55);border-bottom:3px solid var(--line);border-radius:.24rem .24rem .1rem .1rem}
+.cloze-in:focus-visible,.cloze-in.kf:focus{outline:3px solid var(--fo)!important;outline-offset:2px!important;box-shadow:0 0 0 3px var(--fi)!important}
 
 /* A painted strongbox, bolted at the corners */
 .sbox{position:relative;padding:1.25rem 1.35rem 1.05rem;display:flex;flex-direction:column;align-items:center;
@@ -530,6 +588,11 @@ fieldset{margin:0;border:0;min-width:0}
 .stud:not(:disabled):active{transform:translate(.1rem,.12rem);box-shadow:inset 0 0 0 2px var(--line)}
 .stud:disabled{opacity:.4}
 .when{flex:none;font:700 .96rem/1.1 var(--f-r);letter-spacing:.04em;color:var(--redink);border:2.5px solid var(--redink);border-radius:.3rem;padding:.26rem .48rem;transform:rotate(-4deg);background:rgba(255,250,238,.85);white-space:normal}
+.ord-ends{display:flex;flex-wrap:wrap;align-items:center;margin:0 0 .6rem;padding:0;min-width:0;max-width:100%}
+#order + .ord-ends{margin:.6rem 0 0}
+.ord-ends.ord-top{justify-content:flex-start}
+.ord-ends.ord-bot{justify-content:flex-end}
+.ord-end{display:inline-flex;align-items:center;gap:.32rem;max-width:100%;margin:0;padding:.24rem .72rem;border-radius:.24rem;font:700 .88rem/1.28 var(--f-d);letter-spacing:.02em;color:var(--ink);background:var(--cream);border:2px solid var(--line);overflow-wrap:anywhere}
 
 /* ---------- Sorting: a teal felt desk, slips, and fat painted rubber stamps ---------- */
 .desk{padding:1rem 1.05rem 1.2rem;border-radius:.4rem;background:var(--grain),#1f6f68;
@@ -913,6 +976,8 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
   .portrait>button:hover{transform:rotate(-1.2deg)}
   .portrait>button:hover .gilt{filter:brightness(1.1)}
   .mcard:hover{transform:translateY(-.3rem)}
+  .pair-chip:not([aria-pressed=true]):hover,.wb-chip:not([aria-pressed=true]):not([data-used=true]):hover{background:#fffaf0;transform:translate(-.04rem,-.05rem)}
+  .pair-opt:not(.on):not([aria-pressed=true]):hover,.pair-clear:hover{border-color:var(--line);background:#fff3d6}
   .shackle:not(:disabled):hover{transform:translateY(-.24rem)}
   .dial .nub:hover{color:#fff;transform:scale(1.15)}
   .key:not(:disabled):hover{transform:rotate(-26deg)}
@@ -1001,7 +1066,8 @@ h2.said{margin:.1rem 0 0;font:700 1.5rem/1.2 var(--f-d);letter-spacing:.005em;co
 html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 [data-readable=on] body{line-height:1.6;word-spacing:.08em}
 [data-readable=on] :is(#view,#examine,#pause,#teacher-key) *{letter-spacing:.02em}
-[data-readable=on] :is(.story,.rules,.result,.icard .p,.sheet,.hint,.note,.lever,#order .t,.ev .txt,.page li button,.how,.msg){line-height:1.6}
+[data-readable=on] :is(.story,.rules,.result,.icard .p,.sheet,.hint,.note,.lever,#order .t,.ev .txt,.page li button,.how,.msg,.multi-note){line-height:1.6}
+[data-readable=on] .cloze-p{line-height:2.5}
 [data-readable=on] :is(.sheet,.note,.story){max-width:38rem}
 [data-readable=on] .vol,[data-readable=on] .story,[data-readable=on] .slip,[data-readable=on] #order li,[data-readable=on] .ev,[data-readable=on] .clues>li,[data-readable=on] .ledger,[data-readable=on] .rules,[data-readable=on] .result,[data-readable=on] .tag,[data-readable=on] .klabel,[data-readable=on] #draft{transform:none}
 
@@ -1070,10 +1136,13 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 [data-contrast=more][data-type=matching][data-look=books]{--wa:#061f1d;--wb:#041312;--wdoor:#581117}
 [data-contrast=more][data-type=matching][data-look=portraits]{--wa:#1c0a22;--wb:#110515;--wdoor:#0b3b33}
 [data-contrast=more][data-type=matching][data-look=cards]{--wa:#0a1633;--wb:#050c1f;--wdoor:#581117}
+[data-contrast=more][data-type=matching][data-look=specimens]{--wa:#081c17;--wb:#04120e;--wdoor:#581117}
 [data-contrast=more][data-type=quiz]{--wa:#1e1505;--wb:#120c03;--wdoor:#581117}
 [data-contrast=more][data-type=ordering]{--wa:#240c0b;--wb:#160706;--wdoor:#0b3b33}
 [data-contrast=more][data-type=sorting]{--wa:#071b24;--wb:#041016;--wdoor:#581117}
 [data-contrast=more][data-type=cipher]{--wa:#0a1f12;--wb:#06130b;--wdoor:#311336}
+[data-contrast=more][data-type=pairs]{--wa:#081629;--wb:#050e1c;--wdoor:#581117}
+[data-contrast=more][data-type=passage]{--wa:#170d1c;--wb:#0e0812;--wdoor:#0b3b33}
 [data-contrast=more][data-type=reflection],[data-contrast=more][data-screen=end]{--wa:#130c29;--wb:#0a0618}
 
 [data-contrast=more] #light,[data-contrast=more] #grainfx,[data-contrast=more] .dust,[data-contrast=more] .lantern,[data-contrast=more] .beam,[data-contrast=more] .decor,[data-contrast=more] .pin,[data-contrast=more] .ink,
@@ -1153,6 +1222,11 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 [data-contrast=more] .desk{background:#0a3029;border:3px solid var(--mustard);box-shadow:var(--pop)}
 [data-contrast=more] #qf,[data-contrast=more] .sbox{background:#0d1930;border:3px solid var(--mustard);box-shadow:var(--pop)}
 [data-contrast=more] .board{background:#29160a;border:3px solid var(--mustard);box-shadow:var(--pop)}
+[data-contrast=more] .pair-head{color:#fff}
+[data-contrast=more] .pair-num,[data-contrast=more] .pair-picked b{background:#000;color:#fff}
+[data-contrast=more] .pair-picked[data-empty=true]{color:#000}
+[data-contrast=more] .pb-tag[data-state=ok]{color:#000;background:#e6f6ef;border:2px solid #000}
+[data-contrast=more] .pb-tag[data-state=no]{color:#7a0f08;background:#fffdf6;border:2px dashed #7a0f08}
 
 /* Deep jewel-toned book spines (11:1–14:1 contrast with white titles) */
 [data-contrast=more] .vol{background:linear-gradient(rgba(0,0,0,.36),rgba(0,0,0,.36)),var(--c,#102a63);color:#fff;border:2px solid #fffdf6;transform:none;box-shadow:none}
@@ -1176,6 +1250,11 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
 [data-contrast=more] .lev::after{background:#000;box-shadow:none}
 [data-contrast=more] .lever input:checked+.lev{background:var(--mustard);border-color:#000}
 [data-contrast=more] .lever input:checked+.lev::after{background:#000}
+[data-contrast=more] .multi-note{background:#fffdf6;color:#000;border:2px solid #000;border-left:5px solid #093c35}
+[data-contrast=more] .cloze-p{color:#000}
+[data-contrast=more] .num-unit{background:var(--mustard);color:#000;border:2.5px solid #000;box-shadow:none}
+[data-contrast=more] .cloze-in{background:#fffdf6;color:#000;border:2px solid #000;border-bottom:4px solid #000;box-shadow:none}
+[data-contrast=more] .ord-end{background:var(--mustard);color:#000;border:2.5px solid #000;box-shadow:none}
 
 /* Sorting stamps (keeps dashed unstamped / >=2.5px solid stamped for checkDrawn) */
 [data-contrast=more] .seg button{border:2px dashed #000;color:#000;background:#f4efe0;box-shadow:none;transform:none}
@@ -1311,6 +1390,12 @@ html[data-readable=on]{font-size:112.5%;--f-d:var(--f-r);--f-ty:var(--f-r)}
   #draft u{background:Canvas;color:CanvasText;border:1px solid CanvasText}
   h2.bplate,.placard,#draft,.story,.tag,.klabel,.ledger,.rules,.result,.note{transform:none}
   .cwheel .wheel{border:1px solid CanvasText}.slip .dec{background:Canvas;color:CanvasText;border:1px solid CanvasText}.cwheel .set,.cwheel .set b,.subhint{color:CanvasText;opacity:1}
+  .num-unit,.ord-end{border:2px solid CanvasText;background:Canvas;color:CanvasText}
+  .cloze-in{color:FieldText;background:Field;border:2px solid CanvasText;border-bottom:3px solid CanvasText}
+  .multi-note,.cloze-p,.pair-head{color:CanvasText}
+  .pair-num,.pair-picked b{background:Canvas;color:CanvasText;border:1px solid CanvasText}
+  .pb-tag{color:CanvasText;background:Canvas;border:1px solid CanvasText}
+  .pb-tag[data-state=ok]{border:2px solid Highlight}
 }
 
 /* ---------- Focus: one high-contrast two-tone ring for everything ---------- */
@@ -2085,7 +2170,7 @@ function unexamine(){
   const back = exFrom && exFrom.isConnected ? exFrom : stage.querySelector("h2") || stage; exFrom = null;
   back.focus();
   if (!calm() && back !== stage && back.animate && stage.contains(back)) {
-    const settle = back.closest(".icard,.story,.rules,.result,.hint,.vol,.mcard,.portrait > button") || back;
+    const settle = back.closest(".icard,.story,.rules,.result,.hint,.vol,.mcard,.specimen > button,.portrait > button") || back;
     if (settle && settle.animate) settle.animate([{ transform: "scale(1.045)" }, { transform: "scale(.985)", offset: .55 }, { transform: "scale(1)" }], { duration: 220, composite: "add", easing: "ease-out" });
   }
   return true;
@@ -2096,7 +2181,7 @@ stage.addEventListener("click", e => {
   const it = EX[+el.dataset.ex]; if (it) examine(it.html, { ...it.opt, from: el });
 });
 stage.addEventListener("contextmenu", e => {
-  const el = e.target.closest(".vol, .portrait > button, .mcard"); if (!el || !stage.contains(el)) return;
+  const el = e.target.closest(".vol, .portrait > button, .mcard, .specimen > button"); if (!el || !stage.contains(el)) return;
   e.preventDefault();
   const it = EX[+el.dataset.ex];
   toggleDecoy(el, it && it.opt ? it.opt.label : "");
@@ -2152,6 +2237,7 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (unexamine()) return e.preventDefault();
   if (closePause()) return;
+  if (roomEscape && roomEscape()) return e.preventDefault();
   if (FS.isOn() || FS.recentlyExited()) return;
   if (PREVIEW) return parent.postMessage({ er: "escape" }, "*");    // Esc inside the editor's preview closes the preview
   openPause();
@@ -2245,7 +2331,7 @@ function quip(kind, i){
 function debriefHtml(r){
   const items = ER.recap(r), why = String(r.debrief || "").trim();
   if (!items.length && !why) return "";
-  const li = items.map(x => `<li>${x.term ? `<b>${fmt(x.term)}</b>${x.text ? " " : ""}` : ""}${x.text ? fmt(x.text) : ""}</li>`).join("");
+  const li = items.map(x => `<li>${x.term ? `<b>${fmt(x.term)}</b>${x.text ? (r.type === "pairs" || r.type === "passage" ? " — " : " ") : ""}` : ""}${x.text ? fmt(x.text) : ""}</li>`).join("");
   return `<section class="debrief paper" id="debrief" aria-labelledby="debrief-h"><h3 id="debrief-h">What you just unlocked</h3>${li ? `<ul>${li}</ul>` : ""}${why ? `<p class="why"><b>Why it matters.</b> ${fmt(why)}</p>` : ""}${listen("debrief", "the recap", b => [b.closest(".debrief")], "")}</section>`;
 }
 function showDebrief(){
@@ -2348,7 +2434,10 @@ const keyLock = (label, action, { form = "", total = 0, what = "right", variant 
 /* Under every lock: one plain sentence on how to work it, then the result of the last try (#msg; it is also
    sent to the live region by setMsg). */
 const howListen = () => listen("how", "how to work the lock", () => [$("#how")], "dark");
-const mech = (inner, room) => `<div class="mech">${room.type === "matching" ? "" : `<h3 class="sr">The lock</h3>`}${inner}<p class="how" id="how">${esc(ER.a11yHow(room))}</p>${howListen()}<p class="msg" id="msg"></p><div class="quip" id="quip" hidden></div>${hintBlock(room)}</div>`;
+const howText = room => ER.a11yHow(room)
+  || (room.type === "pairs" ? "Match every item with its partner using the letter buttons on each row (or select a partner chip above and click a row), then press “Check pairs” (the handle) to try the lock."
+    : room.type === "passage" ? `Fill in every blank in the manuscript${room.wordBank ? " by typing or pressing words from the word bank" : ""}, then press “Check answers” (the handle) to try the lock.` : "");
+const mech = (inner, room) => `<div class="mech">${room.type === "matching" ? "" : `<h3 class="sr">The lock</h3>`}${inner}<p class="how" id="how">${esc(howText(room))}</p>${howListen()}<p class="msg" id="msg"></p><div class="quip" id="quip" hidden></div>${hintBlock(room)}</div>`;
 
 /* The combination padlock: one dial per character. Each dial is a flat window with a strip of characters
    that slides up or down a notch. #answer is a real text field kept in step with the dials, so typing
@@ -2490,18 +2579,19 @@ function enterRoom(n, baseDelay = 120){
     const dir = i % 2 ? 1 : -1;
     run(el, springFrames((p, t) => ({ transform: `rotate(${(dir * 3 * (1 - p)).toFixed(2)}deg)`, opacity: Math.min(1, t * 2.4) }), SPRING.pend), { duration: 620, delay: baseDelay + 45 + Math.min(i, 8) * 32 });
   });
-  stage.querySelectorAll(".mcard").forEach((el, i) => fadeUp(el, baseDelay + 45 + Math.min(i, 8) * 28, .85, false));
+  stage.querySelectorAll(".mcard,.specimen > button").forEach((el, i) => fadeUp(el, baseDelay + 45 + Math.min(i, 8) * 28, .85, false));
   stage.querySelectorAll(".icard").forEach((el, i) => fadeUp(el, baseDelay + 110 + Math.min(i, 7) * 32, .8, false));
-  stage.querySelectorAll(".slip").forEach((el, i) => fadeUp(el, baseDelay + 60 + Math.min(i, 6) * 36, .85, true));
+  stage.querySelectorAll(".slip,.pair-row").forEach((el, i) => fadeUp(el, baseDelay + 60 + Math.min(i, 6) * 36, .85, true));
   stage.querySelectorAll("#order li").forEach((el, i) => run(el, [{ transform: "translateX(-1rem)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }], { duration: 340, delay: baseDelay + 50 + Math.min(i, 7) * 32, easing: "cubic-bezier(.22,1,.36,1)", composite: "add" }));
   stage.querySelectorAll(".ev").forEach((el, i) => fadeUp(el, baseDelay + 50 + Math.min(i, 7) * 30, .8, true));
+  fadeUp(stage.querySelector(".manuscript"), baseDelay + 55, .8, false);
   fadeUp(stage.querySelector(".cwheel"), baseDelay + 45, .75, false);
   fadeUp(stage.querySelector(".mirror"), baseDelay + 55, .85, false);
 }
 function go(n, { focus = true, announce = "" } = {}){
   const first = !shown; shown = true;
   const show = () => {
-    S.room=n; delete root.dataset.solved; EX = []; putDialCode = null; document.getElementById("confetti")?.remove(); unexamine(); READ.stop(); READS = {}; solvedRoom = -1; roomState = null; scene.classList.remove("has-quip");
+    S.room=n; delete root.dataset.solved; EX = []; putDialCode = null; document.getElementById("confetti")?.remove(); unexamine(); READ.stop(); READS = {}; solvedRoom = -1; roomState = null; roomEscape = null; scene.classList.remove("has-quip");
     ajarFx.forEach(a => { try { a.cancel(); } catch(e){} }); ajarFx = [];
     renderDoors(); (n===0 ? intro : n>ROOMS.length ? finish : () => room(n))();
     if (n >= 2 && n <= ROOMS.length) PROG.save(n);
@@ -2575,7 +2665,7 @@ function storyBtn(story, reference){
 /* "Describe this room": everything in the room as plain text in reading order (the note, each object with its
    code, the clues, the lock and how to work it). It is built from the content by ER.a11yDescribe, plus where
    the cards and stamps are right now. */
-let roomState = null;
+let roomState = null, roomEscape = null;
 function describeHtml(r, n){
   const part = p => `<h3>${fmt(p.h)}</h3>${(p.text || []).map(t => `<p>${fmt(t)}</p>`).join("")}${p.list ? `<${p.ordered ? "ol" : "ul"}>${p.list.map(x => `<li>${fmt(x)}</li>`).join("")}</${p.ordered ? "ol" : "ul"}>` : ""}`;
   return `<h2>Room ${n} of ${ROOMS.length}: ${esc(r.title || "")}</h2>` + ER.a11yDescribe(r, roomState ? roomState() : {}).map(part).join("");
@@ -2668,8 +2758,8 @@ function intro(){
 function room(n){
   const r = ROOMS[n-1];
   root.dataset.screen = "room"; root.dataset.type = r.type;
-  if (r.type === "matching") root.dataset.look = ER.look(r); else delete root.dataset.look;
-  const TYPES = { matching, quiz, ordering, sorting, reflection, cipher };
+  if (r.type === "matching") root.dataset.look = r.look === "specimens" ? "specimens" : ER.look(r); else delete root.dataset.look;
+  const TYPES = { matching, quiz, ordering, sorting, reflection, cipher, pairs, passage };
   (Object.prototype.hasOwnProperty.call(TYPES, r.type) ? TYPES[r.type] : unknown)(r, n);
   wireHints(r);
   const desc = $("#describe"); if (desc) desc.onclick = () => examine(describeHtml(r, n), { from: desc, label: "Room description", cls: "about" });
@@ -2698,7 +2788,13 @@ const LOOK = {
   portraits: (m) => `<span class="rail" aria-hidden="true"></span><ul class="gallery" role="list" style="--cols:${m.display.length <= 8 ? Math.max(4, m.display.length) : Math.ceil(m.display.length/2)};--colst:${m.display.length <= 3 ? 3 : 4}">${m.display.map((c,i)=>`<li class="portrait"><button type="button" ${ex(objCard(c, m.code[c.k]), { label: plain(c.term), code: m.code[c.k] })}>
       <span class="gilt" aria-hidden="true"><span class="sitter" style="--pc:${PAINT[ER.hash(plain(c.term)) % PAINT.length]}">${bust(plain(c.term), i)}<i>${esc(ER.initials(c.term))}</i></span></span>
       <span class="pname"><span class="nm">${c.icon?`<span class="ico" aria-hidden="true">${esc(c.icon)}</span>`:""}<strong>${fmt(c.term)}</strong></span>${c.detail?` <span class="yrs">${fmt(c.detail)}</span>`:""}
-      <span class="plate"><span class="sr"> Code </span>${m.numbers?`<small aria-hidden="true">No.</small>`:""}<b>${esc(m.code[c.k])}</b></span></span></button></li>`).join("")}</ul>`
+      <span class="plate"><span class="sr"> Code </span>${m.numbers?`<small aria-hidden="true">No.</small>`:""}<b>${esc(m.code[c.k])}</b></span></span></button></li>`).join("")}</ul>`,
+  specimens: (m) => `<div class="spec-case"><ul class="specimens" role="list">${m.display.map((c,i)=>{
+      const pal = typeof SPECIMEN_COLORS !== "undefined" ? SPECIMEN_COLORS : BOOK_COLORS;
+      return `<li class="specimen"><button type="button" class="spec-card" style="--sc:${pal[i % pal.length]}" ${ex(objCard(c, m.code[c.k]), { label: plain(c.term), code: m.code[c.k] })}>
+      <span class="sp-pins" aria-hidden="true">${typeof SPECIMEN_PINS !== "undefined" ? SPECIMEN_PINS : ""}</span>
+      <span class="spec-body"><span class="plate"><span class="sr">Code </span>${m.numbers?`<small aria-hidden="true">No.</small>`:""}<b>${esc(m.code[c.k])}</b></span>
+      <span class="sname">${c.icon?`<span class="ico" aria-hidden="true">${esc(c.icon)}</span>`:""}<strong>${fmt(c.term)}</strong></span>${c.detail?`<span class="detail">${fmt(c.detail)}</span>`:""}</span></button></li>`; }).join("")}</ul></div>`
 };
 const CLUE_CHK = svg("0 0 16 16", `<rect class="cd-box" x="2.2" y="2.2" width="11.6" height="11.6" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><g class="cd-chk"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.2" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8"/><path d="M4.8 8.2 7.1 10.6 11.4 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`);
 const CHK_OK = svg("0 0 16 16", `<path d="M3.2 8.4 6.5 11.7 12.8 4.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -2723,11 +2819,11 @@ function clearCheckTag(el){
   el.querySelector(".chk-tag")?.remove();
 }
 function matching(r, n){
-  const m = ER.matching(r), look = ER.look(r), cn = m.answerCards.length;
+  const m = ER.matching(r), look = r.look === "specimens" ? "specimens" : ER.look(r), cn = m.answerCards.length;
   const clueName = i => m.numbers ? String.fromCharCode(65 + i) : String(i + 1);
-  const things = look === "books" ? "Books on the shelf" : look === "portraits" ? "Portraits on the wall" : "Cards in the drawer";
+  const things = look === "books" ? "Books on the shelf" : look === "portraits" ? "Portraits on the wall" : look === "specimens" ? "Specimens in the display case" : "Cards in the drawer";
   stage.innerHTML = roomHead(r,n) + `<div class="obj"><h3 class="sr">${things}</h3>${LOOK[look](m)}
-    <p class="subhint">Select any ${look === "books" ? "book" : look === "portraits" ? "portrait" : "card"} to inspect it up close or mark it as a decoy.</p>
+    <p class="subhint">Select any ${look === "books" ? "book" : look === "portraits" ? "portrait" : look === "specimens" ? "specimen" : "card"} to inspect it up close or mark it as a decoy.</p>
     <h3 class="cap">${esc(r.cluesHeading || "Clues")}</h3>
     <ol class="clues" role="list" style="--per:${cn > 6 ? Math.ceil(cn/2) : Math.max(cn, 3)}">${m.answerCards.map((c,i)=>`<li><div class="icard paper ruled"><span class="pin" aria-hidden="true"></span><button type="button" class="no" ${ex(`<h2>Clue ${clueName(i)}</h2><p>${fmt(c.clue)}</p>`, { cls: "ruled", label: "Clue " + clueName(i) })}>Clue ${clueName(i)}</button><span class="p">${fmt(c.clue)}</span><div class="icard-foot">${listen("clue-" + i, "Clue " + clueName(i), b => { const card = b.closest(".icard"); return [card.querySelector(".no"), card.querySelector(".p")]; })}<button type="button" class="clue-done" aria-pressed="false" aria-label="Mark done: Clue ${clueName(i)}" data-clue="${clueName(i)}">${CLUE_CHK}<span class="cd-lbl">Mark done</span></button></div></div></li>`).join("")}</ol></div>`
     + mech(dialLock(r, m), r);
@@ -2752,16 +2848,89 @@ function matching(r, n){
   $("#try").onclick = check; wireDials(m, check);
 }
 
-/* ---- Quiz: question slips on the strongbox; typed answers and levers; all must be right ---- */
+/* ---- Quiz: question slips on the strongbox; 6 classroom kinds; all must be right ---- */
+const Q_KINDS = new Set(["short", "choice", "truefalse", "multi", "number", "blank"]);
+const qKind = q => Q_KINDS.has(q && q.kind) ? q.kind : "short";
+function parseClozeLocal(text){
+  if (ER.parseCloze) return ER.parseCloze(text);
+  const s = String(text ?? ""), parts = [], blanks = [];
+  const re = /\[\[([^\]]+)\]\]/g; let last = 0, m, idx = 0;
+  while ((m = re.exec(s))) {
+    if (m.index > last) parts.push({ type: "text", text: s.slice(last, m.index) });
+    const raw = m[1], answers = raw.split("|").map(a => a.trim()).filter(Boolean);
+    const b = { type: "blank", index: idx++, answers, raw };
+    parts.push(b); blanks.push(b); last = re.lastIndex;
+  }
+  if (last < s.length) parts.push({ type: "text", text: s.slice(last) });
+  return { parts, blanks };
+}
+function clozeSpoken(text){
+  const s = ER.clozePlain ? ER.clozePlain(text, "spoken")
+    : parseClozeLocal(text).parts.map(p => p.type === "blank" ? `blank ${p.index + 1}` : p.text).join("");
+  return plain(s);
+}
+function parseNumVal(raw){
+  if (ER.parseNum) return ER.parseNum(raw);
+  const s = String(raw ?? "").trim().replace(/,/g, "");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+function checkNumVal(input, numAnswer, tolerance){
+  if (ER.checkNumber) return ER.checkNumber(input, numAnswer, tolerance);
+  const v = parseNumVal(input), ans = parseNumVal(numAnswer);
+  if (v === null || ans === null) return false;
+  const tol = Math.max(0, Number(tolerance) || 0);
+  return Math.abs(v - ans) <= tol + 1e-9;
+}
+function quizChoiceOrder(r, q, i){
+  const opts = (q.choices || []).map((text, origIdx) => ({ text, origIdx })).filter(x => String(x.text).trim());
+  if (r.shuffleChoices === true && opts.length > 1) {
+    return ER.scramble(opts.length, String(r.title || "") + "|" + i).map(k => opts[k]);
+  }
+  return opts;
+}
 function quiz(r, n){
   const qs = r.questions || [];
-  stage.innerHTML = roomHead(r,n) + `<div class="obj"><form id="qf" novalidate>${qs.map((q,i)=>`
-    <fieldset class="slip paper"><span class="qn" aria-hidden="true">${i+1}</span><legend><span class="sr">${i+1}. </span>${fmt(q.prompt)}</legend>${
-      q.kind==="choice"
-        ? (q.choices||[]).map((c,j)=>String(c).trim()?`<label class="lever"><input type="radio" name="q${i}" value="${j}"><span class="lev" aria-hidden="true"></span><span class="lt">${fmt(c)}</span></label>`:"").join("")
-        : `<span class="typer"><input type="text" name="q${i}" aria-label="Answer to question ${i+1}" autocomplete="off" spellcheck="false"></span>`
-    }${listen("q-" + (i+1), "question " + (i+1), b => { const f = b.closest("fieldset"), ch = [...f.querySelectorAll(".lt")];
-      return [`Question ${i+1}.`, f.querySelector("legend"), ...(ch.length ? ["Choices:", ...ch] : ["Type your answer."])]; })}</fieldset>`).join("")}</form></div>`
+  const parsedClozes = qs.map(q => qKind(q) === "blank" ? parseClozeLocal(q.prompt) : null);
+  stage.innerHTML = roomHead(r,n) + `<div class="obj"><form id="qf" novalidate>${qs.map((q,i)=>{
+    const k = qKind(q);
+    let head = `<legend id="ql${i}"><span class="sr">${i+1}. </span>${fmt(q.prompt)}</legend>`;
+    let body = "";
+    if (k === "choice") {
+      body = quizChoiceOrder(r, q, i).map(o =>
+        `<label class="lever"><input type="radio" name="q${i}" value="${o.origIdx}"><span class="lev" aria-hidden="true"></span><span class="lt">${fmt(o.text)}</span></label>`).join("");
+    } else if (k === "truefalse") {
+      body = `<fieldset class="tf-group" role="radiogroup" aria-labelledby="ql${i}">${[["true", "True"], ["false", "False"]].map(([val, lbl]) =>
+        `<label class="lever"><input type="radio" name="q${i}" value="${val}"><span class="lev" aria-hidden="true"></span><span class="lt">${lbl}</span></label>`).join("")}</fieldset>`;
+    } else if (k === "multi") {
+      body = `<p class="multi-note" id="mn${i}">Select all that apply.</p>` + quizChoiceOrder(r, q, i).map(o =>
+        `<label class="lever multi-lev"><input type="checkbox" name="q${i}" value="${o.origIdx}" aria-describedby="mn${i}"><span class="lev" aria-hidden="true"></span><span class="lt">${fmt(o.text)}</span></label>`).join("");
+    } else if (k === "number") {
+      const unit = String(q.unit || "").trim();
+      body = `<div class="num-wrap"><span class="typer"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" name="q${i}" id="q${i}" class="num-in" aria-label="Numeric answer to question ${i+1}${unit ? ` (${esc(unit)})` : ""}"${unit ? ` aria-describedby="nu${i}"` : ""}></span>${unit ? `<span class="num-unit" id="nu${i}">${esc(unit)}</span>` : ""}</div>`;
+    } else if (k === "blank") {
+      const parsed = parsedClozes[i], bps = parsed.parts.filter(p => p.type === "blank");
+      if (bps.length) {
+        head = `<legend id="ql${i}"><span class="sr">${i+1}. </span>Fill in the ${bps.length === 1 ? "blank" : "blanks"}</legend>`;
+        body = `<p class="cloze-p">${parsed.parts.map(p => p.type === "blank"
+          ? `<input type="text" class="cloze-in" name="q${i}_b${p.index}" aria-label="Question ${i+1}, blank ${p.index+1}" autocomplete="off" spellcheck="false">`
+          : fmt(p.text)).join("")}</p>`;
+      } else {
+        body = `<span class="typer"><input type="text" name="q${i}" aria-label="Answer to question ${i+1}" autocomplete="off" spellcheck="false"></span>`;
+      }
+    } else {
+      body = `<span class="typer"><input type="text" name="q${i}" aria-label="Answer to question ${i+1}" autocomplete="off" spellcheck="false"></span>`;
+    }
+    const readFn = b => {
+      if (k === "blank") return [`Question ${i+1}.`, clozeSpoken(q.prompt)];
+      const f = b.closest("fieldset"), leg = f.querySelector("legend"), ch = [...f.querySelectorAll(".lt")];
+      if (k === "multi") return [`Question ${i+1}.`, leg, "Select all that apply.", ...(ch.length ? ["Choices:", ...ch] : [])];
+      if (k === "number") { const u = String(q.unit || "").trim(); return [`Question ${i+1}.`, leg, u ? `Type a number in ${u}.` : "Type a number."]; }
+      return [`Question ${i+1}.`, leg, ...(ch.length ? ["Choices:", ...ch] : ["Type your answer."])];
+    };
+    return `<fieldset class="slip paper" data-kind="${k}"><span class="qn" aria-hidden="true">${i+1}</span>${head}${body}${listen("q-" + (i+1), "question " + (i+1), readFn)}</fieldset>`;
+  }).join("")}</form></div>`
     + mech(`<div class="sbox"><span class="rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${keyLock(lockText(r.lockLabel) || "Strongbox", "Check answers", { form: "qf", total: qs.length, variant: "strongbox" })}</div>`, r);
   const qf = $("#qf");
   wireInputs(qf);
@@ -2769,14 +2938,59 @@ function quiz(r, n){
   qf.addEventListener("change", e => clearCheckTag(e.target.closest(".slip")));
   qf.onsubmit = e => {
     e.preventDefault();
-    const blank = qs.some((q,i) => q.kind==="choice" ? !document.querySelector(`input[name=q${i}]:checked`) : !ER.norm(document.querySelector(`input[name=q${i}]`).value));
+    const blank = qs.some((q, i) => {
+      const k = qKind(q);
+      if (k === "choice" || k === "truefalse" || k === "multi") return !qf.querySelector(`input[name=q${i}]:checked`);
+      if (k === "number") return !String(qf.querySelector(`input[name=q${i}]`).value || "").trim();
+      if (k === "blank") {
+        const bps = parsedClozes[i].parts.filter(p => p.type === "blank");
+        return bps.length ? bps.some(b => !ER.norm(qf.querySelector(`input[name=q${i}_b${b.index}]`).value)) : !ER.norm(qf.querySelector(`input[name=q${i}]`).value);
+      }
+      return !ER.norm(qf.querySelector(`input[name=q${i}]`).value);
+    });
     if (blank) return notYet("Answer every question first.");
+    const badNum = qs.findIndex((q, i) => qKind(q) === "number" && parseNumVal(qf.querySelector(`input[name=q${i}]`).value) === null);
+    if (badNum >= 0) return notYet(`Enter a number for Question ${badNum + 1}.`);
     const slips = [...qf.querySelectorAll(".slip")];
     let right = 0;
-    qs.forEach((q,i) => {
+    qs.forEach((q, i) => {
+      const k = qKind(q);
       let ok = false;
-      if (q.kind==="choice") { const v = document.querySelector(`input[name=q${i}]:checked`); ok = !!(v && +v.value === q.correct); }
-      else { const v = ER.norm(document.querySelector(`input[name=q${i}]`).value); ok = !!(v && ER.accepted(q.answers).includes(v)); }
+      if (k === "choice") {
+        const v = qf.querySelector(`input[name=q${i}]:checked`);
+        ok = ER.checkQuestion ? ER.checkQuestion(q, v ? v.value : null) : !!(v && +v.value === +q.correct);
+      } else if (k === "truefalse") {
+        const v = qf.querySelector(`input[name=q${i}]:checked`);
+        ok = ER.checkQuestion ? ER.checkQuestion(q, v ? v.value : null) : !!(v && (v.value === "true") === (q.tfCorrect === true));
+      } else if (k === "multi") {
+        const picked = [...qf.querySelectorAll(`input[name=q${i}]:checked`)].map(el => +el.value).sort((a, b) => a - b);
+        if (ER.checkQuestion) ok = ER.checkQuestion(q, picked);
+        else {
+          const want = [...new Set((q.correctSet || []).map(Number).filter(v => Number.isInteger(v) && v >= 0))].sort((a, b) => a - b);
+          ok = want.length > 0 && picked.length === want.length && picked.every((v, idx) => v === want[idx]);
+        }
+      } else if (k === "number") {
+        const raw = qf.querySelector(`input[name=q${i}]`).value;
+        ok = ER.checkQuestion ? ER.checkQuestion(q, raw) : checkNumVal(raw, q.numAnswer, q.tolerance);
+      } else if (k === "blank") {
+        const bps = parsedClozes[i].parts.filter(p => p.type === "blank");
+        if (bps.length) {
+          const vals = bps.map(b => qf.querySelector(`input[name=q${i}_b${b.index}]`).value);
+          ok = ER.checkQuestion ? ER.checkQuestion(q, vals) : bps.every((b, idx) => {
+            const v = ER.norm(vals[idx]);
+            if (!v) return false;
+            return Array.isArray(b.answers)
+              ? b.answers.map(ER.norm).filter(Boolean).includes(v)
+              : ER.accepted(b.answers != null ? b.answers : b.raw).includes(v);
+          });
+        } else {
+          const v = ER.norm(qf.querySelector(`input[name=q${i}]`).value);
+          ok = !!(v && ER.accepted(q.answers).includes(v));
+        }
+      } else {
+        const raw = qf.querySelector(`input[name=q${i}]`).value;
+        ok = ER.checkQuestion ? ER.checkQuestion(q, raw) : !!(ER.norm(raw) && ER.accepted(q.answers).includes(ER.norm(raw)));
+      }
       if (ok) right++;
       setCheckTag(slips[i], ok, "Right", "Try again", ".listen");
     });
@@ -2789,8 +3003,19 @@ function quiz(r, n){
 /* Typewriter keys and lever throws: sound, and a one-notch carriage nudge on the typed line. */
 function wireInputs(form){
   form.addEventListener("input", e => { if (e.target.type !== "text") return;
-    const t = e.target.closest(".typer"); if (t && !calm() && t.animate) t.animate([{ transform: "translateX(-2px)" }, { transform: "none" }], { duration: 70 }); });
-  form.addEventListener("change", e => { if (e.target.type === "radio") { SND.play("clack"); const lev = e.target.nextElementSibling; if (!calm() && lev && lev.animate) lev.animate([{ transform: "scale(.82)" }, { transform: "scale(1.16)", offset: .55 }, { transform: "scale(1)" }], { duration: 220, easing: "cubic-bezier(.22,1,.36,1)" }); } });
+    const t = e.target.closest(".typer") || (e.target.classList.contains("cloze-in") ? e.target : null);
+    if (t && !calm() && t.animate) t.animate([{ transform: "translateX(-2px)" }, { transform: "none" }], { duration: 70 }); });
+  form.addEventListener("change", e => { if (e.target.type === "radio" || e.target.type === "checkbox") { SND.play("clack"); const lev = e.target.nextElementSibling; if (!calm() && lev && lev.animate) lev.animate([{ transform: "scale(.82)" }, { transform: "scale(1.16)", offset: .55 }, { transform: "scale(1)" }], { duration: 220, easing: "cubic-bezier(.22,1,.36,1)" }); } });
+  if (form && form.tagName === "FORM") {
+    form.addEventListener("keydown", e => {
+      if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.target && e.target.tagName === "INPUT" && (e.target.type === "text" || e.target.classList.contains("cloze-in") || e.target.classList.contains("num-in"))) {
+        e.preventDefault();
+        const btn = $("#try");
+        if (btn && !btn.disabled && btn.getAttribute("aria-disabled") !== "true") btn.click();
+      }
+    });
+  }
   stage.querySelectorAll(".klabel").forEach(k => { k.style.pointerEvents = "auto"; k.style.cursor = "pointer"; k.onclick = () => $("#try").click(); });
 }
 
@@ -2897,8 +3122,11 @@ function cipher(r, n){
 function ordering(r, n){
   const items = r.items || [];
   let order = ER.scramble(items.length, (r.title||"") + items.map(i=>i.text).join("|"));
-  stage.innerHTML = roomHead(r,n) + `<div class="obj"><span class="ledge" aria-hidden="true">${typeof CHALK_TRAY !== "undefined" ? CHALK_TRAY : ""}</span><div class="board"><ol id="order" role="list">${order.map((idx,i)=>`<li class="paper" data-idx="${idx}"><span class="grip" title="Drag to move" aria-hidden="true"><span class="pos"></span></span><span class="sr pn"></span><span class="t" id="ot${idx}">${fmt(items[idx].text)}</span>
-      <button type="button" class="stud" aria-label="Move up" data-d="-1">${ICON.up}</button><button type="button" class="stud" aria-label="Move down" data-d="1">${ICON.down}</button></li>`).join("")}</ol></div></div>`
+  const rawStart = String(r.startLabel || "").trim(), rawEnd = String(r.endLabel || "").trim();
+  const hasEnds = !!(rawStart || rawEnd);
+  const startLab = rawStart || "Earliest", endLab = rawEnd || "Latest";
+  stage.innerHTML = roomHead(r,n) + `<div class="obj"><span class="ledge" aria-hidden="true">${typeof CHALK_TRAY !== "undefined" ? CHALK_TRAY : ""}</span><div class="board">${hasEnds ? `<p class="ord-ends ord-top"><span class="ord-end">${esc(startLab)}</span></p>` : ""}<ol id="order" role="list">${order.map((idx,i)=>`<li class="paper" data-idx="${idx}"><span class="grip" title="Drag to move" aria-hidden="true"><span class="pos"></span></span><span class="sr pn"></span><span class="t" id="ot${idx}">${fmt(items[idx].text)}</span>
+      <button type="button" class="stud" aria-label="Move up" data-d="-1">${ICON.up}</button><button type="button" class="stud" aria-label="Move down" data-d="1">${ICON.down}</button></li>`).join("")}</ol>${hasEnds ? `<p class="ord-ends ord-bot"><span class="ord-end">${esc(endLab)}</span></p>` : ""}</div></div>`
     + mech(keyLock(lockText(r.lockLabel) || "Order lock", "Check order", { total: items.length, what: "in place", variant: "vault" }), r);
   roomState = () => ({ order });
   const ol = $("#order"); wireInputs(ol);
@@ -2973,13 +3201,13 @@ function ordering(r, n){
 /* ---- Sorting: evidence slips and rubber stamps ----
    Each slip has a printed box per category (the real, labelled buttons). Pressing one stamps the slip.
    The big stamps on the ink pad do the same to the slip that is picked up, then move on to the next. */
-const INKS = ["#7d170e", "#1f3460", "#1f4a2a", "#4a1f55"];      // stamp inks, each 7:1 or more on paper
+const INKS = ["#7d170e", "#1f3460", "#14523a", "#542163", "#5c380f"];      // 5 stamp inks (oxblood, oxford, botanical, plum, umber), all >= 8:1 on vellum
 function sorting(r, n){
   const items = r.items || [], cats = r.categories || [];
   const pick = new Array(items.length).fill(null); let sel = -1;
   stage.innerHTML = roomHead(r,n) + `<div class="obj"><span class="obs-win" aria-hidden="true">${typeof OBS_WINDOW !== "undefined" ? OBS_WINDOW : ""}</span><div class="desk"><span class="blotter" aria-hidden="true"></span><span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span><ul class="slips" role="list">${items.map((it,i)=>`<li class="ev paper" data-i="${i}">
      <div class="grab"><button type="button" class="pick" aria-pressed="false" title="Pick up this slip, then press a stamp">Slip ${i+1}<span class="held"> · picked up</span></button><span class="txt">${fmt(it.text)}</span></div>
-     <span class="seg" role="group" aria-label="Stamp slip ${i+1} as">${cats.map((c,j)=>`<button type="button" data-i="${i}" data-v="${j}" aria-pressed="false" style="--sc:${INKS[j % INKS.length]};--sr:${[-4,3,-2,5][j % 4]}deg">${esc(c)}</button>`).join("")}</span></li>`).join("")}</ul></div></div>`
+     <span class="seg" role="group" aria-label="Stamp slip ${i+1} as">${cats.map((c,j)=>`<button type="button" data-i="${i}" data-v="${j}" aria-pressed="false" style="--sc:${INKS[j % INKS.length]};--sr:${[-4,3,-2,5,-3][j % 5]}deg">${esc(c)}</button>`).join("")}</span></li>`).join("")}</ul></div></div>`
     + mech(`<div class="stamps" role="group" aria-label="Rubber stamps: they stamp the slip you picked up">${cats.map((c,j)=>`<button type="button" class="stamp" data-v="${j}" style="--sc:${INKS[j % INKS.length]}"><span class="knob" aria-hidden="true"></span><span class="neck" aria-hidden="true"></span><span class="base">${esc(c)}<span class="sr"> stamp</span></span><span class="rub" aria-hidden="true"></span></button>`).join("")}</div><span class="tins" aria-hidden="true">${typeof INK_TINS !== "undefined" ? INK_TINS : ""}</span>`
       + keyLock(lockText(r.lockLabel) || "Sorting lock", "Submit", { total: items.length, what: "right", variant: "clipboard" }), r);
   roomState = () => ({ picks: pick });
@@ -3029,6 +3257,233 @@ function sorting(r, n){
     else fail(right > 0
       ? `${right} of ${items.length} are in the correct category — look again at the slips marked to try again.`
       : `0 of ${items.length} are in the correct category. Re-read each slip and try another stamp.`, right);
+  };
+}
+
+/* ---- Pairs: brass switchboard; match each left-side item with its right-side partner ---- */
+function pairs(r, n){
+  const ps = r.pairs || [];
+  const order = ER.scramble(ps.length, (r.title || "") + "|" + ps.map(p => p.right).join("|"));
+  const codeOf = k => k < 26 ? String.fromCharCode(65 + k) : String(k + 1);
+  const codeByOrig = {};
+  order.forEach((origR, k) => { codeByOrig[origR] = codeOf(k); });
+  const picked = new Array(ps.length).fill(null);
+  let held = null;
+  stage.innerHTML = roomHead(r, n) + `<div class="obj"><div class="switchboard">
+    <span class="switchboard-crest" aria-hidden="true">${typeof SWITCHBOARD_ART !== "undefined" ? SWITCHBOARD_ART : ""}</span>
+    <div class="pair-bank-wrap"><h3 class="pair-head" id="pb-h">${esc(r.rightHeading || "Partners to match")}</h3>
+      <div class="pair-bank" role="group" aria-labelledby="pb-h">${order.map((origR, k) =>
+        `<button type="button" class="pair-chip" data-p="${origR}" data-code="${codeOf(k)}" aria-pressed="false"><span class="code">${codeOf(k)}</span><span class="pc-txt">${fmt(ps[origR].right)}</span></button>`).join("")}</div></div>
+    <h3 class="pair-head" id="pl-h">${esc(r.leftHeading || "Items to match")}</h3>
+    <ol class="pair-list" aria-labelledby="pl-h" role="list">${ps.map((p, i) => `<li class="pair-row paper" data-i="${i}">
+      <div class="pair-top"><span class="pair-num" aria-hidden="true">${i + 1}</span><span class="pair-left">${fmt(p.left)}</span>${listen("pair-" + i, "item " + (i + 1), b => {
+        const row = b.closest(".pair-row"), pk = row.querySelector(".pair-picked");
+        return [`Item ${i + 1}.`, row.querySelector(".pair-left"), pk ? pk.textContent.trim() : "Not matched yet."];
+      })}</div>
+      <div class="pair-match-bar"><span class="pair-picked" data-empty="true">Not matched yet</span><button type="button" class="pair-clear" data-i="${i}" hidden aria-label="Clear match for ${esc(plain(p.left))}">Clear</button></div>
+      <div class="pair-seg" role="group" aria-label="Choose partner for ${esc(plain(p.left))}">${order.map((origR, k) =>
+        `<button type="button" class="pair-opt" data-i="${i}" data-v="${origR}" aria-pressed="false" aria-label="Pair ${esc(plain(p.left))} with ${codeOf(k)}: ${esc(plain(ps[origR].right))}">${codeOf(k)}</button>`).join("")}</div>
+    </li>`).join("")}</ol>
+  </div></div>`
+    + mech(`<div class="sbox"><span class="rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${keyLock(lockText(r.lockLabel) || "Switchboard lock", "Check pairs", { total: ps.length, what: "right", variant: "strongbox" })}</div>`, r);
+  roomState = () => ({ chosen: picked, pairs: picked });
+  roomEscape = () => {
+    if (held === null) return false;
+    held = null;
+    syncChips();
+    SND.play("tick");
+    say("Cleared selected partner.");
+    return true;
+  };
+  const sb = stage.querySelector(".switchboard"), rows = [...sb.querySelectorAll(".pair-row")], chips = [...sb.querySelectorAll(".pair-chip")];
+  wireInputs(sb);
+  const syncChips = () => {
+    const used = new Set(picked.filter(v => v != null));
+    chips.forEach(c => {
+      const p = +c.dataset.p;
+      c.setAttribute("aria-pressed", held === p ? "true" : "false");
+      if (used.has(p)) c.dataset.used = "true"; else delete c.dataset.used;
+    });
+    rows.forEach(row => row.classList.toggle("armed", held !== null));
+  };
+  const paintRow = i => {
+    const row = rows[i], v = picked[i], pk = row.querySelector(".pair-picked"), clr = row.querySelector(".pair-clear");
+    if (v != null && ps[v]) {
+      pk.innerHTML = `<b>${esc(codeByOrig[v])}</b>${fmt(ps[v].right)}`;
+      pk.dataset.empty = "false";
+      pk.dataset.filled = "true";
+      clr.hidden = false;
+    } else {
+      pk.textContent = "Not matched yet";
+      pk.dataset.empty = "true";
+      delete pk.dataset.filled;
+      clr.hidden = true;
+    }
+    row.querySelectorAll(".pair-opt").forEach(b => {
+      const on = v != null && +b.dataset.v === v;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  };
+  const assign = (i, origR) => {
+    if (solvedRoom === S.room) return;
+    picked[i] = origR;
+    clearCheckTag(rows[i]);
+    held = null;
+    paintRow(i);
+    syncChips();
+    SND.play("clack");
+    if (!calm() && rows[i].animate) rows[i].animate([{ transform: "scale(1)" }, { transform: "scale(1.02,.98)", offset: .45 }, { transform: "scale(1)" }], { duration: 200, composite: "add", easing: "ease-out" });
+    say(`Matched ${plain(ps[i].left)} with ${codeByOrig[origR]}: ${plain(ps[origR].right)}.`);
+  };
+  const clearRow = i => {
+    if (solvedRoom === S.room) return;
+    picked[i] = null;
+    clearCheckTag(rows[i]);
+    paintRow(i);
+    syncChips();
+    SND.play("tick");
+    rows[i].querySelector(".pair-opt")?.focus();
+    say(`Cleared match for ${plain(ps[i].left)}.`);
+  };
+  sb.addEventListener("click", e => {
+    if (solvedRoom === S.room) return;
+    const chip = e.target.closest(".pair-chip");
+    if (chip) {
+      const p = +chip.dataset.p;
+      held = held === p ? null : p;
+      syncChips();
+      SND.play("tick");
+      say(held === p ? `Picked up partner ${chip.dataset.code}: ${plain(ps[p].right)}. Select a row to pair it.` : "Put partner back.");
+      return;
+    }
+    const opt = e.target.closest(".pair-opt");
+    if (opt) { assign(+opt.dataset.i, +opt.dataset.v); return; }
+    const clr = e.target.closest(".pair-clear");
+    if (clr) { clearRow(+clr.dataset.i); return; }
+    if (held !== null && !e.target.closest("button")) {
+      const row = e.target.closest(".pair-row");
+      if (row) assign(+row.dataset.i, held);
+    }
+  });
+  $("#try").onclick = () => {
+    if (picked.includes(null)) return notYet("Match every item before trying the lock.");
+    let right = 0;
+    ps.forEach((p, i) => {
+      const ok = picked[i] != null && ps[picked[i]] && ER.norm(ps[picked[i]].right) === ER.norm(p.right);
+      if (ok) right++;
+      setCheckTag(rows[i], ok, "Right", "Try again", ".pair-seg");
+    });
+    if (right === ps.length) pass(r.successMessage || "Every pair is right. The lock opens!", right);
+    else fail(r.failMessage
+      ? `${r.failMessage} (${right} of ${ps.length} pairs right.)`
+      : (right > 0
+        ? `${right} of ${ps.length} pairs right so far — look again at the ones marked to try again.`
+        : `0 of ${ps.length} pairs right so far. Re-read each item and try another partner.`), right);
+  };
+}
+
+/* ---- Passage: fill-in-the-blanks manuscript with optional interactive word bank ---- */
+function passageBankLocal(r){
+  if (ER.passageBank) return ER.passageBank(r);
+  const { blanks } = parseClozeLocal(r.passage);
+  const raw = blanks.map(b => String(b.answers || "").split("|")[0].trim()).filter(Boolean);
+  const dec = Array.isArray(r.decoys) ? r.decoys : String(r.decoys || "").split(/[\n,]+/);
+  for (const d of dec) { const t = String(d || "").trim(); if (t) raw.push(t); }
+  const seen = new Set(), uniq = [];
+  for (const w of raw) { const k = ER.norm(w); if (k && !seen.has(k)) { seen.add(k); uniq.push(w); } }
+  return ER.scramble(uniq.length, (r.title || "") + "|" + uniq.join("|")).map(i => uniq[i]);
+}
+function passage(r, n){
+  const parsed = parseClozeLocal(r.passage);
+  const blanks = parsed.parts.filter(p => p.type === "blank");
+  const bank = r.wordBank ? passageBankLocal(r) : [];
+  const pBufs = [""];
+  for (const part of parsed.parts) {
+    if (part.type === "blank") {
+      pBufs[pBufs.length - 1] += `<span class="pblank" data-b="${part.index}"><input type="text" class="cloze-in" name="p${part.index}" id="p${part.index}" aria-label="Blank ${part.index + 1}" autocomplete="off" spellcheck="false"><span class="pb-tag" hidden></span></span>`;
+    } else {
+      const segs = String(part.text).split(/\n\s*\n/);
+      pBufs[pBufs.length - 1] += fmt(segs[0]).replace(/\n/g, "<br>");
+      for (let k = 1; k < segs.length; k++) pBufs.push(fmt(segs[k]).replace(/\n/g, "<br>"));
+    }
+  }
+  const paragraphs = pBufs.filter(s => s.trim()).map(s => `<p class="cloze-p">${s}</p>`).join("");
+  stage.innerHTML = roomHead(r, n) + `<div class="obj"><form id="pf" class="scriptorium" novalidate>
+    <div class="scriptorium-head" aria-hidden="true">${typeof SCRIPTORIUM_PROPS !== "undefined" ? SCRIPTORIUM_PROPS : ""}</div>
+    ${bank.length ? `<div class="word-bank" role="group" aria-labelledby="wb-h"><h3 class="wb-lbl" id="wb-h">Word bank</h3>${bank.map(w => `<button type="button" class="wb-chip" data-word="${esc(w)}">${esc(w)}</button>`).join("")}</div>` : ""}
+    <div class="manuscript paper">${paragraphs}${listen("passage", "the manuscript", () => [clozeSpoken(r.passage)])}</div>
+  </form></div>`
+    + mech(`<div class="sbox"><span class="rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${keyLock(lockText(r.lockLabel) || "Scriptorium lock", "Check answers", { form: "pf", total: blanks.length, what: "right", variant: "strongbox" })}</div>`, r);
+  const pf = $("#pf"), inputs = blanks.map(b => pf.querySelector(`input[name=p${b.index}]`)).filter(Boolean);
+  const chips = [...pf.querySelectorAll(".wb-chip")];
+  let lastBlank = null;
+  roomState = () => ({ filled: inputs.map(el => el.value.trim()), blanks: inputs.map(el => el.value.trim()) });
+  wireInputs(pf);
+  const clearBlankTag = inp => {
+    const wrap = inp && inp.closest(".pblank");
+    if (inp) { delete inp.dataset.check; inp.removeAttribute("aria-invalid"); }
+    if (!wrap) return;
+    delete wrap.dataset.check;
+    const tag = wrap.querySelector(".pb-tag");
+    if (tag) { tag.hidden = true; tag.textContent = ""; delete tag.dataset.state; }
+  };
+  const syncBank = () => {
+    if (!chips.length) return;
+    const used = new Set(inputs.map(el => ER.norm(el.value)).filter(Boolean));
+    chips.forEach(c => {
+      if (used.has(ER.norm(c.dataset.word))) c.dataset.used = "true"; else delete c.dataset.used;
+    });
+  };
+  pf.addEventListener("focusin", e => {
+    if (e.target && e.target.classList && e.target.classList.contains("cloze-in")) lastBlank = e.target;
+  });
+  pf.addEventListener("input", e => {
+    if (e.target && e.target.classList && e.target.classList.contains("cloze-in")) {
+      clearBlankTag(e.target);
+      syncBank();
+    }
+  });
+  chips.forEach(c => {
+    c.onclick = () => {
+      if (solvedRoom === S.room || !inputs.length) return;
+      const target = (lastBlank && lastBlank.isConnected) ? lastBlank : (inputs.find(el => !el.value.trim()) || inputs[0]);
+      const idx = inputs.indexOf(target);
+      target.value = c.dataset.word;
+      clearBlankTag(target);
+      lastBlank = null;
+      syncBank();
+      SND.play("tick");
+      if (!calm() && target.animate) target.animate([{ transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 180, easing: "ease-out" });
+      say(`Filled blank ${idx + 1} with ${c.dataset.word}.`);
+    };
+  });
+  pf.onsubmit = e => {
+    e.preventDefault();
+    if (inputs.some(el => !ER.norm(el.value))) return notYet("Fill every blank before trying the lock.");
+    let right = 0;
+    blanks.forEach((b, idx) => {
+      const inp = inputs[idx], wrap = inp && inp.closest(".pblank"), tag = wrap && wrap.querySelector(".pb-tag");
+      const v = ER.norm(inp.value);
+      const ok = !!(v && (Array.isArray(b.answers)
+        ? b.answers.map(ER.norm).filter(Boolean).includes(v)
+        : ER.accepted(b.answers != null ? b.answers : b.raw).includes(v)));
+      if (ok) right++;
+      if (wrap) wrap.dataset.check = ok ? "ok" : "no";
+      inp.dataset.check = ok ? "ok" : "no";
+      inp.setAttribute("aria-invalid", ok ? "false" : "true");
+      if (tag) {
+        tag.hidden = false;
+        tag.dataset.state = ok ? "ok" : "no";
+        tag.innerHTML = (ok ? CHK_OK : CHK_NO) + `<span>${ok ? "Right" : "Try again"}</span>`;
+      }
+    });
+    if (right === blanks.length) pass(r.successMessage || "Every blank is right. The lock opens!", right);
+    else fail(r.failMessage
+      ? `${r.failMessage} (${right} of ${blanks.length} blanks right.)`
+      : (right > 0
+        ? `${right} of ${blanks.length} blanks right so far — check the blanks marked to try again.`
+        : `0 of ${blanks.length} blanks right so far. Re-read the manuscript and try again.`), right);
   };
 }
 
@@ -3339,7 +3794,7 @@ function cue(){
   if (more.hidden) return;
   const c = more.getBoundingClientRect(), msg = $("#msg"), a = document.activeElement;
   const hits = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top; };
-  if ((msg && msg.textContent.trim() && hits(msg)) || (a && a !== stage && view.contains(a) && hits(a)) || hits($("#how")) || hits($("#onward")) || hits($("#resume-bar")) || hits($("#journey-line")) || hits($("#study-review")) || hits($("#print-cert")) || hits($("#copy-pw")) || hits(stage.querySelector(".rules")) || [...stage.querySelectorAll(".listen, .clue-done, .pname, .note, .vol, .desk .corners i, .hint, #hint-note, .debrief, .quip")].some(hits)) more.hidden = true;
+  if ((msg && msg.textContent.trim() && hits(msg)) || (a && a !== stage && view.contains(a) && hits(a)) || hits($("#how")) || hits($("#onward")) || hits($("#resume-bar")) || hits($("#journey-line")) || hits($("#study-review")) || hits($("#print-cert")) || hits($("#copy-pw")) || hits(stage.querySelector(".rules")) || [...stage.querySelectorAll(".listen, .clue-done, .pname, .note, .vol, .specimen > button, .pair-chip, .pair-opt, .wb-chip, .desk .corners i, .hint, #hint-note, .debrief, .quip")].some(hits)) more.hidden = true;
 }
 view.addEventListener("scroll", cue, { passive: true });
 /* Focus is never left out of sight: if the browser didn't scroll a focused control into the window, do it here. */

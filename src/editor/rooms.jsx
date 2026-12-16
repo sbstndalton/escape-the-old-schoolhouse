@@ -1,24 +1,129 @@
 /* Advanced mode's pages: one per part of the escape room, each a set of index tabs { id, label, help?, body }. */
-import { useState, Fragment } from "react";
+import { useState, useRef, Fragment } from "react";
 import { RadioGroup, Radio } from "@ui-sdk/react/radio";
+import { Checkbox } from "@ui-sdk/react/checkbox";
 import { S, ER, changed, pushUndoPoint, rerender, say, grow, nextId } from "./store.js";
-import { Icon, Tip, useTipId, Field, Select, Toggle, ListEditor, unverify, objKey } from "./controls.jsx";
+import { Icon, Tip, useTipId, Field, Select, Toggle, VerifyRow, ListEditor, unverify, objKey } from "./controls.jsx";
 import { ask, toast } from "./layers.jsx";
 import { a11yCheck, a11yGroups, A11Y_BY_HAND, suggestRoomHints } from "./check.js";
 import { canAutoFix, autoFixA11yNote, CLASSROOM_PRESETS, applyClassroomPreset } from "./classroom.js";
 import { choose } from "./workshop.jsx";
-import { parseCards, parseQuiz, parseMessages, parseOrdering, parseSorting, suggestFriendlyPassword, draftRoomStory } from "./paste.js";
+import * as PASTE from "./paste.js";
+const { parseCards, parseQuiz, parseMessages, parseOrdering, parseSorting, suggestFriendlyPassword, draftRoomStory } = PASTE;
 import { PasteFold, RoomSourceBar, BlueprintBar } from "./automate.jsx";
 
 /* ===================== Room types ===================== */
-export function blankQuestion(kind = "short"){ return { prompt: "", kind, answers: "", choices: ["", "", "", ""], correct: 0, source: "", verified: false }; }
+export function blankQuestion(kind = "short"){
+  return {
+    prompt: "", kind, answers: "", choices: ["", "", "", ""], correct: 0,
+    tfCorrect: true, correctSet: [0], numAnswer: "", tolerance: 0, unit: "",
+    explain: "", source: "", verified: false
+  };
+}
+export function clozeBlanks(text){
+  const s = String(text ?? "");
+  if (typeof ER.parseCloze === "function") {
+    const p = ER.parseCloze(s);
+    return (p?.blanks || []).map(b => {
+      const inner = typeof b === "string" ? b
+        : typeof b?.answers === "string" ? b.answers
+        : Array.isArray(b?.answers) ? b.answers.join("|")
+        : Array.isArray(b?.accepted) ? b.accepted.join("|")
+        : typeof b?.raw === "string" ? b.raw.replace(/^\[\[|\]\]$/g, "")
+        : String(b?.text ?? "");
+      const alts = inner.split("|").map(x => x.trim()).filter(Boolean);
+      return { raw: inner, primary: alts[0] || "", alts };
+    }).filter(b => b.alts.length > 0);
+  }
+  const out = [], re = /\[\[([^\[\]]+?)\]\]/g; let m;
+  while ((m = re.exec(s))) {
+    const alts = m[1].split("|").map(x => x.trim()).filter(Boolean);
+    if (alts.length) out.push({ raw: m[1], primary: alts[0], alts });
+  }
+  return out;
+}
+export function insertBlankToken(q, el, onUnverify = unverify, key = "prompt"){
+  const cur = String(q[key] ?? "");
+  if (el && typeof el.selectionStart === "number") {
+    const a = el.selectionStart, b = el.selectionEnd;
+    const sel = cur.slice(a, b).trim(), inner = sel || "answer";
+    const padL = a > 0 && !/[\s(\[]$/.test(cur.slice(0, a)) && !sel ? " " : "";
+    q[key] = cur.slice(0, a) + padL + `[[${inner}]]` + cur.slice(b);
+    onUnverify(q); changed();
+    requestAnimationFrame(() => {
+      if (!el.isConnected) return;
+      el.focus();
+      const start = a + padL.length + 2;
+      el.setSelectionRange(start, start + inner.length);
+      grow(el);
+    });
+    return;
+  }
+  q[key] = (cur ? cur + " " : "") + "[[answer]]";
+  onUnverify(q); changed();
+}
+export function parseDecoyList(raw){
+  return String(raw ?? "").split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+}
+export function parsePairsSafe(raw){
+  if (typeof PASTE.parsePairs === "function") return PASTE.parsePairs(raw);
+  const { rows, warnings } = PASTE.parseRows(raw);
+  const items = [];
+  rows.forEach(cols => {
+    if (cols.length >= 2 && cols[0] && cols[1]) items.push({ left: cols[0], right: cols[1], source: "", verified: false });
+  });
+  return { items, warnings };
+}
+export function formatNumberAnswer(q){
+  const n = String(q?.numAnswer ?? "").trim();
+  if (!n) return "";
+  const tol = Number(q?.tolerance);
+  const unit = String(q?.unit ?? "").trim();
+  return n + (Number.isFinite(tol) && tol > 0 ? ` ± ${tol}` : "") + (unit ? ` ${unit}` : "");
+}
+export function seedQuestionKind(q, prev, next){
+  if (next === "choice") {
+    if (!Array.isArray(q.choices) || q.choices.length < 2) q.choices = ["", "", "", ""];
+    if (prev === "multi" && Array.isArray(q.correctSet) && q.correctSet.length) q.correct = Number(q.correctSet[0]) || 0;
+    else if (!(q.correct >= 0 && q.correct < q.choices.length)) q.correct = 0;
+  } else if (next === "multi") {
+    if (!Array.isArray(q.choices) || q.choices.length < 2) q.choices = ["", "", "", ""];
+    if (prev === "choice" && q.correct >= 0 && q.correct < q.choices.length) q.correctSet = [q.correct];
+    else if (!Array.isArray(q.correctSet)) q.correctSet = [0];
+  } else if (next === "truefalse") {
+    if (typeof q.tfCorrect !== "boolean") q.tfCorrect = true;
+  } else if (next === "number") {
+    if (q.numAnswer == null) q.numAnswer = "";
+    if (q.tolerance == null || q.tolerance === "") q.tolerance = 0;
+    if (q.unit == null) q.unit = "";
+  } else if (next === "short") {
+    if (q.answers == null) q.answers = "";
+  }
+}
+export function quizPreviewOf(q){
+  const prompt = q.prompt || "(no prompt)";
+  if (q.kind === "choice") return <><b>{prompt}</b>{` (${(q.choices || []).length} choices)`}</>;
+  if (q.kind === "multi") return <><b>{prompt}</b>{` (select all, ${(q.choices || []).length} choices)`}</>;
+  if (q.kind === "truefalse") return <><b>{prompt}</b>{` → ${q.tfCorrect === false ? "False" : "True"}`}</>;
+  if (q.kind === "number") {
+    const ans = formatNumberAnswer(q);
+    return <><b>{prompt}</b>{ans ? ` → ${ans}` : ""}</>;
+  }
+  if (q.kind === "blank") {
+    const bs = clozeBlanks(q.prompt);
+    const shown = typeof ER.clozePlain === "function" ? ER.clozePlain(prompt, "blank") : prompt.replace(/\[\[[^\[\]]+?\]\]/g, "________");
+    return <><b>{shown}</b>{bs.length ? ` (${bs.length} ${bs.length === 1 ? "blank" : "blanks"})` : ""}</>;
+  }
+  return <><b>{prompt}</b>{q.answers ? ` → ${q.answers}` : ""}</>;
+}
 export function blankCard(){ return { term: "", detail: "", icon: "", clue: "", code: "", source: "", verified: false }; }
 function blankOrder(){ return { text: "", label: "", source: "", verified: false }; }
 function blankSort(){ return { text: "", category: 0, source: "", verified: false }; }
 export function blankMessage(){ return { text: "", answers: "", source: "", verified: false }; }
+export function blankPair(){ return { left: "", right: "", source: "", verified: false }; }
 function blankProfile(k){ return { key: k || ("P" + Date.now().toString(36)), name: "", who: "", desc: "", next: "", source: "", verified: false }; }
 export const TYPES = {
-  quiz:       { icon: "key", name: "Question lock", desc: "Short-answer or multiple-choice questions. All must be right to open the lock. Works like a chapter quiz.",
+  quiz:       { icon: "key", name: "Question lock", desc: "Short-answer, multiple-choice, true/false, select-all, number, or fill-in-the-blank questions. All must be right to open the lock.",
                 blank: () => ({ type: "quiz", title: "New question room", story: "", reference: "", lockLabel: "Question lock", successMessage: "Every answer is right. The lock opens!", hints: [], questions: [blankQuestion()] }) },
   matching:   { icon: "lock", name: "Matching code", desc: "Cards with codes and clues. Students match each clue to a card and enter the codes as the lock combination.",
                 blank: () => ({ type: "matching", title: "New matching room", story: "", reference: "", look: "cards", codeStyle: "letters", codeWord: "", cluesHeading: "Clues", lockLabel: "Lock", successMessage: "The lock opens!", failMessage: "The lock won't budge. Check each clue again.", hints: [], cards: [blankCard(), blankCard()] }) },
@@ -28,6 +133,10 @@ export const TYPES = {
                 blank: () => ({ type: "sorting", title: "New sorting room", story: "", reference: "", categories: ["Group A", "Group B"], lockLabel: "Sorting lock", successMessage: "All sorted. The lock opens!", hints: [], items: [blankSort()] }) },
   cipher:     { icon: "wheel", name: "Secret message", desc: "A message in code. Students turn a cipher wheel until it reads, then type the answer it points to.",
                 blank: () => ({ type: "cipher", title: "New cipher room", story: "", reference: "", shift: 3 + Math.floor(Math.random() * 20), lockLabel: "Cipher lock", successMessage: "Every answer is right. The lock opens!", failMessage: "", hints: [], messages: [blankMessage()] }) },
+  pairs:      { icon: "pairs", name: "Match the pairs", desc: "Two-column switchboard: students connect each item on the left to its partner on the right (terms, causes, equations, translations).",
+                blank: () => ({ type: "pairs", title: "New pairs room", story: "", reference: "", leftHeading: "Term", rightHeading: "Match", lockLabel: "Switchboard lock", successMessage: "Every pair is connected. The lock opens!", failMessage: "", hints: [], pairs: [blankPair(), blankPair(), blankPair()] }) },
+  passage:    { icon: "scroll", name: "Fill-in-the-blanks manuscript", desc: "A paragraph or primary source with [[missing words]] and an optional Word Bank. Great for readings, lab procedures, and languages.",
+                blank: () => ({ type: "passage", title: "New manuscript room", story: "", reference: "", passage: "", wordBank: true, decoys: [], source: "", verified: false, lockLabel: "Manuscript lock", successMessage: "Every blank is filled. The lock opens!", failMessage: "", hints: [] }) },
   reflection: { icon: "mirror", name: "Reflection survey", desc: "No wrong answers. Each choice counts toward a result profile, shown on the certificate.",
                 blank: () => ({ type: "reflection", title: "New reflection room", story: "", reference: "", buttonLabel: "Continue", successMessage: "Done!", resultHeading: "Your result", resultNote: "", hints: [], profiles: [blankProfile("A"), blankProfile("B")], questions: [] }) }
 };
@@ -83,10 +192,12 @@ function roomTextTab(room){
 const LOOK_HELP = {
   cards: "Each card is a plain tile with its code on a brass badge.",
   books: "Each card is a book spine with its code in gilt, and clues are index cards. Best for short names (up to about 25 letters).",
-  portraits: "Each card is a framed portrait above a brass plate with its code, and clues are index cards. The frame shows the card's icon, or initials if it has none."
+  portraits: "Each card is a framed portrait above a brass plate with its code, and clues are index cards. The frame shows the card's icon, or initials if it has none.",
+  specimens: "Each card is a framed natural-history specimen plaque with brass pins and its code badge. Great for science, history, and art."
 };
 function matchingTabs(room){
-  const look = ER.LOOKS.includes(room.look) ? room.look : "cards";
+  const looks = ER.LOOKS || ["cards", "books", "portraits", "specimens"];
+  const look = looks.includes(room.look) ? room.look : "cards";
   return [
     { id: "items", label: "Cards & clues", help: "Each card is a term or person. Give it a clue to make it part of the answer. A card with no clue is a decoy. Students see cards in A–Z order and clues in the order you list them.",
       body: <>
@@ -108,7 +219,7 @@ function matchingTabs(room){
           <Select label="Code on each card" obj={room} k="codeStyle" options={[["letters", "Letters A–Z"], ["numbers", "Numbers 1–9"]]} />
           {room.codeStyle !== "numbers" ? <Field label="Code word (optional)" obj={room} k="codeWord" hint="One letter per clue (e.g. LEARN), or leave blank for automatic letters." help="One letter per clue, for example LEARN. Leave blank for automatic letters." /> : null}</div>
         <div id="look-row">
-          <Select label="Look of the cards" obj={room} k="look" options={[["cards", "Plain cards", "cards"], ["books", "Books on a shelf", "books"], ["portraits", "Framed portraits", "portraits"]]}
+          <Select label="Look of the cards" obj={room} k="look" options={[["cards", "Plain cards", "cards"], ["books", "Books on a shelf", "books"], ["portraits", "Framed portraits", "portraits"], ["specimens", "Museum specimens", "specimen"]]}
             fallback="cards" hint={LOOK_HELP[look]} help={["This changes the picture only, not the puzzle. ", LOOK_HELP[look]]} /></div>
         <p className="sr" id="look-help" role="status">{LOOK_HELP[look]}</p>
         {room.look === "books" && ER.look(room) !== "books" ? <div className="inknote">One of your names is longer than 48 characters, so students see plain cards for now.</div> : null}
@@ -140,35 +251,160 @@ function Choices({ q }){
     <div><button className="inkline" onClick={addChoice}><Icon name="plus" />Add choice</button></div>
   </RadioGroup>;
 }
+const QUIZ_KIND_OPTS = [
+  ["short", "Short answer"],
+  ["choice", "Multiple choice"],
+  ["truefalse", "True / False"],
+  ["multi", "Select all"],
+  ["number", "Number"],
+  ["blank", "Fill in blank"]
+];
+function TrueFalsePick({ q }){
+  const proxy = { tfCorrect: q.tfCorrect === false ? "false" : "true" };
+  return <Select label="Correct answer" obj={proxy} k="tfCorrect"
+    options={[["true", "True"], ["false", "False"]]} item={q}
+    onPick={v => { q.tfCorrect = v === "true"; }} />;
+}
+function MultiChoices({ q }){
+  const [name] = useState(() => nextId("mc"));
+  const tid = useTipId();
+  q.choices = q.choices || ["", "", "", ""];
+  if (!Array.isArray(q.correctSet)) q.correctSet = [0];
+  const toggle = (j, on) => {
+    const set = new Set((q.correctSet || []).map(Number).filter(n => n >= 0 && n < q.choices.length));
+    if (on) set.add(j); else set.delete(j);
+    q.correctSet = [...set].sort((a, b) => a - b);
+    unverify(q); changed();
+    say(`Choice ${j + 1} ${on ? "marked as a correct answer" : "unmarked"}.`);
+  };
+  const delChoice = j => {
+    q.choices.splice(j, 1);
+    q.correctSet = (q.correctSet || []).map(Number)
+      .filter(idx => idx !== j && idx >= 0 && idx <= q.choices.length)
+      .map(idx => idx > j ? idx - 1 : idx);
+    q.verified = false; changed(); say(`Choice ${j + 1} deleted.`);
+  };
+  const addChoice = e => {
+    const box = e.currentTarget.closest(".entry"), at = [...document.querySelectorAll("#panel .entry")].indexOf(box);
+    q.choices.push(""); changed();
+    const now = document.querySelectorAll("#panel .entry")[at]; [...(now ? now.querySelectorAll(".choice input[type=text]") : [])].pop()?.focus();
+  };
+  return <div className="field choices" role="group" aria-labelledby={name + "l"} aria-describedby={tid}>
+    <div className="lblrow"><span className="lbl" id={name + "l"}>Choices (select every right answer)</span><Tip text="Check every choice that is a right answer." about="Choices" id={tid} /></div>
+    {q.choices.map((c, j) => {
+      const id = name + "i" + j, checked = (q.correctSet || []).includes(j);
+      return <div className="choice" key={j}>
+        <label className="wchk" title="Correct answer" style={{ minHeight: "2rem" }}>
+          <Checkbox className="ctl" checked={checked} onCheckedChange={on => toggle(j, on === true)} aria-label={`Choice ${j + 1} is a correct answer`} />
+          <span className="box" aria-hidden="true"><Icon name="tick" /></span>
+        </label>
+        <label className="n" htmlFor={id}><span className="sr">Choice </span>{String(j + 1)}<span aria-hidden="true">.</span></label>
+        <input type="text" id={id} value={c ?? ""} autoComplete="off" onChange={e => { q.choices[j] = e.target.value; unverify(q); changed(); }} />
+        <button type="button" className="glyph red" title="Delete choice" aria-label={`Delete choice ${j + 1}`} onClick={() => delChoice(j)}><Icon name="x" /></button>
+      </div>;
+    })}
+    <div><button type="button" className="inkline" onClick={addChoice}><Icon name="plus" />Add choice</button></div>
+  </div>;
+}
+function BlankEditor({ q }){
+  const wrapRef = useRef(null);
+  const blanks = clozeBlanks(q.prompt);
+  return <div ref={wrapRef}>
+    <Field label="Sentence with [[blanks]]" obj={q} k="prompt" type="textarea" rows={2} item={q}
+      hint="Wrap each missing answer in double brackets, e.g. John Dewey published [[Democracy and Education]] in [[1916]]. Use | for alternates: [[1916|nineteen sixteen]]." />
+    <div className="inline-act">
+      <button type="button" className="inkline insert-blank" onClick={() => insertBlankToken(q, wrapRef.current?.querySelector("textarea"), unverify)}><Icon name="plus" />Insert [[blank]]</button>
+    </div>
+    {blanks.length
+      ? <p className="typed blank-preview" role="status">{`${blanks.length} ${blanks.length === 1 ? "blank" : "blanks"} ready: ${blanks.map(b => b.primary).join(", ")}`}</p>
+      : <div className="inknote blank-preview" role="status">No [[blanks]] yet. Wrap at least one missing answer in [[double brackets]].</div>}
+  </div>;
+}
 /* Plain-text quiz format:
    Q: question            A: answer | other accepted answer
-   - wrong choice         * correct choice
+   - wrong choice         * correct choice (two or more * = Select all)
+   TF: True | False       A: 42 ± 2 cm (Number)      [[blank]] in Q: (Fill in blank)
    Source: …              Verified: yes          (blank line between questions) */
 function quizToText(qs){
-  return qs.map(q => [ `Q: ${q.prompt}`,
-    ...(q.kind === "choice" ? (q.choices || []).map((c, j) => [c, j]).filter(([c]) => String(c).trim()).map(([c, j]) => `${j === q.correct ? "*" : "-"} ${c}`) : [`A: ${q.answers}`]),
-    q.explain ? `Explain: ${q.explain}` : null,
-    q.source ? `Source: ${q.source}` : null, q.verified ? "Verified: yes" : null ].filter(x => x != null).join("\n")).join("\n\n");
+  return qs.map(q => {
+    const kind = q.kind || "short";
+    const lines = [`Q: ${q.prompt}`];
+    if (kind === "choice") {
+      (q.choices || []).map((c, j) => [c, j]).filter(([c]) => String(c).trim())
+        .forEach(([c, j]) => lines.push(`${j === q.correct ? "*" : "-"} ${c}`));
+    } else if (kind === "multi") {
+      const set = new Set((q.correctSet || []).map(Number));
+      const kept = (q.choices || []).map((c, j) => [c, j]).filter(([c]) => String(c).trim());
+      if (kept.filter(([, j]) => set.has(j)).length <= 1) lines.push("Type: multi");
+      kept.forEach(([c, j]) => lines.push(`${set.has(j) ? "*" : "-"} ${c}`));
+    } else if (kind === "truefalse") {
+      lines.push(`TF: ${q.tfCorrect === false ? "False" : "True"}`);
+    } else if (kind === "number") {
+      const tol = Number(q.tolerance), tolOut = Number.isFinite(tol) && tol > 0 ? tol : 0;
+      const unit = String(q.unit ?? "").trim();
+      lines.push(`A: ${String(q.numAnswer ?? "").trim()} ± ${tolOut}${unit ? " " + unit : ""}`);
+    } else if (kind === "blank") {
+      // Prompt carries [[blanks]] directly; no separate A: line needed.
+    } else {
+      lines.push(`A: ${q.answers}`);
+    }
+    if (q.explain) lines.push(`Explain: ${q.explain}`);
+    if (q.source) lines.push(`Source: ${q.source}`);
+    if (q.verified) lines.push("Verified: yes");
+    return lines.join("\n");
+  }).join("\n\n");
+}
+function parseNumberLine(raw){
+  const m = String(raw || "").trim().match(/^([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)(?:\s+(.*))?$/);
+  if (!m) return null;
+  return { numAnswer: m[1], tolerance: Number(m[2]), unit: (m[3] || "").trim() };
 }
 function textToQuiz(text){
   const out = [], problems = [];
   text.replace(/\r/g, "").split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).forEach((block, n) => {
-    const q = blankQuestion(); q.choices = []; let hasA = false;
+    const q = blankQuestion(); q.choices = []; q.correctSet = [];
+    let hasA = false, hasTF = false, explicitKind = "", starIdxs = [];
     block.split("\n").forEach(line => {
       const l = line.trim(); let m;
       if ((m = l.match(/^q\s*[:)]\s*(.*)$/i))) q.prompt = m[1];
+      else if ((m = l.match(/^type\s*:\s*(.*)$/i))) explicitKind = m[1].trim().toLowerCase();
+      else if ((m = l.match(/^tf\s*:\s*(true|t|false|f)\s*$/i))) { hasTF = true; q.tfCorrect = /^t/i.test(m[1]); }
       else if ((m = l.match(/^a\s*[:)]\s*(.*)$/i))) { q.answers = m[1]; hasA = true; }
-      else if ((m = l.match(/^([*-])\s+(.*)$/))) { if (m[1] === "*") q.correct = q.choices.length; q.choices.push(m[2]); }
+      else if ((m = l.match(/^([*-])\s+(.*)$/))) { if (m[1] === "*") starIdxs.push(q.choices.length); q.choices.push(m[2]); }
       else if ((m = l.match(/^explain\s*:\s*(.*)$/i))) q.explain = m[1];
       else if ((m = l.match(/^source\s*:\s*(.*)$/i))) q.source = m[1];
       else if (/^verified\s*:\s*(yes|y|true|✔|✓)\s*$/i.test(l)) q.verified = true;
       else if (l) q.prompt = q.prompt ? q.prompt + " " + l : l;
     });
-    q.kind = q.choices.length ? "choice" : "short";
+    const numParsed = hasA ? parseNumberLine(q.answers) : null;
+    if (hasTF || explicitKind === "truefalse" || explicitKind === "tf") {
+      q.kind = "truefalse";
+      if (!hasTF && hasA) q.tfCorrect = !/^(false|f)$/i.test(q.answers.trim());
+    } else if (q.choices.length) {
+      if (starIdxs.length > 1 || explicitKind === "multi" || explicitKind === "select-all") {
+        q.kind = "multi";
+        q.correctSet = starIdxs;
+      } else {
+        q.kind = "choice";
+        q.correct = starIdxs.length ? starIdxs[0] : -1;
+      }
+    } else if (numParsed || explicitKind === "number") {
+      q.kind = "number";
+      if (numParsed) { q.numAnswer = numParsed.numAnswer; q.tolerance = numParsed.tolerance; q.unit = numParsed.unit; }
+      else if (hasA) { q.numAnswer = q.answers.trim(); q.tolerance = 0; q.unit = ""; }
+      q.answers = "";
+    } else if (!hasA && (clozeBlanks(q.prompt).length > 0 || explicitKind === "blank")) {
+      q.kind = "blank";
+    } else {
+      q.kind = "short";
+    }
     if (!q.choices.length) q.choices = ["", "", "", ""];
     if (!q.prompt) problems.push(`Question ${n+1} has no "Q:" line.`);
     if (q.kind === "short" && !hasA) problems.push(`Question ${n+1} has no "A:" answer line or choices.`);
-    if (q.kind === "choice" && !block.split("\n").some(l => l.trim().startsWith("*"))) problems.push(`Question ${n+1}: mark the correct choice with * instead of -.`);
+    if (q.kind === "choice" && !starIdxs.length) problems.push(`Question ${n+1}: mark the correct choice with * instead of -.`);
+    if (q.kind === "multi" && !starIdxs.length) problems.push(`Question ${n+1}: mark at least one correct choice with * instead of -.`);
+    if (q.kind === "number" && (!String(q.numAnswer).trim() || !Number.isFinite(Number(q.numAnswer)))) problems.push(`Question ${n+1}: enter a valid number after "A:".`);
+    if (q.kind === "blank" && !clozeBlanks(q.prompt).length) problems.push(`Question ${n+1}: wrap at least one missing answer in [[double brackets]].`);
     out.push(q);
   });
   return { questions: out, problems };
@@ -178,9 +414,17 @@ function QuizText({ room }){
   const use = () => {
     const ta = document.getElementById("quiz-text");
     const { questions, problems } = textToQuiz(ta.value);
-    const same = (a, b) => a.prompt === b.prompt && a.kind === b.kind && (a.kind === "choice"
-      ? a.correct === b.correct && JSON.stringify(a.choices.filter(c => String(c).trim())) === JSON.stringify((b.choices || []).filter(c => String(c).trim()))
-      : a.answers === b.answers);
+    const trimChoices = c => JSON.stringify((c || []).filter(x => String(x).trim()));
+    const same = (a, b) => {
+      const ak = a.kind || "short", bk = b.kind || "short";
+      if (a.prompt !== b.prompt || ak !== bk || (a.explain || "") !== (b.explain || "")) return false;
+      if (ak === "choice") return a.correct === b.correct && trimChoices(a.choices) === trimChoices(b.choices);
+      if (ak === "multi") return JSON.stringify(a.correctSet || []) === JSON.stringify(b.correctSet || []) && trimChoices(a.choices) === trimChoices(b.choices);
+      if (ak === "truefalse") return (a.tfCorrect !== false) === (b.tfCorrect !== false);
+      if (ak === "number") return String(a.numAnswer ?? "").trim() === String(b.numAnswer ?? "").trim() && Number(a.tolerance || 0) === Number(b.tolerance || 0) && String(a.unit ?? "").trim() === String(b.unit ?? "").trim();
+      if (ak === "blank") return true;
+      return a.answers === b.answers;
+    };
     questions.forEach(q => { if (q.verified) q.verified = room.questions.some(old => old.verified && same(q, old)); });
     setProblems(problems);
     if (problems.length) { rerender(); ta.focus(); return; }
@@ -189,7 +433,7 @@ function QuizText({ room }){
   return <div>
     <details className="crib"><summary>How to type the questions</summary>
       <pre>{"One question per paragraph, with a blank line between questions.\nQuestions you add or change here come back without their seal;\npress the seal in the form view after checking them.\n\n" +
-        "Q: Who wrote Democracy and Education (1916)?\nA: John Dewey | Dewey\nSource: Ch. 3, p. 45\n\nQ: Which philosophy focuses on the \"Great Books\"?\n- Essentialism\n* Perennialism\n- Existentialism\nVerified: yes"}</pre></details>
+        "Q: Who wrote Democracy and Education (1916)?\nA: John Dewey | Dewey\nSource: Ch. 3, p. 45\n\nQ: Which philosophy focuses on the \"Great Books\"?\n- Essentialism\n* Perennialism\n- Existentialism\n\nQ: Dewey argued that school should mirror democratic life.\nTF: True\n\nQ: Which thinkers favored child-centered learning?\n* John Dewey\n* Maria Montessori\n- Strict Drill\n\nQ: In what year was Democracy and Education published?\nA: 1916 ± 1 CE\n\nQ: John Dewey published [[Democracy and Education]] in [[1916]].\nVerified: yes"}</pre></details>
     <div className="field"><label htmlFor="quiz-text">Questions as text</label>
       <textarea className="mono" id="quiz-text" rows={12} defaultValue={quizToText(room.questions)} spellCheck="false" onInput={e => grow(e.target)}
         aria-invalid={problems.length ? "true" : undefined} aria-describedby={problems.length ? "quiz-text-errors" : undefined} /></div>
@@ -210,15 +454,30 @@ function quizTabs(room){
             hint="Paste rows from Excel/Sheets (Question, Tab, Answer) or Q:/A: blocks. Multiple choice uses - for choices and * for the right one."
             example={"Who wrote Democracy and Education (1916)? | John Dewey | Dewey\n\nQ: Which philosophy centers on the Great Books?\n- Essentialism\n* Perennialism"}
             parse={parseQuiz}
-            previewOf={q => <><b>{q.prompt || "(no prompt)"}</b>{q.kind === "choice" ? ` (${q.choices.length} choices)` : q.answers ? ` → ${q.answers}` : ""}</>} />
+            previewOf={quizPreviewOf} />
           <RoomSourceBar id="adv-src-quiz" roomLabel={room.title || "this room"} items={room.questions} collapsible />
-          <ListEditor list={room.questions} noun="Question" blank={() => blankQuestion()} item={q => <>
-          <Field label="Question" obj={q} k="prompt" type="textarea" rows={2} item={q} />
-          <Select label="Answer type" obj={q} k="kind" options={[["short", "Typed answer"], ["choice", "Multiple choice"]]} item={q} />
-          {q.kind === "choice" ? <Choices q={q} />
-            : <Field label="Accepted answers" obj={q} k="answers" item={q} hint="Separate accepted spellings with | (e.g. John Dewey | Dewey). Case and accents are ignored." help="Separate different acceptable answers with |  for example  John Dewey | Dewey. Capitals, accents and punctuation are ignored." />}
-          <Field label="Why that is right (optional)" obj={q} k="explain" type="textarea" rows={2} hint="Shown in the recap after students unlock the room." help="Shown in the recap after students solve the room, so they see the reason, not only the answer." />
-        </>} /></>}
+          <div className="inline-act" style={{ marginBottom: ".65rem" }}>
+            <Toggle id="quiz-shuffle-choices" label="Shuffle answer choices for students" on={!!room.shuffleChoices}
+              onChange={on => { room.shuffleChoices = on; changed({ immediate: true }); say(on ? "Answer choices will be shuffled for students." : "Answer choices will stay in your order."); }} />
+          </div>
+          <ListEditor list={room.questions} noun="Question" blank={() => blankQuestion()} item={q => {
+            const kind = q.kind || "short";
+            return <>
+              {kind === "blank" ? null : <Field label={kind === "truefalse" ? "Statement" : "Question"} obj={q} k="prompt" type="textarea" rows={2} item={q} />}
+              <Select label="Answer type" obj={q} k="kind" options={QUIZ_KIND_OPTS} fallback="short" item={q} onPick={v => seedQuestionKind(q, kind, v)} />
+              {kind === "choice" ? <Choices q={q} />
+                : kind === "truefalse" ? <TrueFalsePick q={q} />
+                : kind === "multi" ? <MultiChoices q={q} />
+                : kind === "number" ? <div className="row">
+                    <Field label="Correct number" obj={q} k="numAnswer" placeholder="e.g. 1916 or 3.14" item={q} />
+                    <Field label="Allowed tolerance (±)" obj={q} k="tolerance" placeholder="e.g. 0 or 0.05" hint="0 for an exact match." item={q} />
+                    <Field label="Unit (optional)" obj={q} k="unit" placeholder="e.g. cm, °C, %" item={q} />
+                  </div>
+                : kind === "blank" ? <BlankEditor q={q} />
+                : <Field label="Accepted answers" obj={q} k="answers" item={q} hint="Separate accepted spellings with | (e.g. John Dewey | Dewey). Case and accents are ignored." help="Separate different acceptable answers with |  for example  John Dewey | Dewey. Capitals, accents and punctuation are ignored." />}
+              <Field label="Why that is right (optional)" obj={q} k="explain" type="textarea" rows={2} hint="Shown in the recap after students unlock the room." help="Shown in the recap after students solve the room, so they see the reason, not only the answer." />
+            </>;
+          }} /></>}
       </> },
     roomTextTab(room), hintsTab(room) ];
 }
@@ -248,10 +507,29 @@ function cipherTabs(room){
     roomTextTab(room), hintsTab(room) ];
 }
 
+const ORDER_PRESETS = [
+  ["Earliest", "Latest"],
+  ["First step", "Last step"],
+  ["Smallest", "Largest"],
+  ["Cause", "Effect"]
+];
 function orderingTabs(room){
   return [
     { id: "items", label: "Items in order", help: "List these in the right order (first at the top). Students see them shuffled. The label (like a year) is revealed after they solve it.",
       body: <>
+        <div className="row">
+          <Field label="Start label (optional)" obj={room} k="startLabel" placeholder="e.g. Earliest, First step, Smallest" />
+          <Field label="End label (optional)" obj={room} k="endLabel" placeholder="e.g. Latest, Last step, Largest" />
+        </div>
+        <div className="inline-act" role="group" aria-label="Order label presets" style={{ marginBottom: ".65rem" }}>
+          {ORDER_PRESETS.map(([start, end]) => {
+            const on = String(room.startLabel || "").trim() === start && String(room.endLabel || "").trim() === end;
+            return <button key={start} type="button" className={on ? "plate" : "stamp"} aria-pressed={on ? "true" : "false"}
+              onClick={() => { pushUndoPoint(); room.startLabel = start; room.endLabel = end; changed({ immediate: true }); say(`Order labels set to ${start} to ${end}.`); }}>
+              {`${start} → ${end}`}
+            </button>;
+          })}
+        </div>
         <BlueprintBar id="adv-bp-order" type="ordering" list={room.items} />
         <PasteFold id="adv-paste-order" noun="item" plural="items" targetList={room.items}
           hint="Paste events in the right order, one per line (Event | Year or label)."
@@ -278,7 +556,11 @@ function sortingTabs(room){
       <h3 style={{ marginTop: ".2rem" }}>Categories</h3>
       {room.categories.map((c, j) => <div className="row" key={j}><Field label={`Category ${j+1}`} obj={room.categories} k={j} />
         {room.categories.length > 2 ? <button className="inkline red" aria-label={`Remove category ${j+1}`} onClick={() => remove(c, j)}>Remove</button> : null}</div>)}
-      <div className="actions"><button className="inkline" onClick={() => { room.categories.push(""); changed(); [...document.querySelectorAll("#panel .row > .field input")].filter(i => i.closest(".ledger") == null).pop()?.focus(); }}><Icon name="plus" />Add category</button></div>
+      <div className="actions">
+        {room.categories.length < 5
+          ? <button type="button" className="inkline" onClick={() => { room.categories.push(""); changed(); [...document.querySelectorAll("#panel .row > .field input")].filter(i => i.closest(".ledger") == null).pop()?.focus(); }}><Icon name="plus" />Add category</button>
+          : <p className="typed" style={{ margin: 0 }}>Maximum of 5 categories reached. Two to four categories work best for most students.</p>}
+      </div>
       <h3>Items to sort</h3>
       <BlueprintBar id="adv-bp-sort" type="sorting" list={room.items} />
       <PasteFold id="adv-paste-sort" noun="item" plural="items" targetList={room.items}
@@ -322,8 +604,26 @@ function reflectionTabs(room){
 }
 
 /* ===================== Pages ===================== */
+export function roomMixLabel(cfg){
+  if (typeof ER.roomMix === "function") {
+    const m = ER.roomMix(cfg);
+    if (m && m.label) return m.label;
+  }
+  const rooms = (cfg && cfg.rooms) || [];
+  if (!rooms.length) return "No rooms yet";
+  const rTypes = new Set(rooms.map(r => r.type).filter(Boolean));
+  const qKinds = new Set();
+  rooms.forEach(r => { if (r.type === "quiz") (r.questions || []).forEach(q => qKinds.add(q.kind || "short")); });
+  const parts = [
+    `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}`,
+    `${rTypes.size} puzzle ${rTypes.size === 1 ? "type" : "types"}`
+  ];
+  if (qKinds.size) parts.push(`${qKinds.size} question ${qKinds.size === 1 ? "format" : "formats"}`);
+  return parts.join(" · ");
+}
 function pageSettings(){
   const cfg = S.cfg; cfg.meta = cfg.meta || {}; cfg.hintRules = cfg.hintRules || { first: 1, second: 3 };
+  const est = ER.estimateTime(cfg), mix = roomMixLabel(cfg);
   const curPreset = cfg.classroomPreset || (cfg.scoring?.mode === "deductions" ? "review" : cfg.defaults?.clockHidden ? "supportive" : "standard");
   const pickPreset = p => {
     pushUndoPoint();
@@ -334,6 +634,9 @@ function pageSettings(){
   };
   return { key: "settings", icon: "gear", kicker: "Workshop ledger", title: "Settings", help: "Make one escape room per chapter or unit, and save each as its own file.", tabs: [
     { id: "about", label: "Particulars", body: <>
+      <p className="time-badge mix-summary" id="settings-mix-summary" style={{ whiteSpace: "normal", maxWidth: "100%", margin: "0 0 .65rem" }}>
+        <Icon name="clock" /><span style={{ minWidth: 0 }}>{`${est.label} · ${mix}`}</span>
+      </p>
       <Field label="Escape room title" obj={cfg.meta} k="title" hint="Shown on the opening screen, the certificate, and downloaded file names." />
       <div className="row"><Field label="Course" obj={cfg.meta} k="course" placeholder="e.g. EDU 216" hint="Optional course number printed on the certificate." />
         <Field label="Completion code prefix" obj={cfg.meta} k="codePrefix" hint="Short letters or numbers placed at the start of each student's code." help="Letters or numbers. Starts each student's completion code." /></div>
@@ -380,9 +683,73 @@ function pageFinish(){
           <Field label="Lowest possible score" obj={cfg.scoring} k="minScore" type="number" min={0} max={100} help="What a student gets for finishing, however many hints and tries it took." /></div> : null}
       </> } ] };
 }
+function pairsTabs(room){
+  room.pairs = room.pairs || [];
+  return [
+    { id: "items", label: "Pairs", help: "List each left item with its matching partner on the right. Students see the right column shuffled and connect each pair.",
+      body: <>
+        <BlueprintBar id="adv-bp-pairs" type="pairs" list={room.pairs} />
+        <PasteFold id="adv-paste-pairs" noun="pair" plural="pairs" targetList={room.pairs}
+          hint="Paste one pair per line as Left | Right (or copy two columns from Excel, Google Sheets, or Quizlet)."
+          example={"Progressivism | John Dewey\nPrepared environment | Maria Montessori"}
+          parse={parsePairsSafe}
+          previewOf={p => <><b>{p.left || "(no left item)"}</b>{p.right ? ` ↔ ${p.right}` : ""}</>} />
+        <RoomSourceBar id="adv-src-pairs" roomLabel={room.title || "this room"} items={room.pairs} collapsible />
+        <div className="row">
+          <Field label="Left column heading" obj={room} k="leftHeading" placeholder="e.g. Term, Cause, Equation" />
+          <Field label="Right column heading" obj={room} k="rightHeading" placeholder="e.g. Match, Effect, Solution" />
+        </div>
+        <ListEditor list={room.pairs} noun="Pair" blank={blankPair} item={p => <div className="row">
+          <div className="grow1"><Field label="Left item" obj={p} k="left" item={p} /></div>
+          <div className="grow1"><Field label="Matching partner" obj={p} k="right" item={p} /></div>
+        </div>} />
+        <div className="row"><Field label="Message for a wrong match" obj={room} k="failMessage" placeholder="e.g. Some connections don't match yet. Check each pair again." /></div>
+      </> },
+    roomTextTab(room), hintsTab(room) ];
+}
+
+function PassageEditor({ room }){
+  const wrapRef = useRef(null);
+  const [decoyId] = useState(() => nextId("dec"));
+  const [decoyRaw, setDecoyRaw] = useState(() => (room.decoys || []).join("\n"));
+  room.decoys = Array.isArray(room.decoys) ? room.decoys : [];
+  const joined = room.decoys.join("\n");
+  if (parseDecoyList(decoyRaw).join("\n") !== joined) setDecoyRaw(joined);
+  const blanks = clozeBlanks(room.passage);
+  const bankOn = room.wordBank !== false;
+  return <div ref={wrapRef}>
+    <Field label="Manuscript text with [[blanks]]" obj={room} k="passage" type="textarea" rows={6} item={room}
+      hint="Wrap each missing word or phrase in double brackets, e.g. John Dewey published [[Democracy and Education]] in [[1916]]. Use | for alternates." />
+    <div className="inline-act">
+      <button type="button" className="inkline insert-blank" onClick={() => insertBlankToken(room, wrapRef.current?.querySelector("textarea"), unverify, "passage")}><Icon name="plus" />Insert [[blank]]</button>
+    </div>
+    {blanks.length
+      ? <p className="typed blank-preview" role="status">{`${blanks.length} ${blanks.length === 1 ? "blank" : "blanks"} ready: ${blanks.map(b => b.primary).join(", ")}`}</p>
+      : <div className="inknote blank-preview" role="status">No [[blanks]] yet. Wrap at least one missing word in [[double brackets]].</div>}
+    <div className="inline-act" style={{ marginTop: ".75rem" }}>
+      <Toggle id="passage-wordbank" label="Show a clickable Word Bank for students" on={bankOn}
+        onChange={on => { room.wordBank = on; unverify(room); changed({ immediate: true }); say(on ? "Word Bank switched on." : "Word Bank switched off."); }} />
+    </div>
+    {bankOn ? <div className="field" data-key="decoys">
+      <label htmlFor={decoyId}>Extra distractor words (optional, one per line or comma-separated)</label>
+      <div className="fhint" id={decoyId + "-h"}>Added to the Word Bank as extra choices that do not fit any blank.</div>
+      <textarea id={decoyId} rows={2} value={decoyRaw} aria-describedby={decoyId + "-h"} placeholder="e.g. Behaviorism, Scholasticism"
+        onChange={e => { const v = e.target.value; setDecoyRaw(v); room.decoys = parseDecoyList(v); grow(e.target); unverify(room); changed(); }} />
+    </div> : null}
+    <VerifyRow item={room} name="Manuscript" />
+    <div className="row"><Field label="Message for a wrong answer" obj={room} k="failMessage" placeholder="e.g. Some blanks need another look." /></div>
+  </div>;
+}
+function passageTabs(room){
+  return [
+    { id: "items", label: "Manuscript", help: "Write a paragraph or primary source with [[missing words]] in double brackets. Students fill every blank—either by choosing from a Word Bank or typing.",
+      body: <PassageEditor key={objKey(room)} room={room} /> },
+    roomTextTab(room), hintsTab(room) ];
+}
+
 function pageRoom(r){
   const room = S.cfg.rooms[r]; const t = TYPES[room.type];
-  const make = { matching: matchingTabs, quiz: quizTabs, ordering: orderingTabs, sorting: sortingTabs, reflection: reflectionTabs, cipher: cipherTabs }[room.type];
+  const make = { matching: matchingTabs, quiz: quizTabs, ordering: orderingTabs, sorting: sortingTabs, reflection: reflectionTabs, cipher: cipherTabs, pairs: pairsTabs, passage: passageTabs }[room.type];
   return { key: room, room, r, icon: t ? t.icon : "door", kicker: `Room ${r+1} · ${t ? t.name : room.type}`, title: room.title || "Untitled", help: t ? t.desc : "",
     tabs: make ? make(room).filter(Boolean) : [{ id: "none", label: "Room", body: <p className="typed">This room type can't be edited here.</p> }] };
 }

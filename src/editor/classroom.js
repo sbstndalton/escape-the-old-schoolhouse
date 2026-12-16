@@ -4,7 +4,7 @@
    - parseStudyGuideToRooms(raw): deterministic study-guide / lecture-notes parser proposing a structured
      multi-room draft ({ rooms, summary, warnings }) where every single item starts unchecked (verified: false). */
 
-import { stripBom, parseQuiz, suggestFriendlyPassword, draftRoomStory } from "./paste.js";
+import { stripBom, parseQuiz, parsePairs, suggestFriendlyPassword, draftRoomStory } from "./paste.js";
 
 /* ===================== 1. Safe 1-click Accessibility Auto-Fixes ===================== */
 const AUTO_FIX_RULES = new Set(["look-alike", "caps", "device"]);
@@ -196,11 +196,17 @@ export function autoFixA11yNote(cfg, note){
     const qM = where.match(/Question\s+(\d+)/i);
     const msgM = where.match(/Message\s+(\d+)/i);
     const itemM = where.match(/Item\s+(\d+)/i);
+    const pairM = where.match(/Pair\s+(\d+)/i);
 
     if (/story/i.test(where)) {
       edit(room, "story");
     } else if (/reference/i.test(where)) {
       edit(room, "reference");
+    } else if (/passage|manuscript/i.test(where)) {
+      edit(room, "passage", room);
+      if (Array.isArray(room.decoys)) room.decoys.forEach((_, idx) => edit(room.decoys, idx, room));
+    } else if (/decoy/i.test(where) && Array.isArray(room.decoys)) {
+      room.decoys.forEach((_, idx) => edit(room.decoys, idx, room));
     } else if (hintM && Array.isArray(room.hints)) {
       edit(room.hints, Number(hintM[1]) - 1);
     } else if (cardM && Array.isArray(room.cards)) {
@@ -219,6 +225,9 @@ export function autoFixA11yNote(cfg, note){
     } else if (msgM && Array.isArray(room.messages)) {
       const m = room.messages[Number(msgM[1]) - 1];
       if (m) edit(m, "text", m);
+    } else if (pairM && Array.isArray(room.pairs)) {
+      const p = room.pairs[Number(pairM[1]) - 1];
+      if (p) { edit(p, "left", p); edit(p, "right", p); }
     } else if (itemM && Array.isArray(room.items)) {
       const it = room.items[Number(itemM[1]) - 1];
       if (it) edit(it, "text", it);
@@ -228,6 +237,12 @@ export function autoFixA11yNote(cfg, note){
     if (!hits) {
       edit(room, "story");
       edit(room, "reference");
+      edit(room, "startLabel");
+      edit(room, "endLabel");
+      edit(room, "leftHeading");
+      edit(room, "rightHeading");
+      edit(room, "passage", room.type === "passage" ? room : null);
+      if (Array.isArray(room.decoys)) room.decoys.forEach((_, idx) => edit(room.decoys, idx, room.type === "passage" ? room : null));
       if (Array.isArray(room.hints)) room.hints.forEach((_, i) => edit(room.hints, i));
       if (Array.isArray(room.cards)) room.cards.forEach(c => { edit(c, "term", c); edit(c, "clue", c); });
       if (Array.isArray(room.questions)) room.questions.forEach(q => {
@@ -236,6 +251,7 @@ export function autoFixA11yNote(cfg, note){
         if (Array.isArray(q.options)) q.options.forEach(o => edit(o, "text", q));
       });
       if (Array.isArray(room.messages)) room.messages.forEach(m => edit(m, "text", m));
+      if (Array.isArray(room.pairs)) room.pairs.forEach(p => { edit(p, "left", p); edit(p, "right", p); });
       if (Array.isArray(room.items)) room.items.forEach(it => edit(it, "text", it));
     }
   }
@@ -255,6 +271,15 @@ const DATE_TRAIL_RE = new RegExp(`^(?:[-*•▪▸‣◦–—]\\s+|\\d+[.)]\\s+
 const TIMELINE_HEADING_RE = /\b(timeline|chronolog|history|dates?|events?|sequence|order|steps?|process)\b/i;
 const SORT_HEADING_RE = /\b(sort|compare|contrast|categor|group|vs\.?|versus|classify|distinguish)\b/i;
 const QUIZ_HEADING_RE = /\b(quiz|questions?|review|check|test|exam|practice|q\s*&\s*a)\b/i;
+const PAIRS_HEADING_RE = /\b(pairs?|match(?:ing)?\s+the\s+pairs?|pair\s+match)\b/i;
+const countClozeTokens = s => {
+  const re = /\[\[([^\[\]]+)\]\]/g;
+  let m, n = 0;
+  while ((m = re.exec(String(s || "")))) {
+    if (m[1].split("|").some(x => x.trim())) n++;
+  }
+  return n;
+};
 
 function stripBoldWrap(s){
   return String(s ?? "")
@@ -326,6 +351,47 @@ function makeSortingRoom(title, categories, items){
   return room;
 }
 
+function makePairsRoom(title, pairs){
+  const room = {
+    type: "pairs",
+    title: title || "Match the Pairs",
+    story: "",
+    reference: "",
+    leftHeading: "Items",
+    rightHeading: "Matches",
+    lockLabel: "Pairs lock",
+    successMessage: "Every pair is matched. The lock opens!",
+    failMessage: "Some pairs don't match yet. Check them again.",
+    hintsEnabled: false,
+    hints: [],
+    pairs: pairs.map(p => ({ left: p.left, right: p.right, source: "", verified: false }))
+  };
+  room.story = draftRoomStory(room);
+  return room;
+}
+
+function makePassageRoom(title, passage){
+  const room = {
+    type: "passage",
+    title: title || "Fill-in-the-Blanks Manuscript",
+    story: "",
+    reference: "",
+    passage: String(passage || "").trim(),
+    wordBank: true,
+    decoys: [],
+    source: "",
+    verified: false,
+    lockLabel: "Manuscript lock",
+    successMessage: "The manuscript is complete. The lock opens!",
+    failMessage: "Some blanks aren't right yet. Re-read the passage.",
+    hintsEnabled: false,
+    hints: []
+  };
+  room.story = draftRoomStory(room);
+  return room;
+}
+
+const QUIZ_KINDS = new Set(["short", "choice", "truefalse", "multi", "number", "blank"]);
 function makeQuizRoom(title, questions){
   const room = {
     type: "quiz",
@@ -336,16 +402,27 @@ function makeQuizRoom(title, questions){
     successMessage: "Every answer is right. The lock opens!",
     hintsEnabled: false,
     hints: [],
-    questions: questions.map(q => ({
-      prompt: q.prompt || "",
-      kind: q.kind === "choice" ? "choice" : "short",
-      answers: q.answers || "",
-      choices: Array.isArray(q.choices) ? q.choices : ["", "", "", ""],
-      correct: Number.isInteger(q.correct) ? q.correct : 0,
-      explain: q.explain || "",
-      source: "",
-      verified: false
-    }))
+    questions: questions.map(q => {
+      const kind = QUIZ_KINDS.has(q.kind) ? q.kind : "short";
+      const out = {
+        prompt: q.prompt || "",
+        kind,
+        answers: q.answers || "",
+        choices: Array.isArray(q.choices) ? q.choices : ["", "", "", ""],
+        correct: Number.isInteger(q.correct) ? q.correct : 0,
+        explain: q.explain || "",
+        source: "",
+        verified: false
+      };
+      if (kind === "truefalse") out.tfCorrect = typeof q.tfCorrect === "boolean" ? q.tfCorrect : true;
+      else if (kind === "multi") out.correctSet = Array.isArray(q.correctSet) ? [...q.correctSet] : [];
+      else if (kind === "number") {
+        out.numAnswer = q.numAnswer !== undefined && q.numAnswer !== null ? String(q.numAnswer) : "";
+        out.tolerance = typeof q.tolerance === "number" && Number.isFinite(q.tolerance) && q.tolerance >= 0 ? q.tolerance : 0;
+        out.unit = String(q.unit || "");
+      }
+      return out;
+    })
   };
   room.story = draftRoomStory(room);
   return room;
@@ -412,7 +489,8 @@ function isQuizLineStart(line){
   return /^\s*q\d*\s*[:.)]\s*/i.test(line)
     || /^\s*\*?\s*[A-Ha-h][.)]\s+\S/.test(line)
     || /^\s*a\s*:\s*/i.test(line)
-    || /(?:^|[^\\])\{[\s\S]*?(?:[=~]|\b(?:T|TRUE|F|FALSE)\b)[\s\S]*?\}/.test(line);
+    || /(?<!\\)\{[\s\S]*?(?:[=~#]|\b(?:T|TRUE|F|FALSE)\b)[\s\S]*?(?<!\\)\}/.test(line)
+    || /\[\[[^\[\]]*\S[^\[\]]*\]\]/.test(line);
 }
 
 /* Split raw text into headed sections while preserving bulleted category groups inside a section. */
@@ -457,25 +535,63 @@ function splitStudySections(lines){
   return sections;
 }
 
-/* Parse a single section into zero or more structured rooms (matching, ordering, sorting, quiz). */
+/* Parse a single section into zero or more structured rooms (matching, ordering, sorting, quiz, pairs, passage). */
 function parseSection(sec, warnings){
   const heading = sec.title || "";
   const preferTimeline = TIMELINE_HEADING_RE.test(heading);
   const preferSort = SORT_HEADING_RE.test(heading);
   const preferQuiz = QUIZ_HEADING_RE.test(heading);
+  const preferPairs = PAIRS_HEADING_RE.test(heading);
 
   const quizBlocks = [];
   const timelineItems = [];
   const sortGroups = [];
   const glossaryCards = [];
+  const pairItems = [];
+  const passageTexts = [];
 
   // Split section into paragraph-level blocks (blank-line separated), also keeping line-level parsing.
   const lines = sec.lines;
 
-  // Pass 1: Detect bulleted category blocks inside this section (e.g. "Traditional:\n- item 1\n- item 2\nProgressive:\n- item 3")
+  // Pass 0a: Under an explicit "Pairs" / "Match the Pairs" heading, parse directly with parsePairs.
+  if (preferPairs) {
+    const cleanBody = lines.map(l => l.replace(BULLET_LEAD_RE, "").trim()).filter(Boolean).join("\n");
+    const parsed = parsePairs(cleanBody);
+    parsed.warnings.forEach(w => warnings.push(w));
+    const complete = parsed.items.filter(p => p.left && p.right);
+    if (complete.length >= 2) {
+      return [makePairsRoom(heading, complete)];
+    }
+    if (complete.length === 1) {
+      warnings.push(`Found only 1 complete pair in “${heading}” — a pairs room needs at least 2 pairs.`);
+    }
+  }
+
+  // Pass 0b: Outside a Quiz heading, detect paragraphs with 2+ [[...]] cloze tokens as Fill-in-the-blanks manuscripts.
   const consumed = new Set();
+  if (!preferQuiz) {
+    let i = 0;
+    while (i < lines.length) {
+      if (!lines[i].trim()) { i++; continue; }
+      const idxs = [];
+      const buf = [];
+      while (i < lines.length && lines[i].trim()) {
+        idxs.push(i);
+        buf.push(lines[i].trim());
+        i++;
+      }
+      const para = buf.join(" ");
+      if (countClozeTokens(para) >= 2 && !/^\s*q\d*\s*[:.)]/i.test(buf[0])) {
+        passageTexts.push(para);
+        idxs.forEach(k => consumed.add(k));
+      }
+    }
+  }
+
+  // Pass 1: Detect bulleted category blocks inside this section (e.g. "Traditional:\n- item 1\n- item 2\nProgressive:\n- item 3")
   const bulletCats = [];
   for (let i = 0; i < lines.length; i++) {
+    if (consumed.has(i)) continue;
     const t = lines[i].trim();
     if (!isStandaloneColonHeading(t) && !isBoldHeading(t)) continue;
     const catName = cleanHeading(t);
@@ -519,7 +635,7 @@ function parseSection(sec, warnings){
     })();
     const startsNumberedMc = /^\d+[.)]\s+\S/.test(l) && /^\s*(?:\*?\s*[A-Ha-h][.)]\s+|[*-]\s+\S)/.test(nextNonEmpty);
     const startsPlainMc = l.endsWith("?") && /^\s*(?:\*?\s*[A-Ha-h][.)]\s+|\*\s+\S)/.test(nextNonEmpty);
-    const startsGift = /(?:^|[^\\])\{/.test(l) && (/[=~]|\b(?:T|TRUE|F|FALSE)\b/i.test(l) || lines.slice(idx, idx + 8).some(x => /[=~}]/.test(x)));
+    const startsGift = /(?<!\\)\{/.test(l) && (/[=~#]|\b(?:T|TRUE|F|FALSE)\b/i.test(l) || lines.slice(idx, idx + 8).some(x => /[=~#}]/.test(x)));
 
     if (isQuizLineStart(l) || startsNumberedMc || startsPlainMc || startsGift) {
       const buf = [lines[idx]];
@@ -685,6 +801,22 @@ function parseSection(sec, warnings){
           if (validChoices.length < 2) { skippedNoAns++; continue; }
           if (!(q.correct >= 0 && q.correct < q.choices.length && String(q.choices[q.correct] || "").trim())) q.correct = 0;
           allQs.push(q);
+        } else if (q.kind === "truefalse") {
+          if (typeof q.tfCorrect !== "boolean") { skippedNoAns++; continue; }
+          allQs.push(q);
+        } else if (q.kind === "multi") {
+          const choices = Array.isArray(q.choices) ? q.choices : [];
+          const validChoices = choices.filter(c => String(c || "").trim());
+          const validSet = (Array.isArray(q.correctSet) ? q.correctSet : []).filter(i => Number.isInteger(i) && i >= 0 && i < choices.length && String(choices[i] || "").trim());
+          if (validChoices.length < 2 || !validSet.length) { skippedNoAns++; continue; }
+          q.correctSet = [...new Set(validSet)];
+          allQs.push(q);
+        } else if (q.kind === "number") {
+          if (q.numAnswer === undefined || q.numAnswer === null || !String(q.numAnswer).trim()) { skippedNoAns++; continue; }
+          allQs.push(q);
+        } else if (q.kind === "blank") {
+          if (!/\[\[[^\[\]]*\S[^\[\]]*\]\]/.test(q.prompt)) { skippedNoAns++; continue; }
+          allQs.push(q);
         } else {
           if (!String(q.answers || "").split("|").some(a => a.trim())) { skippedNoAns++; continue; }
           allQs.push(q);
@@ -700,13 +832,22 @@ function parseSection(sec, warnings){
     }
   }
 
+  if (pairItems.length >= 2) {
+    rooms.push(makePairsRoom(heading || "Match the Pairs", pairItems));
+  }
+
+  if (passageTexts.length) {
+    rooms.push(makePassageRoom(heading || "Fill-in-the-Blanks Manuscript", passageTexts.join("\n\n")));
+  }
+
   return rooms;
 }
 
 /* Defense-in-depth invariant: force verified: false on every single item in every proposed room. */
 function enforceUnverified(rooms){
   for (const r of rooms) {
-    for (const listKey of ["cards", "questions", "items", "messages", "profiles"]) {
+    if (r && r.type === "passage") r.verified = false;
+    for (const listKey of ["cards", "questions", "items", "messages", "pairs", "profiles"]) {
       if (!Array.isArray(r[listKey])) continue;
       for (const it of r[listKey]) {
         if (it && typeof it === "object") it.verified = false;
@@ -757,7 +898,7 @@ export function parseStudyGuideToRooms(raw){
   const byType = new Map();
   for (const r of rooms) {
     byType.set(r.type, (byType.get(r.type) || 0) + 1);
-    totalItems += (r.cards?.length || 0) + (r.questions?.length || 0) + (r.items?.length || 0) + (r.messages?.length || 0);
+    totalItems += (r.cards?.length || 0) + (r.questions?.length || 0) + (r.items?.length || 0) + (r.messages?.length || 0) + (r.pairs?.length || 0) + (r.type === "passage" ? 1 : 0);
   }
   const breakdown = [...byType.entries()].map(([t, n]) => `${n} ${t}`).join(", ");
   const summary = `Drafted ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} (${breakdown}) with ${totalItems} unchecked ${totalItems === 1 ? "item" : "items"}.`;
@@ -765,7 +906,7 @@ export function parseStudyGuideToRooms(raw){
 }
 
 /* ===================== 3. Classroom Preset Profiles & UDL Defaults ===================== */
-const HINT_ROOM_SET = new Set(["matching", "quiz", "ordering", "sorting", "cipher"]);
+const HINT_ROOM_SET = new Set(["matching", "quiz", "ordering", "sorting", "cipher", "pairs", "passage"]);
 
 export const CLASSROOM_PRESETS = [
   {
@@ -808,6 +949,14 @@ const ZERO_SPOILER_HINTS = {
   cipher: [
     "Turn the cipher wheel a few steps at a time while watching short everyday words until the text reads naturally.",
     "Once the wheel decodes the first message clearly, every message in the room uses that same wheel setting."
+  ],
+  pairs: [
+    "Start with the pairs you are surest about so fewer unmatched partners remain.",
+    "Look for one distinctive clue or keyword in each left item and match it to the best partner on the right."
+  ],
+  passage: [
+    "Read the full sentence before and after each blank to check both meaning and grammar.",
+    "Fill the blanks you are most certain of first, then re-read the manuscript to narrow down the rest."
   ]
 };
 
@@ -921,7 +1070,7 @@ function collectSearchEntries(cfg){
   rooms.forEach((room, r) => {
     if (!room || typeof room !== "object") return;
     const R = `Room ${r + 1}${s(room.title) ? ` (${s(room.title)})` : ""}`;
-    push(`r${r}-text`, r, "text", `${R} · Room text`, [room.title, room.story, room.debrief, room.reference, room.lockLabel, room.successMessage, room.failMessage]);
+    push(`r${r}-text`, r, "text", `${R} · Room text`, [room.title, room.story, room.debrief, room.reference, room.lockLabel, room.successMessage, room.failMessage, room.startLabel, room.endLabel]);
     (Array.isArray(room.hints) ? room.hints : []).forEach((h, hi) => {
       push(`r${r}-h${hi}`, r, "hints", `${R} · Hint ${hi + 1}`, [h]);
     });
@@ -934,8 +1083,10 @@ function collectSearchEntries(cfg){
     } else if (room.type === "quiz") {
       (Array.isArray(room.questions) ? room.questions : []).forEach((q, qi) => {
         if (!q || typeof q !== "object") return;
-        const choices = q.kind === "choice" && Array.isArray(q.choices) ? q.choices : [];
-        push(`r${r}-q${qi}`, r, "items", `${R} · Question ${qi + 1}`, [q.prompt, q.answers, ...choices, q.explain, q.source], q.verified === true);
+        const choices = (q.kind === "choice" || q.kind === "multi") && Array.isArray(q.choices) ? q.choices : [];
+        const tfText = q.kind === "truefalse" ? (q.tfCorrect === true ? "True" : q.tfCorrect === false ? "False" : "") : "";
+        const numParts = q.kind === "number" ? [q.numAnswer, q.unit] : [];
+        push(`r${r}-q${qi}`, r, "items", `${R} · Question ${qi + 1}`, [q.prompt, q.answers, tfText, ...choices, ...numParts, q.explain, q.source], q.verified === true);
       });
     } else if (room.type === "ordering") {
       (Array.isArray(room.items) ? room.items : []).forEach((it, ii) => {
@@ -955,6 +1106,17 @@ function collectSearchEntries(cfg){
         if (!m || typeof m !== "object") return;
         push(`r${r}-m${mi}`, r, "items", `${R} · Message ${mi + 1}`, [m.text, m.answers, m.source], m.verified === true);
       });
+    } else if (room.type === "pairs") {
+      if (s(room.leftHeading) || s(room.rightHeading)) {
+        push(`r${r}-phead`, r, "items", `${R} · Column headings`, [room.leftHeading, room.rightHeading]);
+      }
+      (Array.isArray(room.pairs) ? room.pairs : []).forEach((p, pi) => {
+        if (!p || typeof p !== "object") return;
+        push(`r${r}-pr${pi}`, r, "items", `${R} · Pair ${pi + 1}`, [p.left, p.right, p.source], p.verified === true);
+      });
+    } else if (room.type === "passage") {
+      const decoys = Array.isArray(room.decoys) ? room.decoys : [];
+      push(`r${r}-pass`, r, "items", `${R} · Manuscript`, [room.passage, ...decoys, room.source], room.verified === true);
     } else if (room.type === "reflection") {
       (Array.isArray(room.profiles) ? room.profiles : []).forEach((p, pi) => {
         if (!p || typeof p !== "object") return;
@@ -1029,6 +1191,8 @@ function countRoomUnchecked(room){
   else if (room.type === "quiz") checkList(room.questions);
   else if (room.type === "ordering" || room.type === "sorting") checkList(room.items);
   else if (room.type === "cipher") checkList(room.messages);
+  else if (room.type === "pairs") checkList(room.pairs);
+  else if (room.type === "passage") { if (room.verified !== true) count++; }
   else if (room.type === "reflection") { checkList(room.profiles); checkList(room.questions); }
   return count;
 }

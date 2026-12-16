@@ -2,7 +2,7 @@
    blocks preview or export, and every note says where it is, what was found, and what to do, in plain words.
    a11yCheck(config) returns [{ rule, page, tab, where, text, quote }]; page is "settings", "intro", "finish" or a room index. */
 import { S, ER } from "./store.js";
-export const A11Y_LIMITS = { dials: 8, cards: 12, clue: 300, story: 900, prompt: 300, item: 200, hint: 300, answer: 40, choices: 6, orderItems: 8, sortItems: 14, roomWords: 500 };
+export const A11Y_LIMITS = { dials: 8, cards: 12, clue: 300, story: 900, prompt: 300, item: 200, hint: 300, answer: 40, choices: 6, blanks: 4, pairs: 8, passageBlanks: 10, orderItems: 8, sortItems: 14, roomWords: 500 };
 export const A11Y_THING = "(?:books?|cards?|buttons?|box(?:es)?|ones?|portraits?|frames?|pictures?|keys?|stamps?|slips?|levers?|doors?|locks?|labels?|text|letters?|words?|lines?|circles?|squares?|dots?|marks?|tabs?|drawers?|spines?|items?|clues?|answers?|options?|arrows?|icons?|lights?|numbers?|codes?|sections?|parts?|areas?|shapes?|stars?|rows?|columns?|shel(?:f|ves)|dials?)";
 export const A11Y_WORDS = {
   colour: [
@@ -87,11 +87,35 @@ export function a11yCheck(c){
     }
     if (room.type === "quiz") (room.questions || []).forEach((q, i) => {
       const W = `${R} · Question ${i + 1}`;
-      wording(q.prompt, r, "items", W); long(q.prompt, L.prompt, r, "items", W, "question"); total += count(q.prompt);
-      if (q.kind === "choice") {
+      const kind = q.kind || "short";
+      const promptText = kind === "blank"
+        ? (typeof ER.clozePlain === "function" ? ER.clozePlain(q.prompt, "blank") : str(q.prompt).replace(/\[\[[^\[\]]+?\]\]/g, "blank"))
+        : q.prompt;
+      wording(promptText, r, "items", W); long(promptText, L.prompt, r, "items", W, "question"); total += count(promptText);
+      if (kind === "choice" || kind === "multi") {
         const filled = (q.choices || []).map(str).filter(x => x.trim());
         if (filled.length > L.choices) note("many-items", r, "items", W, `There are ${filled.length} choices. More than ${L.choices} is a lot to hold in mind when they are read out one at a time.`);
         filled.forEach(x => { if (noWords(x)) note("symbol-only", r, "items", W, "One choice is only a symbol or emoji. Use words, so every student gets the same meaning.", x); wording(x, r, "items", W, ["above", "colour", "position"]); total += count(x); });
+      } else if (kind === "truefalse") {
+        // Statement wording and length are checked above.
+      } else if (kind === "number") {
+        const nStr = str(q.numAnswer).trim();
+        if (!nStr || !Number.isFinite(Number(nStr))) note("answer-list", r, "items", W, "No valid number answer is written yet, so nothing a student types can be right.");
+      } else if (kind === "blank") {
+        const raw = str(q.prompt);
+        const parsed = typeof ER.parseCloze === "function" ? (ER.parseCloze(raw)?.blanks || []) : [...raw.matchAll(/\[\[([^\[\]]+?)\]\]/g)].map(m => m[1]);
+        const blanks = parsed.map(b => {
+          const s = typeof b === "string" ? b : typeof b?.answers === "string" ? b.answers : Array.isArray(b?.answers) ? b.answers.join("|") : Array.isArray(b?.accepted) ? b.accepted.join("|") : typeof b?.raw === "string" ? b.raw.replace(/^\[\[|\]\]$/g, "") : str(b?.text);
+          return s.split("|").map(x => x.trim()).filter(Boolean);
+        }).filter(a => a.length > 0);
+        if (!blanks.length) {
+          note("answer-list", r, "items", W, "No [[blanks]] are marked in this sentence yet. Wrap each missing answer in [[double brackets]].");
+        } else {
+          if (blanks.length > L.blanks) note("many-items", r, "items", W, `This sentence has ${blanks.length} blanks. More than ${L.blanks} blanks in one question is tiring to navigate by keyboard or screen reader. Split it into shorter questions.`);
+          blanks.forEach(alts => {
+            if (alts.every(x => x.length > L.answer)) note("answer-list", r, "items", W, `Every accepted answer for a blank is long (over ${L.answer} characters). Short terms are kinder to type.`, short(alts[0]));
+          });
+        }
       } else {
         const accepted = str(q.answers).split("|").map(x => x.trim()).filter(Boolean);
         if (!accepted.length) note("answer-list", r, "items", W, "No accepted answer is written yet, so nothing a student types can be right.");
@@ -111,6 +135,8 @@ export function a11yCheck(c){
     });
     if (room.type === "ordering") {
       const items = room.items || [];
+      wording(room.startLabel, r, "items", `${R} · Start label`, ["colour", "position", "device", "caps"]);
+      wording(room.endLabel, r, "items", `${R} · End label`, ["colour", "position", "device", "caps"]);
       if (items.length > L.orderItems) note("many-items", r, "items", `${R} · Items`, `There are ${items.length} items to put in order. Each move takes a key press, and a wrong try gives little to go on. ${L.orderItems} or fewer is kinder.`);
       items.forEach((it, i) => { const W = `${R} · Item ${i + 1}`; if (noWords(it.text)) note("symbol-only", r, "items", W, "This item is only a symbol or emoji. Use words.", it.text); wording(it.text, r, "items", W); long(it.text, L.item, r, "items", W, "item"); total += count(it.text); });
     }
@@ -119,6 +145,46 @@ export function a11yCheck(c){
       const items = room.items || [];
       if (items.length > L.sortItems) note("many-items", r, "items", `${R} · Items`, `There are ${items.length} items to sort. That is a long task in one go. Around ${L.sortItems} or fewer works better.`);
       items.forEach((it, i) => { const W = `${R} · Item ${i + 1}`; if (noWords(it.text)) note("symbol-only", r, "items", W, "This item is only a symbol or emoji. Use words.", it.text); wording(it.text, r, "items", W); long(it.text, L.item, r, "items", W, "item"); total += count(it.text); });
+    }
+    if (room.type === "pairs") {
+      const pairs = room.pairs || [];
+      wording(room.leftHeading, r, "items", `${R} · Left column heading`, ["colour", "position", "device", "caps"]);
+      wording(room.rightHeading, r, "items", `${R} · Right column heading`, ["colour", "position", "device", "caps"]);
+      if (pairs.length > L.pairs) note("many-items", r, "items", `${R} · Pairs`, `There are ${pairs.length} pairs to connect. More than ${L.pairs} is hard to scan on a phone or with a screen reader. Around ${L.pairs} or fewer works better.`);
+      pairs.forEach((p, i) => {
+        const W = `${R} · Pair ${i + 1}`;
+        if (noWords(p.left)) note("symbol-only", r, "items", W, "This left item is only a symbol or emoji. Use words.", p.left);
+        if (noWords(p.right)) note("symbol-only", r, "items", W, "This matching partner is only a symbol or emoji. Use words.", p.right);
+        wording(p.left, r, "items", W); wording(p.right, r, "items", W);
+        long(p.left, L.item, r, "items", W, "left item"); long(p.right, L.item, r, "items", W, "matching partner");
+        total += count(p.left) + count(p.right);
+      });
+    }
+    if (room.type === "passage") {
+      const raw = str(room.passage);
+      const plainP = typeof ER.clozePlain === "function" ? ER.clozePlain(raw, "blank") : raw.replace(/\[\[[^\[\]]+?\]\]/g, "blank");
+      wording(plainP, r, "items", `${R} · Manuscript`);
+      long(plainP, L.story * 1.5, r, "items", `${R} · Manuscript`, "manuscript");
+      total += count(plainP);
+      const parsed = typeof ER.parseCloze === "function" ? (ER.parseCloze(raw)?.blanks || []) : [...raw.matchAll(/\[\[([^\[\]]+?)\]\]/g)].map(m => m[1]);
+      const blanks = parsed.map(b => {
+        const s = typeof b === "string" ? b : typeof b?.answers === "string" ? b.answers : Array.isArray(b?.answers) ? b.answers.join("|") : Array.isArray(b?.accepted) ? b.accepted.join("|") : typeof b?.raw === "string" ? b.raw.replace(/^\[\[|\]\]$/g, "") : str(b?.text);
+        return s.split("|").map(x => x.trim()).filter(Boolean);
+      }).filter(a => a.length > 0);
+      if (!blanks.length) {
+        note("answer-list", r, "items", `${R} · Manuscript`, "No [[blanks]] are marked in this manuscript yet. Wrap each missing word in [[double brackets]].");
+      } else {
+        if (blanks.length > L.passageBlanks) note("many-items", r, "items", `${R} · Manuscript`, `This manuscript has ${blanks.length} blanks. More than ${L.passageBlanks} blanks in one passage is tiring by keyboard or screen reader. Split it across two rooms.`);
+        blanks.forEach(alts => {
+          if (alts.every(x => x.length > L.answer)) note("answer-list", r, "items", `${R} · Manuscript`, `Every accepted answer for a blank is long (over ${L.answer} characters). Short terms are kinder to work with.`, short(alts[0]));
+        });
+      }
+      if (room.wordBank) {
+        (room.decoys || []).forEach(d => {
+          if (noWords(d)) note("symbol-only", r, "items", `${R} · Word Bank`, "One extra Word Bank word is only a symbol or emoji. Use words.", d);
+          total += count(d);
+        });
+      }
     }
     if (room.type === "reflection") (room.questions || []).forEach((q, i) => {
       const W = `${R} · Question ${i + 1}`;
@@ -159,8 +225,8 @@ export function suggestRoomHints(room){
     const total = m.display.length;
     const decoys = Math.max(0, total - clueCount);
     const look = ER.look(r);
-    const plural = look === "books" ? "books" : look === "portraits" ? "portraits" : "cards";
-    const singular = look === "books" ? "book" : look === "portraits" ? "portrait" : "card";
+    const plural = look === "books" ? "books" : look === "portraits" ? "portraits" : look === "specimens" ? "specimens" : "cards";
+    const singular = look === "books" ? "book" : look === "portraits" ? "portrait" : look === "specimens" ? "specimen" : "card";
     const codeKind = m.numbers ? "numbers" : "letters";
     const hasDetail = (r.cards || []).some(c => String(c.detail || "").trim());
     safe1 = `Read each clue for one defining idea or key phrase, then scan the ${plural}${hasDetail ? " and their short notes" : ""} to find the best match.`;
@@ -172,22 +238,41 @@ export function suggestRoomHints(room){
   } else if (type === "quiz") {
     const qs = r.questions || [];
     const total = qs.length;
-    const hasShort = qs.some(q => q.kind !== "choice");
-    const hasChoice = qs.some(q => q.kind === "choice");
+    const kinds = new Set(qs.map(q => q.kind || "short"));
+    const hasShort = kinds.has("short"), hasChoice = kinds.has("choice"), hasTF = kinds.has("truefalse");
+    const hasMulti = kinds.has("multi"), hasNum = kinds.has("number"), hasBlank = kinds.has("blank");
     safe1 = "Focus on the key concept or person each question asks about, and check how many answers the counter shows are already right.";
     h1 = ref ? `${safe1} Look back at ${ref} for any you are unsure of.` : safe1;
-    if (hasShort && hasChoice) {
-      safe2 = "For typed answers, use the simplest core term or surname—capitals and punctuation do not matter. For multiple choice, eliminate options that do not fit, then change one uncertain answer at a time and watch the counter.";
+    if (kinds.size > 1) {
+      const bits = [];
+      if (hasShort || hasBlank) bits.push("for typed or blank answers, use the clearest core term (capitals and punctuation do not matter)");
+      if (hasMulti) bits.push("for select-all questions, check whether more than one option fits");
+      if (hasNum) bits.push("for number questions, check your rounding and units");
+      if (hasTF && !bits.length) bits.push("for true/false statements, watch for reversed ideas or overly broad claims");
+      const tip = bits.length ? bits.slice(0, 2).join("; ") + ". " : "";
+      safe2 = (tip ? tip[0].toUpperCase() + tip.slice(1) : "") + "Adjust one uncertain answer at a time and watch whether the counter rises.";
     } else if (hasChoice) {
       safe2 = `Eliminate any choices that clearly do not fit, then lock in the questions you feel surest about. If the counter is still short of ${total || "all"}, test one uncertain choice at a time to see if the count rises.`;
+    } else if (hasTF) {
+      safe2 = "Read each statement carefully for reversed cause-and-effect or absolute claims, then adjust one uncertain statement at a time and watch whether the counter rises.";
+    } else if (hasMulti) {
+      safe2 = "Evaluate every option independently—more than one answer may apply. Adjust one uncertain question at a time and watch whether the counter rises.";
+    } else if (hasNum) {
+      safe2 = "Estimate the size of the answer first and check any required unit. Adjust one uncertain number at a time and watch whether the counter rises.";
+    } else if (hasBlank) {
+      safe2 = "Read each full sentence for context around the blanks and type the clearest core term—capitals, accents, and punctuation do not matter.";
     } else {
       safe2 = "Use the clearest keyword or surname for each answer—capitals, accents, and punctuation do not matter. Change one uncertain answer at a time and watch whether the counter goes up.";
     }
     h2 = safe2;
   } else if (type === "ordering") {
     const n = (r.items || []).length;
+    const sl = String(r.startLabel || "").trim(), el = String(r.endLabel || "").trim();
     safe1 = `Anchor the sequence by placing the earliest and latest ${n ? `${n} ` : ""}entries where they belong, then group the remaining ones around them.`;
-    h1 = ref ? `${safe1} Review ${ref} to check the chronology.` : safe1;
+    const custom1 = sl && el
+      ? `Anchor the sequence by placing the ${sl.toLowerCase()} and ${el.toLowerCase()} entries where they belong, then group the remaining ones between them.`
+      : safe1;
+    h1 = ref ? `${custom1} Review ${ref} to check the order.` : custom1;
     safe2 = "Look for cause-and-effect clues—what had to happen before something else could follow? Swap one uncertain pair at a time and watch whether the counter of correctly placed entries increases.";
     h2 = safe2;
   } else if (type === "sorting") {
@@ -203,6 +288,28 @@ export function suggestRoomHints(room){
     h1 = safe1;
     safe2 = `Once the ${n === 1 ? "message reads" : `${n || "coded"} messages read`} as plain words, answer the clue using a clear keyword or surname—capitals and punctuation do not matter.`;
     h2 = ref ? `${safe2} Review ${ref} if you need to check the clue.` : safe2;
+  } else if (type === "pairs") {
+    const n = (r.pairs || []).length;
+    const lh = String(r.leftHeading || "").trim(), rh = String(r.rightHeading || "").trim();
+    safe1 = "Connect the pairs you feel most confident about first to narrow down the remaining matches.";
+    h1 = lh && rh
+      ? `Match each ${lh.toLowerCase()} with the ${rh.toLowerCase()} you feel surest about first, narrowing down the rest.${ref ? ` Check ${ref} for tricky ones.` : ""}`
+      : ref ? `${safe1} Check ${ref} for any you are unsure of.` : safe1;
+    safe2 = `If the counter is still short of ${n || "all"}, keep the pairs you are sure of and swap one uncertain pair at a time to see if the count rises.`;
+    h2 = safe2;
+  } else if (type === "passage") {
+    const hasBank = r.wordBank !== false;
+    const decs = (r.decoys || []).filter(d => String(d || "").trim()).length;
+    safe1 = hasBank
+      ? "Read the whole manuscript once before filling any blanks, then use the Word Bank to place the terms you are surest about first."
+      : "Read the whole manuscript once before filling any blanks—nearby sentences often give context clues for the missing terms.";
+    h1 = ref ? `${safe1} Review ${ref} if a blank feels unfamiliar.` : safe1;
+    safe2 = hasBank && decs > 0
+      ? `Watch out for ${decs} extra ${decs === 1 ? "word" : "words"} in the Word Bank that do not belong in any blank. Adjust one uncertain blank at a time and check the counter.`
+      : hasBank
+        ? "Check grammar and context around each blank to narrow down the remaining Word Bank choices. Adjust one uncertain blank at a time and check the counter."
+        : "Use the clearest core term for each blank—capitals, accents, and punctuation do not matter. Adjust one uncertain blank at a time and watch the counter.";
+    h2 = safe2;
   } else {
     safe1 = "Read the instructions carefully and start with the part you feel surest about.";
     h1 = ref ? `${safe1} Check ${ref} for support.` : safe1;

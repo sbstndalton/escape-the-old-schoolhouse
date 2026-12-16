@@ -111,6 +111,161 @@
 .slip .lev::after{left:50%;top:50%;width:.82rem;height:.82rem;margin:-.41rem 0 0 -.41rem;border-radius:50%;background:var(--apple-lo);box-shadow:0 0 0 1px var(--line);transform:scale(0)}
 .slip .lever input:checked+.lev::after{transform:scale(1);background:radial-gradient(circle at 38% 34%,#c25a5c 0 .1rem,#93303a .32rem,#6c1f25 .55rem)}
 
+/* ---------- Dynamic Question Controls (Cycle 1): True/False, Multi-Select, Numeric + Unit, Inline Cloze ---------- */
+/* True / False: side-by-side 2-column brass/vellum toggle plates; stacks cleanly at <= 352px (320px phone) or Readable tall */
+.tf-group{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:0;margin:.2rem 0 0;border:0;min-width:0;max-width:100%}
+.slip .tf-group .lever,.slip .lever.tf-lev{clear:none;margin-top:0;min-height:3.1rem;padding:.46rem .72rem;justify-content:flex-start;gap:.55rem;
+  border:2px solid var(--line);border-radius:.35rem;background:var(--pgrain),#faf5ea;color:var(--ink);font-weight:700;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.78),.1rem .12rem 0 rgba(22,27,38,.42);
+  transition:background .15s var(--ease-out),border-color .15s var(--ease-out),box-shadow .15s var(--ease-out),transform .15s var(--ease-out)}
+.slip .tf-group .lever:active,.slip .lever.tf-lev:active{transform:translate(.06rem,.08rem);box-shadow:inset 0 1px 0 rgba(255,255,255,.78)}
+.slip .tf-group .lever .lt,.slip .lever.tf-lev .lt{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.slip .tf-group .lev,.slip .lever.tf-lev .lev{flex:0 0 1.48rem;height:1.48rem;border-radius:50%;background:#fffaf0;
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .22rem var(--mustard),inset 0 0 0 calc(.22rem + 1px) var(--line)}
+.slip .tf-group .lev::after,.slip .lever.tf-lev .lev::after{left:50%;top:50%;width:.74rem;height:.74rem;margin:-.37rem 0 0 -.37rem;border-radius:50%;
+  background:var(--botanical);box-shadow:0 0 0 1px var(--line);transform:scale(0);transition:transform .16s var(--ease-out)}
+.slip .tf-group .lever:has(input:checked),.slip .lever.tf-lev:has(input:checked){border:2px solid var(--line);background:#e6f3ec;
+  box-shadow:inset 0 0 0 2px var(--botanical),inset 0 -.24rem 0 var(--mustard),.06rem .08rem 0 rgba(22,27,38,.42)}
+.slip .tf-group .lever:has(input:checked) .lt,.slip .lever.tf-lev:has(input:checked) .lt{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.18em}
+.slip .tf-group .lever input:checked+.lev,.slip .lever.tf-lev input:checked+.lev{background:#fffaf0;
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .22rem var(--mustard),inset 0 0 0 calc(.22rem + 1px) var(--line)}
+.slip .tf-group .lever input:checked+.lev::after,.slip .lever.tf-lev input:checked+.lev::after{transform:scale(1);background:var(--botanical)}
+.tf-mark{margin-left:auto;display:none;align-items:center;justify-content:center;flex:none;width:1.32rem;height:1.32rem;border-radius:50%;
+  color:#fffaf0;background:var(--botanical);box-shadow:inset 0 0 0 1.5px var(--line)}
+.tf-mark svg{width:.86rem;height:.86rem}
+.slip .lever.tf-lev:has(input:checked) .tf-mark{display:inline-flex}
+@media (max-width:22em){.tf-group{grid-template-columns:minmax(0,1fr)}}
+[data-readable=on][data-shape=tall] .tf-group{grid-template-columns:minmax(0,1fr)}
+
+/* Multi-Select ("Select all that apply"): archival instruction ribbon + square checkbox levers (distinct from round radios) */
+.multi-note{clear:both;display:inline-flex;align-items:center;gap:.38rem;max-width:100%;margin:0 0 .45rem;padding:.24rem .64rem;
+  border-radius:.22rem;font:700 .88rem/1.35 var(--f-r);letter-spacing:.01em;color:var(--ink);
+  background:#efe4c6;border:1.5px solid var(--line);border-left:.28rem solid var(--botanical);overflow-wrap:anywhere}
+.slip .lever.multi-lev,.slip .lever:has(input[type=checkbox]){min-height:3.1rem;margin-top:.34rem;padding:.38rem .62rem;
+  border:1.5px solid rgba(22,27,38,.42);border-radius:.24rem;background:#fbf6ea;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  transition:background .15s var(--ease-out),border-color .15s var(--ease-out),box-shadow .15s var(--ease-out)}
+.slip .lever.multi-lev:has(input:checked),.slip .lever:has(input[type=checkbox]:checked){border:2px solid var(--line);background:#e8f3ee;
+  box-shadow:inset .34rem 0 0 var(--botanical),inset 0 0 0 1px rgba(28,77,70,.2)}
+.slip .lever.multi-lev .lev,.slip .lever:has(input[type=checkbox]) .lev{flex:0 0 1.62rem;height:1.62rem;border-radius:.22rem;display:grid;place-items:center;background:#fffaf0;color:var(--ink);
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 0 0 .22rem var(--mustard),inset 0 0 0 calc(.22rem + 1px) var(--line),inset .08rem .1rem .14rem calc(.22rem + 1px) rgba(0,0,0,.14)}
+/* When .lev.multi-box carries an inline SVG checkmark, hide pseudo-element marks so ticks never double-stack */
+.slip .lever .lev.multi-box::before,.slip .lever .lev.multi-box::after,.slip .lever.multi-lev input:checked+.lev.multi-box::after{display:none!important}
+.slip .lever .lev.multi-box svg{width:1.05rem;height:1.05rem;opacity:0;transform:scale(.55);transition:opacity .14s var(--ease-out),transform .14s var(--ease-out)}
+.slip .lever.multi-lev input:checked+.lev.multi-box{background:var(--botanical);color:#fffaf0;box-shadow:inset 0 0 0 2px var(--line),0 0 0 1.5px var(--mustard)}
+.slip .lever.multi-lev input:checked+.lev.multi-box svg{opacity:1;transform:scale(1)}
+/* CSS fallback tick if a checkbox lever renders without .multi-box SVG */
+.slip .lever:has(input[type=checkbox]) .lev:not(.multi-box)::after{left:50%;top:45%;width:.66rem;height:.38rem;margin:-.21rem 0 0 -.33rem;border-radius:0;
+  background:transparent;box-shadow:none;border-left:2.6px solid #fffaf0;border-bottom:2.6px solid #fffaf0;
+  transform:rotate(-45deg) scale(0);opacity:0;transition:transform .16s var(--ease-out),opacity .14s var(--ease-out)}
+.slip .lever input[type=checkbox]:checked+.lev:not(.multi-box){background:var(--botanical);box-shadow:inset 0 0 0 2px var(--line),0 0 0 1.5px var(--mustard)}
+.slip .lever input[type=checkbox]:checked+.lev:not(.multi-box)::after{transform:rotate(-45deg) scale(1);opacity:1;background:transparent;box-shadow:none}
+
+/* Numeric Answer Input + Embossed Archival Unit Badge (flex-wrap safe at 320px and 200% text) */
+.num-wrap{clear:both;display:flex;flex-wrap:wrap;align-items:stretch;gap:.45rem .55rem;max-width:100%;min-width:0;margin-top:.2rem}
+.num-wrap .typer{flex:1 1 6.5rem;min-width:min(6.5rem,100%);max-width:14rem}
+.num-in{flex:0 1 10rem;width:10rem;min-width:min(7rem,100%);max-width:100%;min-height:2.85rem;padding:.44rem .72rem;
+  border:2px solid var(--line);border-radius:.32rem;font:700 1.15rem/1.3 var(--f-r);font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--ink);
+  background:linear-gradient(180deg,transparent calc(100% - .26rem),rgba(22,27,38,.45) calc(100% - .26rem) calc(100% - .2rem),transparent calc(100% - .2rem)),#fffaf0;
+  box-shadow:inset .1rem .12rem .2rem rgba(22,27,38,.12),.08rem .1rem 0 rgba(22,27,38,.32);
+  transition:border-color .15s var(--ease-out),background .15s var(--ease-out)}
+.typer .num-in{flex:1 1 auto;width:100%;min-width:0;border:0;border-radius:.2rem;box-shadow:none;
+  background:linear-gradient(180deg,transparent calc(100% - .34rem),rgba(21,20,42,.5) calc(100% - .34rem) calc(100% - .26rem),transparent calc(100% - .26rem)),#fffaf0}
+.num-in::placeholder{color:#524b41;opacity:1;font-weight:400}
+.num-unit{display:inline-flex;align-items:center;justify-content:center;min-height:2.85rem;max-width:100%;padding:.36rem .78rem;
+  border-radius:.32rem;font:700 .96rem/1.3 var(--f-r);letter-spacing:.01em;color:var(--ink);
+  background:var(--plate);border:2px solid var(--line);box-shadow:var(--brass-bevel),.08rem .1rem 0 rgba(22,27,38,.36);overflow-wrap:anywhere}
+.num-unit:empty{display:none}
+
+/* Inline Fill-in-the-Blank Cloze (generous 2.3+ line rhythm so 44px inline inputs & focus rings never collide across lines) */
+.cloze-p{clear:both;margin:.15rem 0 .25rem;font:400 1.04rem/2.3 var(--f-r);color:var(--ink);overflow-wrap:anywhere}
+.cloze-in{display:inline-block;width:min(10.5rem,calc(100% - .44rem));min-width:min(7rem,calc(100% - .44rem));max-width:calc(100% - .44rem);min-height:2.75rem;
+  margin:.18rem .22rem;padding:.34rem .58rem .26rem;vertical-align:baseline;
+  font:700 1.02rem/1.3 var(--f-r);letter-spacing:.01em;color:var(--blueink);background:#fffdf6;
+  border:1.5px solid rgba(22,27,38,.55);border-bottom:3px solid var(--line);border-radius:.24rem .24rem .1rem .1rem;
+  box-shadow:inset 0 .08rem .14rem rgba(22,27,38,.09);
+  transition:border-color .15s var(--ease-out),background .15s var(--ease-out)}
+.cloze-in::placeholder{color:#524b41;opacity:1;font-weight:400;font-style:italic}
+.cloze-in:focus-visible,.cloze-in.kf:focus{position:relative;z-index:2;background:#fffef9;border-color:var(--line);border-bottom-color:var(--botanical)}
+.cloze-in[data-check="ok"]{padding-right:1.85rem;color:#0a4230;border:2px solid #0a4230;border-bottom:4px solid #0a4230;
+  box-shadow:inset .26rem 0 0 #0a4230;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.4 6.4 11.7 13 4.8' fill='none' stroke='%230a4230' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right .42rem center/1rem 1rem no-repeat,#e6f6ef}
+.cloze-in[data-check="no"]{padding-right:1.85rem;color:#73120b;border:2px dashed #73120b;border-bottom:3.5px dashed #73120b;box-shadow:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7' fill='none' stroke='%2373120b' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E") right .42rem center/1rem 1rem no-repeat,#fdf0eb}
+.pblank[data-check="ok"] .cloze-in{color:#0a4230;background:#e6f6ef;border:2px solid #0a4230;border-bottom:4px solid #0a4230;box-shadow:inset .26rem 0 0 #0a4230}
+.pblank[data-check="no"] .cloze-in{color:#73120b;background:#fdf0eb;border:2px dashed #73120b;border-bottom:3.5px dashed #73120b;box-shadow:none}
+[data-readable=on] .cloze-p{line-height:2.45}
+[data-readable=on] .cloze-in::placeholder{font-style:normal}
+
+/* ---------- Room 7 (pairs): Collegiate Brass Switchboard controls (.pair-bank, .pair-list, .pair-row, .pair-seg) ---------- */
+.pair-bank{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:stretch;gap:.5rem;min-width:0;max-width:100%}
+.pair-bank li{list-style:none;display:flex;min-width:0;max-width:100%}
+.pair-bank button,.pair-chip{position:relative;display:inline-flex;align-items:center;gap:.48rem;min-width:2.75rem;min-height:2.75rem;max-width:100%;
+  padding:.34rem .72rem .34rem .42rem;border-radius:.36rem;font:400 .96rem/1.38 var(--f-r);color:var(--ink);
+  background:var(--pgrain),var(--cream);border:2px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.78),.1rem .12rem 0 rgba(8,8,22,.45);text-align:left;overflow-wrap:anywhere;cursor:pointer;
+  transition:background .15s var(--ease-out),color .15s var(--ease-out),border-color .15s var(--ease-out),transform .14s var(--ease-out),box-shadow .14s var(--ease-out)}
+.pair-bank button:active,.pair-chip:active{transform:translate(.06rem,.08rem);box-shadow:inset 0 1px 0 rgba(255,255,255,.78)}
+.pair-bank button :is(b,.code,.let,.pc-code),.pair-chip :is(b,.code,.let,.pc-code){display:inline-grid;place-items:center;flex:none;min-width:1.75rem;height:1.75rem;padding:0 .28rem;
+  border-radius:.24rem;font:700 .94rem/1 var(--f-r);color:var(--ink);background:var(--plate);border:1.5px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,244,205,.72)}
+.pair-bank button[aria-pressed="true"],.pair-chip[aria-pressed="true"]{background:var(--botanical);color:#fffaf0;border-color:var(--line);font-weight:700;
+  box-shadow:inset 0 0 0 2px var(--mustard-hi),0 0 0 2px var(--mustard-hi),.1rem .12rem 0 rgba(8,8,22,.5)}
+.pair-bank button[aria-pressed="true"] :is(b,.code,.let,.pc-code),.pair-chip[aria-pressed="true"] :is(b,.code,.let,.pc-code){background:var(--mustard-hi);color:var(--ink);border-color:var(--line)}
+.pair-bank button[data-used="true"]:not([aria-pressed="true"]),.pair-chip[data-used="true"]:not([aria-pressed="true"]){background:#e9f1ec;color:var(--ink);border-color:var(--botanical);
+  box-shadow:inset .26rem 0 0 var(--botanical),.06rem .08rem 0 rgba(8,8,22,.35)}
+.pair-bank button[data-used="true"]:not([aria-pressed="true"]) :is(b,.code,.let,.pc-code),.pair-chip[data-used="true"]:not([aria-pressed="true"]) :is(b,.code,.let,.pc-code){background:var(--tealink);color:#fffaf0;border-color:var(--line)}
+.pair-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.65rem;min-width:0;max-width:100%}
+.pair-row{position:relative;display:flex;flex-direction:column;gap:.48rem;padding:.72rem .88rem .76rem;min-width:0;max-width:100%;
+  color:var(--ink);background:var(--pgrain),var(--cream);border-radius:.28rem;box-shadow:inset 0 0 0 2px var(--line),var(--pop);overflow-wrap:anywhere}
+.pair-row[data-check="ok"]{box-shadow:inset 0 0 0 2px var(--line),inset .34rem 0 0 var(--tealink),var(--pop)}
+.pair-row[data-check="no"]{box-shadow:inset 0 0 0 2px var(--line),inset .34rem 0 0 var(--redink),var(--pop)}
+.pair-row.armed{box-shadow:inset 0 0 0 2px var(--line),0 0 0 3px var(--mustard-hi),var(--pop)}
+.pair-row .pair-left,.pair-row .pair-prompt,.pair-row .p{margin:0;font:700 1.02rem/1.44 var(--f-r);color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.pair-match-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.42rem .58rem;min-height:2.2rem;padding:.32rem .64rem;border-radius:.24rem;
+  background:#efe6d0;border:1.5px dashed rgba(22,27,38,.55);overflow-wrap:anywhere}
+.pair-match-bar:has(.pair-picked:not([data-empty="true"])){background:#e6f3ec;border:2px solid var(--botanical);border-left:.3rem solid var(--botanical)}
+.pair-picked{flex:1 1 9rem;min-width:0;font:600 .95rem/1.38 var(--f-r);color:var(--ink);overflow-wrap:anywhere}
+.pair-picked[data-empty="true"]{color:var(--ink-soft);font-weight:500;font-style:italic}
+[data-readable=on] .pair-picked[data-empty="true"]{font-style:normal}
+.pair-seg{display:flex;flex-wrap:wrap;align-items:center;gap:.38rem;min-width:0;max-width:100%}
+.pair-seg button:not(.pair-clear),.pair-opt{display:inline-flex;align-items:center;justify-content:center;min-width:2.75rem;min-height:2.75rem;padding:.24rem .54rem;border-radius:.3rem;
+  font:700 .96rem/1 var(--f-r);color:var(--ink);background:#fffaf0;border:2px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.78),.08rem .1rem 0 rgba(22,27,38,.4);cursor:pointer;
+  transition:background .15s var(--ease-out),color .15s var(--ease-out),transform .14s var(--ease-out),box-shadow .14s var(--ease-out)}
+.pair-seg button:not(.pair-clear):active,.pair-opt:active{transform:translate(.06rem,.08rem);box-shadow:none}
+.pair-seg button[aria-pressed="true"],.pair-seg button.on,.pair-opt.on,.pair-opt[aria-pressed="true"]{background:var(--botanical);color:#fffaf0;border:2px solid var(--line);
+  box-shadow:inset 0 0 0 2px var(--mustard-hi),.06rem .08rem 0 rgba(22,27,38,.45);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.16em}
+.pair-clear{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-width:2.75rem;min-height:2.75rem;padding:.26rem .68rem;border-radius:.3rem;
+  font:700 .88rem/1.2 var(--f-r);color:var(--redink);background:#fffaf0;border:2px solid var(--redink);
+  box-shadow:.08rem .1rem 0 rgba(22,27,38,.36);cursor:pointer;
+  transition:background .15s var(--ease-out),color .15s var(--ease-out),transform .14s var(--ease-out)}
+.pair-clear:active:not(:disabled){transform:translate(.06rem,.08rem);box-shadow:none}
+.pair-clear:disabled{opacity:.45;cursor:default;box-shadow:none}
+.pair-row .chk-tag{margin:.15rem 0 0}
+[data-shape=tall] .pair-bank{gap:.42rem}
+[data-shape=tall] .pair-row{padding:.62rem .72rem .66rem}
+
+/* ---------- Room 8 (passage): Archival Scriptorium Word Bank (.wb-box, .word-bank, .wb-chip) ---------- */
+.wb-box{padding:.7rem .82rem .76rem;border-radius:.36rem;background:#102926;border:2px solid var(--mustard);
+  box-shadow:inset 0 0 0 1.5px var(--line),.14rem .18rem 0 rgba(8,8,22,.42);min-width:0;max-width:100%}
+.wb-head{margin:0 0 .48rem;font:700 .96rem/1.25 var(--f-d);letter-spacing:.02em;color:var(--mustard-hi)}
+.word-bank{display:flex;flex-wrap:wrap;align-items:center;gap:.46rem .5rem;margin:0;padding:0;min-width:0;max-width:100%}
+.wb-chip{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.32rem;min-width:2.75rem;min-height:2.75rem;max-width:100%;
+  padding:.34rem .82rem;border-radius:.32rem;font:700 .96rem/1.28 var(--f-r);color:var(--ink);background:var(--plate);border:2px solid var(--line);
+  box-shadow:var(--brass-bevel),.1rem .12rem 0 rgba(8,8,22,.45);cursor:pointer;overflow-wrap:anywhere;
+  transition:background .15s var(--ease-out),color .15s var(--ease-out),transform .14s var(--ease-out),box-shadow .14s var(--ease-out)}
+.wb-chip:active{transform:translate(.06rem,.08rem);box-shadow:var(--brass-bevel)}
+.wb-chip[aria-pressed="true"]{background:var(--botanical);color:#fffaf0;border-color:var(--line);
+  box-shadow:inset 0 0 0 2px var(--mustard-hi),.08rem .1rem 0 rgba(8,8,22,.48);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.18em}
+.wb-chip[data-used="true"]{background:#f2ede0;color:#2a3140;border:2px dashed var(--botanical);box-shadow:none;
+  text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:var(--botanical)}
+.wb-chip[data-used="true"]::before{content:"\2713\00a0";content:"\2713\00a0" / "";display:inline-block;font-weight:800;color:var(--tealink);text-decoration:none}
+.wb-chip[data-used="true"][aria-pressed="true"]{background:var(--botanical);color:#fffaf0;border:2px solid var(--line);text-decoration:underline;text-decoration-thickness:2px}
+.wb-chip[data-used="true"][aria-pressed="true"]::before{color:var(--mustard-hi)}
+[data-shape=tall] .wb-box{padding:.58rem .64rem}
+[data-shape=tall] .word-bank{gap:.4rem}
+
 /* ---------- Room 5: the question numbers are enamel tokens in brass rims ---------- */
 .qnav .n{border:2px solid var(--line);background:#131b2e;color:var(--parch);
   box-shadow:inset 0 0 0 .2rem var(--mustard),inset 0 0 0 calc(.2rem + 1px) var(--line),.08rem .1rem 0 rgba(0,0,0,.55)}
@@ -254,9 +409,9 @@
 .chk-tag[data-state=ok]{color:#0a4230;background:#e6f6ef;border:2px solid #0a4230}
 .chk-tag[data-state=no]{color:#73120b;background:#fdf0eb;border:2px dashed #73120b}
 
-[data-motion=off] :is(#scratch-box > summary,#study-review > summary,#print-cert,#copy-pw,.slip .lever,.vol,.portrait > button .gilt){transition:none!important}
+[data-motion=off] :is(#scratch-box > summary,#study-review > summary,#print-cert,#copy-pw,.slip .lever,.slip .tf-group .lever,.slip .lever.tf-lev,.slip .tf-group .lev::after,.slip .lever.tf-lev .lev::after,.slip .lever.multi-lev,.slip .lever .lev.multi-box svg,.slip .lever:has(input[type=checkbox]) .lev::after,.num-in,.cloze-in,.pair-bank button,.pair-chip,.pair-seg button,.pair-opt,.pair-clear,.wb-chip,.vol,.portrait > button .gilt){transition:none!important}
 @media (prefers-reduced-motion:reduce){
-  #scratch-box > summary,#study-review > summary,#print-cert,#copy-pw,.slip .lever,.vol,.portrait > button .gilt{transition:none!important}
+  #scratch-box > summary,#study-review > summary,#print-cert,#copy-pw,.slip .lever,.slip .tf-group .lever,.slip .lever.tf-lev,.slip .tf-group .lev::after,.slip .lever.tf-lev .lev::after,.slip .lever.multi-lev,.slip .lever .lev.multi-box svg,.slip .lever:has(input[type=checkbox]) .lev::after,.num-in,.cloze-in,.pair-bank button,.pair-chip,.pair-seg button,.pair-opt,.pair-clear,.wb-chip,.vol,.portrait > button .gilt{transition:none!important}
 }
 
 /* ---------- Hover (fine pointers only), restating what the base hover rules would otherwise flatten ---------- */
@@ -273,6 +428,16 @@
   .seg button.on:hover{background:#fffcf4}
   .dial .nub:hover{color:var(--ink)}
   .slip .lever:hover{border-color:var(--line);background:#fff9eb}
+  .slip .tf-group .lever:hover{background:#fff7e2;border-color:var(--line)}
+  .slip .tf-group .lever:has(input:checked):hover{background:#d9ede2}
+  .slip .multi-lev:hover,.slip .lever:has(input[type=checkbox]):hover{border-color:var(--line);background:#fff9eb}
+  .slip .multi-lev:has(input:checked):hover,.slip .lever:has(input[type=checkbox]:checked):hover{background:#dceee5}
+  .num-in:hover,.cloze-in:hover{border-color:var(--line);background:#fffef9}
+  .pair-bank button:not([aria-pressed="true"]):hover,.pair-chip:not([aria-pressed="true"]):hover{background:#fff8e6;transform:translateY(-.08rem)}
+  .pair-seg button:not(.pair-clear):not([aria-pressed="true"]):not(.on):hover{background:var(--mustard-hi);border-color:var(--line)}
+  .pair-clear:not(:disabled):hover{background:var(--redink);color:#fffaf0}
+  .wb-chip:not([aria-pressed="true"]):not([data-used="true"]):hover{background:var(--mustard-hi);transform:translateY(-.08rem)}
+  .wb-chip[data-used="true"]:not([aria-pressed="true"]):hover{background:#e7efe9}
   .vol:hover{transform:translateY(-.3rem);box-shadow:inset 0 0 0 2px var(--line),inset .24rem 0 .25rem rgba(255,244,205,.18),inset -.26rem 0 .28rem rgba(0,0,0,.35),.24rem .42rem .22rem rgba(6,8,18,.55)}
   .portrait > button:hover .gilt{transform:translateY(-.18rem);box-shadow:inset 0 0 0 2.5px var(--line),inset .16rem .16rem 0 rgba(255,244,205,.55),inset -.16rem -.16rem 0 rgba(80,52,8,.42),.26rem .38rem .18rem rgba(8,8,22,.56)}
 }
@@ -295,7 +460,7 @@
   box-shadow:inset 0 0 0 1.8px var(--line)}
 
 /* ---------- Focus: the base rings, restated after the box-shadows above ---------- */
-.qcard .lever:has(input:focus-visible),.qcard .lever:has(input.kf:focus),.slip .lever:has(input:focus-visible),.slip .lever:has(input.kf:focus){outline:3px solid var(--fo);outline-offset:1px;box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
+.qcard .lever:has(input:focus-visible),.qcard .lever:has(input.kf:focus),.slip .lever:has(input:focus-visible),.slip .lever:has(input.kf:focus),.slip .tf-group .lever:has(input:focus-visible),.slip .tf-group .lever:has(input.kf:focus),.slip .multi-lev:has(input:focus-visible),.slip .multi-lev:has(input.kf:focus),.slip .lever:has(input[type=checkbox]:focus-visible),.slip .lever:has(input[type=checkbox].kf:focus){outline:3px solid var(--fo);outline-offset:1px;box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
 
 /* ---------- Round 7: the secondary surfaces join the archive ---------- */
 /* A bevelled brass rim inside the 2px ink edge, shared by the hint drawer and the result plate. */
@@ -442,6 +607,54 @@ html[data-contrast=more] .cert #journey-line{color:#000;background:none;border-t
 html[data-contrast=more] .certcol > #journey-line{background:#fffdf6;color:#000;border:2.5px solid #000;border-left:6px solid #093c35;box-shadow:var(--pop-s)}
 html[data-contrast=more] .chk-tag[data-state=ok]{color:#000;background:#e6f6ef;border:2.5px solid #000;box-shadow:none}
 html[data-contrast=more] .chk-tag[data-state=no]{color:#7a0f08;background:#fffdf6;border:2.5px dashed #7a0f08;box-shadow:none}
+html[data-contrast=more] .slip .tf-group .lever,html[data-contrast=more] .slip .lever.tf-lev{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:none;transform:none}
+html[data-contrast=more] .slip .tf-group .lever:has(input:checked),html[data-contrast=more] .slip .lever.tf-lev:has(input:checked){background:#fff2bf;border:3px solid #000;box-shadow:inset 0 -.26rem 0 #000}
+html[data-contrast=more] .slip .tf-group .lev,html[data-contrast=more] .slip .lever.tf-lev .lev{background:#fffdf6;border:2.5px solid #000;box-shadow:none}
+html[data-contrast=more] .slip .tf-group .lever input:checked+.lev,html[data-contrast=more] .slip .lever.tf-lev input:checked+.lev{background:#ffd966;border-color:#000;box-shadow:none}
+html[data-contrast=more] .slip .tf-group .lever input:checked+.lev::after,html[data-contrast=more] .slip .lever.tf-lev input:checked+.lev::after{background:#000;border:0;box-shadow:none}
+html[data-contrast=more] .tf-mark{background:#000;color:#fff;box-shadow:none}
+html[data-contrast=more] .multi-note{background:#fffdf6;color:#000;border:2px solid #000;border-left:5px solid #093c35}
+html[data-contrast=more] .slip .lever.multi-lev,html[data-contrast=more] .slip .lever:has(input[type=checkbox]){background:#fffdf6;color:#000;border:2px solid #000;box-shadow:none}
+html[data-contrast=more] .slip .lever.multi-lev:has(input:checked),html[data-contrast=more] .slip .lever:has(input[type=checkbox]:checked){background:#e6f6ef;border:2.5px solid #000;box-shadow:inset .4rem 0 0 #093c35}
+html[data-contrast=more] .slip .lever.multi-lev .lev,html[data-contrast=more] .slip .lever:has(input[type=checkbox]) .lev{border-radius:.16rem;background:#fffdf6;color:#000;border:2.5px solid #000;box-shadow:none}
+html[data-contrast=more] .slip .lever.multi-lev input:checked+.lev.multi-box{background:#000;color:#fff;border-color:#000;box-shadow:none}
+html[data-contrast=more] .slip .lever:has(input[type=checkbox]) input:checked+.lev:not(.multi-box){background:#000;border-color:#000;box-shadow:none}
+html[data-contrast=more] .slip .lever:has(input[type=checkbox]) input:checked+.lev:not(.multi-box)::after{background:transparent;border-left:2.6px solid #fff;border-bottom:2.6px solid #fff;box-shadow:none}
+html[data-contrast=more] .num-in{background:#fffdf6;color:#000;border:2.5px solid #000;box-shadow:none}
+html[data-contrast=more] .typer .num-in{border:2px solid #000}
+html[data-contrast=more] .num-unit{background:#ffd966;color:#000;border:2.5px solid #000;box-shadow:none}
+html[data-contrast=more] .cloze-p{color:#000}
+html[data-contrast=more] .cloze-in{background:#fffdf6;color:#000;border:2px solid #000;border-bottom:4px solid #000;box-shadow:none}
+html[data-contrast=more] .cloze-in[data-check="ok"],html[data-contrast=more] .pblank[data-check="ok"] .cloze-in{padding-right:.58rem;background:#e6f6ef;color:#000;border:2.5px solid #000;border-left:5px solid #093c35;border-bottom:4px solid #000;box-shadow:none}
+html[data-contrast=more] .cloze-in[data-check="no"],html[data-contrast=more] .pblank[data-check="no"] .cloze-in{padding-right:.58rem;background:#fffdf6;color:#7a0f08;border:2.5px dashed #7a0f08;border-bottom:4px dashed #7a0f08;box-shadow:none}
+html[data-contrast=more] .pair-bank button,html[data-contrast=more] .pair-chip{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:none;transform:none}
+html[data-contrast=more] .pair-bank button :is(b,.code,.let,.pc-code),html[data-contrast=more] .pair-chip :is(b,.code,.let,.pc-code){background:#ffd966;color:#000;border:2px solid #000;box-shadow:none}
+html[data-contrast=more] .pair-bank button[aria-pressed="true"],html[data-contrast=more] .pair-chip[aria-pressed="true"]{background:#000;color:#fff;border:2.5px solid #ffd966;box-shadow:none}
+html[data-contrast=more] .pair-bank button[aria-pressed="true"] :is(b,.code,.let,.pc-code),html[data-contrast=more] .pair-chip[aria-pressed="true"] :is(b,.code,.let,.pc-code){background:#ffd966;color:#000;border-color:#000}
+html[data-contrast=more] .pair-bank button[data-used="true"]:not([aria-pressed="true"]),html[data-contrast=more] .pair-chip[data-used="true"]:not([aria-pressed="true"]){background:#e6f6ef;color:#000;border:2px solid #000;border-left:5px solid #093c35;box-shadow:none}
+html[data-contrast=more] .pair-bank button[data-used="true"]:not([aria-pressed="true"]) :is(b,.code,.let,.pc-code),html[data-contrast=more] .pair-chip[data-used="true"]:not([aria-pressed="true"]) :is(b,.code,.let,.pc-code){background:#000;color:#fff;border-color:#000}
+html[data-contrast=more] .pair-row{background:#fffdf6;color:#000;border:2px solid #000;border-top:4px solid #093c35;box-shadow:var(--pop-s)}
+html[data-contrast=more] .pair-row[data-check="ok"]{border-left:5px solid #093c35}
+html[data-contrast=more] .pair-row[data-check="no"]{border-left:5px solid #7a0f08}
+html[data-contrast=more] .pair-row.armed{outline:3px solid var(--mustard);outline-offset:2px}
+html[data-contrast=more] .pb-tag[data-state=ok]{color:#000;background:#e6f6ef;border:2.5px solid #000}
+html[data-contrast=more] .pb-tag[data-state=no]{color:#7a0f08;background:#fffdf6;border:2.5px dashed #7a0f08}
+html[data-contrast=more] .pair-match-bar{background:#f5f2e6;color:#000;border:2px dashed #000}
+html[data-contrast=more] .pair-match-bar:has(.pair-picked:not([data-empty="true"])){background:#e6f6ef;border:2.5px solid #000;border-left:5px solid #093c35}
+html[data-contrast=more] .pair-picked,html[data-contrast=more] .pair-picked[data-empty="true"]{color:#000}
+html[data-contrast=more] .pair-seg button:not(.pair-clear),html[data-contrast=more] .pair-opt{background:#fffdf6;color:#000;border:2px solid #000;box-shadow:none}
+html[data-contrast=more] .pair-seg button[aria-pressed="true"],html[data-contrast=more] .pair-seg button.on,html[data-contrast=more] .pair-opt.on,html[data-contrast=more] .pair-opt[aria-pressed="true"]{background:#000;color:#fff;border:2.5px solid #000;box-shadow:none}
+html[data-contrast=more] .pair-clear{background:#fffdf6;color:#7a0f08;border:2px solid #7a0f08;box-shadow:none}
+html[data-contrast=more] .wb-box{background:#091c18;color:#fff;border:2.5px solid var(--mustard);box-shadow:none}
+html[data-contrast=more] .wb-head{color:var(--mustard)}
+html[data-contrast=more] .wb-chip{background:#ffd966;color:#000;border:2px solid #000;box-shadow:none;transform:none}
+html[data-contrast=more] .wb-chip[aria-pressed="true"]{background:#000;color:#fff;border:2.5px solid #ffd966;box-shadow:none}
+html[data-contrast=more] .wb-chip[data-used="true"]{background:#fffdf6;color:#000;border:2px dashed #000;text-decoration:line-through;text-decoration-color:#000}
+html[data-contrast=more] .wb-chip[data-used="true"]::before{color:#093c35}
+html[data-contrast=more] .wb-chip[data-used="true"][aria-pressed="true"]{background:#000;color:#fff;border:2.5px solid #ffd966;text-decoration:underline}
+html[data-contrast=more] .wb-chip[data-used="true"][aria-pressed="true"]::before{color:#ffd966}
+html[data-contrast=more] .num-in::placeholder,html[data-contrast=more] .cloze-in::placeholder{color:#2b2b2b}
+html[data-contrast=more] .slip .tf-group .lever:has(input:focus-visible),html[data-contrast=more] .slip .tf-group .lever:has(input.kf:focus),html[data-contrast=more] .slip .lever.tf-lev:has(input:focus-visible),html[data-contrast=more] .slip .lever.tf-lev:has(input.kf:focus),html[data-contrast=more] .slip .lever.multi-lev:has(input:focus-visible),html[data-contrast=more] .slip .lever.multi-lev:has(input.kf:focus),html[data-contrast=more] .slip .lever:has(input[type=checkbox]:focus-visible),html[data-contrast=more] .slip .lever:has(input[type=checkbox].kf:focus){outline:3px solid var(--fo);outline-offset:1px;box-shadow:0 0 0 1px var(--fi),0 0 0 6px var(--fi)}
 [data-contrast=more] .vol{box-shadow:none}
 [data-contrast=more] .cert .code.pass{padding:.48rem .95rem;background:var(--mustard);box-shadow:inset 0 0 0 2.5px var(--line),var(--pop-s)}
 
@@ -467,6 +680,40 @@ html[data-contrast=more] .chk-tag[data-state=no]{color:#7a0f08;background:#fffdf
   .chk-tag{color:CanvasText;background:Canvas;border:2px solid CanvasText;box-shadow:none}
   .chk-tag[data-state=ok]{border:2.5px solid Highlight}
   .chk-tag[data-state=no]{border:2px dashed CanvasText}
+  html .slip .tf-group .lever,html .slip .lever.tf-lev{background:ButtonFace;color:ButtonText;border:2px solid ButtonText;box-shadow:none}
+  html .slip .tf-group .lever:has(input:checked),html .slip .lever.tf-lev:has(input:checked){border:3px solid Highlight;box-shadow:none}
+  html .slip .tf-group .lev,html .slip .lever.tf-lev .lev{border:2px solid CanvasText;background:Canvas;box-shadow:none}
+  html .slip .tf-group .lever input:checked+.lev,html .slip .lever.tf-lev input:checked+.lev{forced-color-adjust:none;background:Highlight;border-color:Highlight}
+  html .slip .tf-group .lever input:checked+.lev::after,html .slip .lever.tf-lev input:checked+.lev::after{forced-color-adjust:none;background:HighlightText;border:0}
+  html .tf-mark{forced-color-adjust:none;background:Highlight;color:HighlightText;border:1px solid Highlight;box-shadow:none}
+  html .multi-note{background:Canvas;color:CanvasText;border:2px solid CanvasText;border-left:4px solid Highlight}
+  html .slip .lever.multi-lev,html .slip .lever:has(input[type=checkbox]){border:2px solid CanvasText;box-shadow:none}
+  html .slip .lever.multi-lev:has(input:checked),html .slip .lever:has(input[type=checkbox]:checked){border:3px solid Highlight;box-shadow:none}
+  html .slip .lever.multi-lev .lev,html .slip .lever:has(input[type=checkbox]) .lev{border-radius:.16rem;border:2px solid CanvasText;background:Canvas;color:CanvasText;box-shadow:none}
+  html .slip .lever.multi-lev input:checked+.lev.multi-box{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  html .slip .lever:has(input[type=checkbox]) input:checked+.lev:not(.multi-box){forced-color-adjust:none;background:Highlight;border-color:Highlight}
+  html .slip .lever:has(input[type=checkbox]) input:checked+.lev:not(.multi-box)::after{forced-color-adjust:none;background:transparent;border-left:2.6px solid HighlightText;border-bottom:2.6px solid HighlightText}
+  html .num-in,html .typer .num-in,html .cloze-in{background:Field;color:FieldText;border:2px solid CanvasText;box-shadow:none}
+  html .cloze-in{border-bottom:3px solid CanvasText}
+  html .num-unit{background:Canvas;color:CanvasText;border:2px solid CanvasText;box-shadow:none}
+  html .cloze-in[data-check="ok"],html .pblank[data-check="ok"] .cloze-in{padding-right:.58rem;background:Field;color:FieldText;border:3px solid Highlight;box-shadow:none}
+  html .cloze-in[data-check="no"],html .pblank[data-check="no"] .cloze-in{padding-right:.58rem;background:Field;color:FieldText;border:2px dashed CanvasText;box-shadow:none}
+  html .pair-row,html .wb-box{background:Canvas;color:CanvasText;border:2px solid CanvasText;box-shadow:none}
+  html .wb-head{color:CanvasText}
+  html .pair-row[data-check="ok"]{border-left:5px solid Highlight}
+  html .pair-row[data-check="no"]{border-left:5px dashed CanvasText}
+  html .pair-row.armed{outline:3px solid Highlight;outline-offset:2px}
+  html .pb-tag{color:CanvasText;background:Canvas;border:2px solid CanvasText}
+  html .pb-tag[data-state=ok]{border:2.5px solid Highlight}
+  html .pb-tag[data-state=no]{border:2px dashed CanvasText}
+  html .pair-match-bar{background:Canvas;color:CanvasText;border:1.5px dashed CanvasText}
+  html .pair-match-bar:has(.pair-picked:not([data-empty="true"])){border:2px solid Highlight;border-left:5px solid Highlight}
+  html .pair-picked,html .pair-picked[data-empty="true"]{color:CanvasText}
+  html .pair-bank button,html .pair-chip,html .pair-seg button:not(.pair-clear),html .pair-opt,html .pair-clear,html .wb-chip{background:ButtonFace;color:ButtonText;border:2px solid ButtonText;box-shadow:none}
+  html .pair-bank button :is(b,.code,.let,.pc-code),html .pair-chip :is(b,.code,.let,.pc-code){background:Canvas;color:CanvasText;border:1.5px solid CanvasText;box-shadow:none}
+  html .pair-bank button[aria-pressed="true"],html .pair-chip[aria-pressed="true"],html .pair-seg button[aria-pressed="true"],html .pair-seg button.on,html .pair-opt.on,html .pair-opt[aria-pressed="true"],html .wb-chip[aria-pressed="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border:2.5px solid Highlight;box-shadow:none}
+  html .pair-bank button[data-used="true"]:not([aria-pressed="true"]),html .pair-chip[data-used="true"]:not([aria-pressed="true"]),html .wb-chip[data-used="true"]:not([aria-pressed="true"]){border:2px dashed ButtonText}
+  html .pair-clear:disabled{opacity:1;color:GrayText;border-color:GrayText}
 }
 
 /* ---------- Print: crisp black ink on white paper for certificate + study review + one-minute paper ---------- */
