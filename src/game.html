@@ -1268,8 +1268,8 @@ const SND = (() => {
   const KEY = "escape-room-sound";
   const FOLEY = /*__FOLEY__*/ null;
   const MUSICAL = { chime: 1, escape: 1 };
-  const GAIN = { tick: .72, rustle: .82, clack: .78, thump: .85, key: .68, clunk: .88, turn: .86, gear: .88, wax: .86, creak: .88, chime: .76, thud: .82, press: .74, escape: .78 };
-  let on = store.get(KEY) !== "off", ctx = null, out = null, nbuf = null, primed = false;
+  const GAIN = { tick: .22, rustle: .12, clack: .24, thump: .36, key: .15, clunk: .44, turn: .44, gear: .46, wax: .42, creak: .42, chime: .44, thud: .38, press: .22, escape: .46 };
+  let on = store.get(KEY) === "on", ctx = null, out = null, nbuf = null, primed = false;
   const bufs = Object.create(null);
   function b64ToBuf(b64){
     const bin = atob(b64), u = new Uint8Array(bin.length);
@@ -1294,7 +1294,7 @@ const SND = (() => {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try {
-      ctx = new AC(); out = ctx.createGain(); out.gain.value = .62; out.connect(ctx.destination);
+      ctx = new AC(); out = ctx.createGain(); out.gain.value = .32; out.connect(ctx.destination);
       const n = Math.floor(ctx.sampleRate * .8); nbuf = ctx.createBuffer(1, n, ctx.sampleRate);
       const d = nbuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random()*2 - 1;
       prime();
@@ -1649,7 +1649,7 @@ function examine(html, { cls = "", from = null, label = "Looking closely", code 
   const tools = code ? `<div class="ex-tools">${putDialCode && solvedRoom !== S.room ? `<button type="button" class="ex-act primary" id="ex-put">Put “${esc(code)}” into next dial</button>` : ""}<button type="button" class="ex-act" id="ex-decoy" aria-pressed="${isDecoy ? "true" : "false"}">${isDecoy ? "Unmark decoy" : "Mark as decoy"}</button></div>` : "";
   box.innerHTML = `<div class="sheet paper ${cls}"><button type="button" class="x" aria-label="Put it back">${ICON.x}</button>${listen("sheet", LISTEN_NAME[label] || label, () => [$("#ex-body")])}<div id="ex-body">${html}</div>${tools}<span class="foot" aria-hidden="true">Esc, or the close button, puts it back</span></div>`;
   box.setAttribute("aria-label", label); box.hidden = false; modal(true);
-  const sh = box.firstElementChild; SND.play("rustle");
+  const sh = box.firstElementChild;
   if (code) {
     const putBtn = box.querySelector("#ex-put"), decBtn = box.querySelector("#ex-decoy");
     if (putBtn) putBtn.onclick = () => { if (putDialCode) putDialCode(code); unexamine(); };
@@ -1672,7 +1672,7 @@ function examine(html, { cls = "", from = null, label = "Looking closely", code 
 }
 function unexamine(){
   const box = $("#examine"); if (box.hidden) return false;
-  READ.stop(); box.hidden = true; box.innerHTML = ""; modal(false); SND.play("rustle");
+  READ.stop(); box.hidden = true; box.innerHTML = ""; modal(false);
   document.querySelectorAll(".lit").forEach(e => e.classList.remove("lit"));
   const back = exFrom && exFrom.isConnected ? exFrom : stage.querySelector("h2") || stage; exFrom = null;
   back.focus();
@@ -1699,7 +1699,7 @@ function openPause(){
   if (!$("#pause").hidden) return; unexamine(); READ.stop();
   if (S.start && !S.end && !S.pausedAt) S.pausedAt = Date.now();
   $("#wrongCount").textContent = S.wrong; drawClock(); resetRestart();
-  $("#pause").hidden = false; modal(true); SND.play("rustle");
+  $("#pause").hidden = false; modal(true);
   const b = $("#pause .book");
   if (!calm() && b.animate) {
     $("#pause").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
@@ -1713,7 +1713,7 @@ function openPause(){
 function closePause(){
   if ($("#pause").hidden) return false;
   if (S.pausedAt) { S.pausedMs += Date.now() - S.pausedAt; S.pausedAt = 0; }
-  $("#pause").hidden = true; modal(false); SND.play("rustle"); $("#watch").focus(); return true;
+  $("#pause").hidden = true; modal(false); $("#watch").focus(); return true;
 }
 let restartArmed = false;
 function resetRestart(){ restartArmed = false; $("#restart span").textContent = "Start over"; }
@@ -2172,7 +2172,6 @@ function intro(){
   $("#begin").onclick = begin;
   $("#a11y-options").onclick = e => askA11y(e.currentTarget);
   $("#pname").onkeydown = e => { if (e.key === "Enter") begin(); };
-  $("#pname").oninput = () => SND.play("key");
 }
 
 function room(n){
@@ -2254,7 +2253,7 @@ function quiz(r, n){
 }
 /* Typewriter keys and lever throws: sound, and a one-notch carriage nudge on the typed line. */
 function wireInputs(form){
-  form.addEventListener("input", e => { if (e.target.type !== "text") return; SND.play("key");
+  form.addEventListener("input", e => { if (e.target.type !== "text") return;
     const t = e.target.closest(".typer"); if (t && !calm() && t.animate) t.animate([{ transform: "translateX(-2px)" }, { transform: "none" }], { duration: 70 }); });
   form.addEventListener("change", e => { if (e.target.type === "radio") SND.play("clack"); });
   stage.querySelectorAll(".klabel").forEach(k => { k.style.pointerEvents = "auto"; k.style.cursor = "pointer"; k.onclick = () => $("#try").click(); });
@@ -2362,7 +2361,7 @@ function ordering(r, n){
     const sib = d < 0 ? li.previousElementSibling : li.nextElementSibling; if (!sib) return false;
     const a = li.getBoundingClientRect().top, b = sib.getBoundingClientRect().top;
     if (d < 0) ol.insertBefore(sib, li.nextSibling); else ol.insertBefore(sib, li);
-    renum(); SND.play("rustle");
+    renum(); SND.play("tick");
     if (!calm() && li.animate) {
       const slide = (el, from) => {
         const dy = from - el.getBoundingClientRect().top;
@@ -2446,7 +2445,7 @@ function sorting(r, n){
   stage.querySelector(".slips").addEventListener("click", e => {
     const b = e.target.closest(".seg button"), p = e.target.closest(".pick");
     if (b) { select(+b.dataset.i); stampIt(+b.dataset.i, +b.dataset.v); }
-    else if (p) { select(+p.closest(".ev").dataset.i); SND.play("rustle"); }
+    else if (p) { select(+p.closest(".ev").dataset.i); }
   });
   stage.querySelectorAll(".stamp").forEach(s => s.onclick = () => {
     if (sel < 0) select(Math.max(0, pick.indexOf(null)));
@@ -2511,7 +2510,6 @@ function reflection(r, n){
         { opacity: .85, transform: "translateX(-2%) scale(1)", offset: .46 },
         { opacity: 0, transform: "translateX(-12%) scale(.95)" }
       ], { duration: 720, easing: "ease-in-out" });
-      SND.play("rustle");
     }
     paint(); setMsg("", "");
     if (!calm() && cards[cur] && cards[cur].animate) cards[cur].animate([{ opacity: 0, transform: "translateY(.5rem)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.22,1,.36,1)" });
@@ -2760,7 +2758,7 @@ function start(){
     /* The note keeps one name; pressing it unfolds the details in the region it controls, just after it. */
     d.innerHTML = `<u>Draft:</u> answers not yet checked by your instructor`;
     const more = $("#draft-more"); more.textContent = `${review.unverified} of ${review.total} items haven't been checked by the instructor yet. Answers may contain errors.`;
-    d.onclick = () => { const open = d.getAttribute("aria-expanded") !== "true"; d.setAttribute("aria-expanded", open); more.hidden = !open; SND.play("rustle"); };
+    d.onclick = () => { const open = d.getAttribute("aria-expanded") !== "true"; d.setAttribute("aria-expanded", open); more.hidden = !open; };
   }
   fit(); renderDoors(); go(0);
   if (!PREVIEW && !ER.a11yAsked()) askA11y(stage.querySelector("h2"));     // first visit: the accessibility prompt, first thing

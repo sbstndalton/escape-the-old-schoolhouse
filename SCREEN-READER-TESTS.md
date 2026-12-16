@@ -87,7 +87,7 @@ Open the front page in a **private window**, with your screen reader on.
 **2. The switches in that window**
 
 - [ ] **Do:** move through the window (Tab, or swipe right). Turn **Readable text** on, then off again.
-- **What you should hear:** each switch's name, that it is a **switch** (some screen readers say "toggle button"), and **on** or **off**: "Readable text", "High contrast", "Motion", "Sound", "Listen buttons (read aloud)", "Hide the clock". Motion, Sound and Listen buttons start **on**. After each switch, one line says what it does. When you press it, you should hear it change to on or off.
+- **What you should hear:** each switch's name, that it is a **switch** (some screen readers say "toggle button"), and **on** or **off**: "Readable text", "High contrast", "Motion", "Sound", "Listen buttons (read aloud)", "Hide the clock". Motion and Listen buttons start **on**; Sound starts **off** (quiet for classrooms). After each switch, one line says what it does. When you press it, you should hear it change to on or off.
 - [ ] Near the end: "Using a screen reader, switch control or keyboard? Everything works with them; there's nothing to turn on."
 
 **3. Leave the window**

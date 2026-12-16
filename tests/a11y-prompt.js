@@ -67,13 +67,13 @@ const sw = (p, id) => p.getAttribute(`#a11y-ask-${id}`, "aria-checked");
     await p.click("#a11y-ask-readable"); assert.equal(await html("data-readable"), "on"); assert.equal(await sw(p, "readable"), "true");
     await p.click("#a11y-ask-contrast"); assert.equal(await html("data-contrast"), "more");
     await p.click("#a11y-ask-motion"); assert.equal(await html("data-motion"), "off");
-    await p.click("#a11y-ask-sound"); assert.equal(await p.getAttribute("#sound-toggle", "aria-checked"), "false");
+    await p.click("#a11y-ask-sound"); assert.equal(await p.getAttribute("#sound-toggle", "aria-checked"), "true");
     await p.click("#a11y-ask-read"); assert.equal(await html("data-read"), "off");
     await p.click("#a11y-ask-clock"); assert.equal(await html("data-clock"), "off");
     assert.equal(await p.textContent("#a11y-ask-clock .a11yq-st"), "on");
     await p.click("#a11y-ask-ok");
     const keys = await p.evaluate(() => ["readable", "contrast", "motion", "sound", "read", "clock"].map(k => localStorage.getItem("escape-room-" + k)));
-    assert.deepEqual(keys, ["on", "on", "off", "off", "off", "on"]);
+    assert.deepEqual(keys, ["on", "on", "off", "on", "off", "on"]);
     await p.reload(); await p.locator("#begin").waitFor();
     assert.deepEqual([await html("data-readable"), await html("data-contrast"), await html("data-motion"), await html("data-read"), await html("data-clock")], ["on", "more", "off", "off", "off"]);
     // the notebook shows the same

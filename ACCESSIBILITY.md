@@ -34,7 +34,7 @@ Open the **notebook** (the pocket watch at the top right, or the **Esc** key). E
 | **High contrast** | Solid backgrounds behind all text, no textures, no lamplight or film grain, black on cream and white on black, and a 2px border on every control. It starts on by itself when the device asks for more contrast. |
 | **Readable text** | Every word in a plain face (Atkinson Hyperlegible), with no display lettering (the rounded Fraunces signs) and no typewriter lettering, 12.5% larger, with more line and word spacing, and nothing tilted. |
 | **Motion** | Turns every animation off: sliding dials, doors, stamps, lamp flicker, drifting dust. It is off by itself when the device asks for reduced motion. |
-| **Sound** | Turns the sound effects off (also the bell at the top right). Every sound comes with a message on screen. |
+| **Sound** | Starts **off** by default so classrooms and testing labs stay quiet. Turns subtle sound effects on or off (also via the bell at the top right). Every sound comes with a message on screen. |
 | **Read aloud buttons** | Shows or hides the **Listen** buttons (see [Read aloud](#read-aloud)). On to start with. **Reading speed** (normal, faster, slower) sits under it. |
 | **Hide the clock** | Hides the timer and stops the watch hands. There is **no time limit** in the game; the clock only shows how long you have played. |
 

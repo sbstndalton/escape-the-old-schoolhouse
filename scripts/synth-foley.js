@@ -187,42 +187,35 @@ function writeWav(filePath, samples) {
 // 12 BESPOKE COLLEGIATE ARCHIVE FOLEY CUES
 // =========================================================================
 const CUES = {
-  // 1. Brass padlock tumbler click (crisp metallic detent + spring settle)
+  // 1. Brass padlock tumbler click (subtle metallic detent)
   tick() {
     const rand = mulberry32(101);
-    const b = makeBuf(0.085);
-    addNoiseBurst(b, 0.0, 0.012, "bp", 3400, 2.2, 0.75, rand, 0.0006);
+    const b = makeBuf(0.065);
+    addNoiseBurst(b, 0.0, 0.006, "bp", 2500, 2.0, 0.42, rand, 0.0005);
     addModes(b, 0.0, [
-      [1820, 0.014, 0.65],
-      [3940, 0.009, 0.45],
-      [6480, 0.006, 0.25],
-      [680, 0.012, 0.35]
+      [1520, 0.012, 0.55],
+      [2940, 0.007, 0.24],
+      [580, 0.012, 0.35]
     ], rand);
-    addNoiseBurst(b, 0.016, 0.009, "bp", 2400, 1.8, 0.28, rand, 0.001);
-    return finalize(convolveArchiveRoom(b, 0.08, 0.06, 101), 0.015, 0.72);
+    return finalize(convolveArchiveRoom(b, 0.06, 0.04, 101), 0.015, 0.48);
   },
 
-  // 2. Heavy cotton-rag parchment lift / page turn
+  // 2. Whisper-soft archival parchment touch (warm, brief, no harsh hiss)
   rustle() {
     const rand = mulberry32(202);
-    const b = makeBuf(0.26);
-    // Sweeping filtered friction simulating stiff archival paper flexing
+    const b = makeBuf(0.095);
     const raw = new Float64Array(b.length);
     for (let i = 0; i < raw.length; i++) {
       const t = i / SR;
-      const env1 = Math.sin(Math.PI * Math.min(1, t / 0.14)) * Math.exp(-t / 0.16);
-      const env2 = t > 0.07 ? Math.sin(Math.PI * Math.min(1, (t - 0.07) / 0.16)) * 0.75 : 0;
-      raw[i] = (rand() * 2 - 1) * (env1 + env2);
+      const env = Math.sin(Math.PI * Math.min(1, t / 0.085)) * Math.exp(-t / 0.06);
+      raw[i] = (rand() * 2 - 1) * env;
     }
-    const bandA = biquad(raw, "bp", 1750, 1.1);
-    const bandB = biquad(raw, "bp", 4200, 1.5);
-    const lowBody = biquad(raw, "bp", 420, 1.4);
+    const warm = biquad(biquad(raw, "bp", 920, 1.2), "lp", 1700, 0.8);
+    const lowBody = biquad(raw, "bp", 340, 1.5);
     for (let i = 0; i < b.length; i++) {
-      b[i] = bandA[i] * 0.7 + bandB[i] * 0.48 + lowBody[i] * 0.22;
+      b[i] = warm[i] * 0.72 + lowBody[i] * 0.28;
     }
-    // Soft crisp paper fold snap
-    addNoiseBurst(b, 0.045, 0.025, "bp", 2900, 2.0, 0.32, rand, 0.002);
-    return finalize(convolveArchiveRoom(b, 0.12, 0.1, 202), 0.04, 0.68);
+    return finalize(convolveArchiveRoom(b, 0.06, 0.04, 202), 0.025, 0.32);
   },
 
   // 3. Hardwood timeline card / book snap into shelf slot

@@ -555,7 +555,7 @@ const NEED = { read: 7, label: 4.5, big: 4.5 };      // reading text is held to 
     // notebook switches
     await page.click("#watch");
     assert.equal(await page.getAttribute("#pause", "role"), "dialog"); assert.equal(await page.getAttribute("#pause", "aria-modal"), "true"); assert.equal(await page.getAttribute("#pause", "aria-labelledby"), "pause-h");
-    for (const [id, label, on] of [["sound-toggle-2", "Sound", "true"], ["motion-toggle", "Motion", "true"], ["contrast-toggle", "High contrast", "false"], ["readable-toggle", "Readable text", "false"], ["clock-toggle", "Hide the clock", "false"]]) {
+    for (const [id, label, on] of [["sound-toggle-2", "Sound", "false"], ["motion-toggle", "Motion", "true"], ["contrast-toggle", "High contrast", "false"], ["readable-toggle", "Readable text", "false"], ["clock-toggle", "Hide the clock", "false"]]) {
       const b = page.locator("#" + id); assert.equal(await b.getAttribute("role"), "switch"); assert.equal(await b.getAttribute("aria-checked"), on, id); assert.equal(await b.locator(".lbl").textContent(), label);
     }
     await page.click("#contrast-toggle"); assert.equal(await page.getAttribute("html", "data-contrast"), "more"); assert.equal(await page.getAttribute("#contrast-toggle", "aria-checked"), "true");

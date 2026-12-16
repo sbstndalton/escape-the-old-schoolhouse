@@ -374,19 +374,19 @@ async function playThrough(page, shotPrefix) {
 
   await test("sound: the mute button is remembered, and the game runs with no Web Audio at all", async () => {
     const page = await newPage(browser, base);
-    assert.equal(await page.getAttribute("#sound-toggle", "aria-checked"), "true", "sound starts on");
+    assert.equal(await page.getAttribute("#sound-toggle", "aria-checked"), "false", "sound starts off for quiet classrooms");
     assert.equal(await page.getAttribute("#sound-toggle", "role"), "switch");
     assert.equal(await page.evaluate(() => typeof SND.play), "function");
     await page.click("#sound-toggle");
-    assert.equal(await page.getAttribute("#sound-toggle", "aria-checked"), "false");
-    assert.equal(await page.getAttribute("#sound-toggle", "title"), "Sound is off");
-    await page.reload();
-    assert.equal(await page.getAttribute("#sound-toggle", "aria-checked"), "false", "the choice is remembered");
-    await page.click("#watch");
-    assert.equal(await page.getAttribute("#sound-toggle-2", "aria-checked"), "false");
-    assert.equal(await page.textContent("#sound-toggle-2 .st"), "off");
-    await page.click("#sound-toggle-2");                                     // the notebook has the same switch
     assert.equal(await page.getAttribute("#sound-toggle", "aria-checked"), "true");
+    assert.equal(await page.getAttribute("#sound-toggle", "title"), "Sound is on");
+    await page.reload();
+    assert.equal(await page.getAttribute("#sound-toggle", "aria-checked"), "true", "the choice is remembered");
+    await page.click("#watch");
+    assert.equal(await page.getAttribute("#sound-toggle-2", "aria-checked"), "true");
+    assert.equal(await page.textContent("#sound-toggle-2 .st"), "on");
+    await page.click("#sound-toggle-2");                                     // the notebook has the same switch
+    assert.equal(await page.getAttribute("#sound-toggle", "aria-checked"), "false");
     await page.click("#resume");
     await page.click("#begin");
     await page.fill("#answer", "learn"); await page.click("#try");

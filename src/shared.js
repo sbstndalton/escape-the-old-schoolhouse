@@ -654,7 +654,7 @@ ER.A11Y_OPTIONS = [
     const v = store.get(o.key);
     if (id === "motion") return !mq("(prefers-reduced-motion: reduce)") && v !== "off";
     if (id === "contrast") return v === "on" ? true : v === "off" ? false : mq("(prefers-contrast: more)");
-    if (id === "sound" || id === "read") return v !== "off";
+    if (id === "read") return v !== "off";
     return v === "on";
   };
   /* Asked already? Where the browser can't keep anything (storage blocked, as in some LMS frames) the answer couldn't
